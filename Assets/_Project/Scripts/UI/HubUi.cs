@@ -1520,7 +1520,7 @@ namespace ProjectZx.UI
             return SurvivalMapKind.Unlimited;
         }
 
-        static Button CreateMapRow(Transform parent, SurvivalMapKind kind, float y, float width)
+        Button CreateMapRow(Transform parent, SurvivalMapKind kind, float y, float width)
         {
             var button = CreateButton(
                 parent,
