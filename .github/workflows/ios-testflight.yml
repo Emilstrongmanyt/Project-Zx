@@ -318,7 +318,14 @@ jobs:
           DEVELOPER_DIR: ${{ env.DEVELOPER_DIR }}
         run: |
           KEY_PATH=$RUNNER_TEMP/AuthKey.p8
-          printf '%s' "$APPLE_CONNECT_KEY" | base64 --decode > "$KEY_PATH"
+          if ! printf '%s' "$APPLE_CONNECT_KEY" | base64 --decode > "$KEY_PATH"; then
+            echo "::error::Could not decode the App Store Connect API key"
+            exit 1
+          fi
+          if ! grep -q "PRIVATE KEY" "$KEY_PATH"; then
+            echo "::error::Decoded App Store Connect key is not a PEM private key"
+            exit 1
+          fi
           API_KEY_JSON=$RUNNER_TEMP/api_key.json
           python3 - <<'PY'
           import json, os
@@ -339,11 +346,38 @@ jobs:
           PY
           IPA_PATH=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -1)
           if [ -z "$IPA_PATH" ]; then
-            echo "No IPA found in $RUNNER_TEMP/export"
+            echo "::error::No IPA found in $RUNNER_TEMP/export"
             exit 1
           fi
-          gem install fastlane --no-document
+          echo "IPA $IPA_PATH ($(du -h "$IPA_PATH" | awk '{print $1}'))"
+          # The runner image already ships fastlane. gem install writes into
+          # the Homebrew gem directory, which this user cannot update.
+          if ! command -v fastlane >/dev/null 2>&1; then
+            gem install fastlane --no-document --user-install
+            export PATH="$(ruby -e 'puts Gem.user_dir')/bin:$PATH"
+          fi
+          echo "fastlane $(command -v fastlane)"
+          fastlane --version
+          echo "xcode $(xcodebuild -version | tr '\n' ' ')"
+          if ! xcrun --find altool >/dev/null 2>&1; then
+            echo "::error::This Xcode has no altool, which fastlane uses to upload"
+            exit 1
+          fi
+          UPLOAD_LOG=$RUNNER_TEMP/fastlane-upload.log
+          set +e
           fastlane pilot upload \
             --api_key_path "$RUNNER_TEMP/api_key.json" \
             --ipa "$IPA_PATH" \
-            --skip_waiting_for_build_processing true
+            --skip_waiting_for_build_processing true \
+            2>&1 | tee "$UPLOAD_LOG"
+          UPLOAD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$UPLOAD_STATUS" -ne 0 ]; then
+            echo "fastlane pilot upload failed with exit code $UPLOAD_STATUS"
+            tail -25 "$UPLOAD_LOG" | while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              safe=$(printf '%s' "$line" | sed -E 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g')
+              echo "::error title=TestFlight upload::$safe"
+            done
+            exit "$UPLOAD_STATUS"
+          fi
