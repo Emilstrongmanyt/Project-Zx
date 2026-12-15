@@ -350,14 +350,20 @@ jobs:
             exit 1
           fi
           echo "IPA $IPA_PATH ($(du -h "$IPA_PATH" | awk '{print $1}'))"
-          # The runner image already ships fastlane. gem install writes into
-          # the Homebrew gem directory, which this user cannot update.
-          if ! command -v fastlane >/dev/null 2>&1; then
-            gem install fastlane --no-document --user-install
-            export PATH="$(ruby -e 'puts Gem.user_dir')/bin:$PATH"
+          # Homebrew's fastlane is 2.242 and cannot update in place. A newer
+          # release fixes the altool password prompt. Install that into a
+          # private gem home so it wins over the image copy.
+          export GEM_HOME="$RUNNER_TEMP/gems"
+          export GEM_PATH="$GEM_HOME"
+          export PATH="$GEM_HOME/bin:$PATH"
+          export FASTLANE_SKIP_UPDATE_CHECK=1
+          export FASTLANE_DISABLE_ANIMATION=1
+          if ! gem install fastlane --no-document; then
+            echo "::error::gem install fastlane failed"
+            exit 1
           fi
           echo "fastlane $(command -v fastlane)"
-          fastlane --version
+          fastlane --version | head -5
           echo "xcode $(xcodebuild -version | tr '\n' ' ')"
           if ! xcrun --find altool >/dev/null 2>&1; then
             echo "::error::This Xcode has no altool, which fastlane uses to upload"
@@ -374,7 +380,11 @@ jobs:
           set -e
           if [ "$UPLOAD_STATUS" -ne 0 ]; then
             echo "fastlane pilot upload failed with exit code $UPLOAD_STATUS"
-            tail -25 "$UPLOAD_LOG" | while IFS= read -r line; do
+            {
+              grep -E '\[!\]|Could not|invalid option|ERROR' "$UPLOAD_LOG" || true
+              echo "--- tail ---"
+              tail -15 "$UPLOAD_LOG"
+            } | while IFS= read -r line; do
               [ -z "$line" ] && continue
               safe=$(printf '%s' "$line" | sed -E 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g')
               echo "::error title=TestFlight upload::$safe"
