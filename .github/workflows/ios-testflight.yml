@@ -352,11 +352,14 @@ jobs:
           # request before the IPA is sent. altool uploads with the same key.
           UPLOAD_LOG=$RUNNER_TEMP/altool-upload.log
           set +e
+          # Xcode 26's new altool cannot map the bundle id to the app.
+          # The legacy uploader still can, and that is what last shipped.
           API_PRIVATE_KEYS_DIR="$KEY_DIR" xcrun altool --upload-app \
             -f "$IPA_PATH" \
             -t ios \
             --apiKey "$KEY_ID" \
             --apiIssuer "$ISSUER_ID" \
+            --use-old-altool \
             --output-format xml \
             2>&1 | tee "$UPLOAD_LOG"
           UPLOAD_STATUS=${PIPESTATUS[0]}
