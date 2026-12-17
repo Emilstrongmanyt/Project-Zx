@@ -326,67 +326,50 @@ jobs:
             echo "::error::Decoded App Store Connect key is not a PEM private key"
             exit 1
           fi
-          API_KEY_JSON=$RUNNER_TEMP/api_key.json
-          python3 - <<'PY'
-          import json, os
-          key_path = os.path.join(os.environ["RUNNER_TEMP"], "AuthKey.p8")
-          with open(key_path, "r", encoding="utf-8") as f:
-              key = f.read().strip()
-          payload = {
-              "key_id": os.environ["APPLE_CONNECT_KEY_ID"].strip(),
-              "issuer_id": os.environ["APPLE_CONNECT_ISSUER_ID"].strip(),
-              "key": key,
-              "duration": 1200,
-              "in_house": False,
-          }
-          out = os.path.join(os.environ["RUNNER_TEMP"], "api_key.json")
-          with open(out, "w", encoding="utf-8") as f:
-              json.dump(payload, f)
-          print(f"Wrote {out}")
-          PY
+          KEY_ID=$(printf '%s' "$APPLE_CONNECT_KEY_ID" | tr -d '[:space:]')
+          ISSUER_ID=$(printf '%s' "$APPLE_CONNECT_ISSUER_ID" | tr -d '[:space:]')
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ]; then
+            echo "::error::App Store Connect key id or issuer id is empty"
+            exit 1
+          fi
+          # altool only loads AuthKey_<id>.p8 from API_PRIVATE_KEYS_DIR.
+          KEY_DIR=$RUNNER_TEMP/private_keys
+          mkdir -p "$KEY_DIR"
+          cp "$KEY_PATH" "$KEY_DIR/AuthKey_${KEY_ID}.p8"
+          chmod 600 "$KEY_DIR/AuthKey_${KEY_ID}.p8"
           IPA_PATH=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -1)
           if [ -z "$IPA_PATH" ]; then
             echo "::error::No IPA found in $RUNNER_TEMP/export"
             exit 1
           fi
           echo "IPA $IPA_PATH ($(du -h "$IPA_PATH" | awk '{print $1}'))"
-          # Homebrew's fastlane is 2.242 and cannot update in place. A newer
-          # release fixes the altool password prompt. Install that into a
-          # private gem home so it wins over the image copy.
-          export GEM_HOME="$RUNNER_TEMP/gems"
-          export GEM_PATH="$GEM_HOME"
-          export PATH="$GEM_HOME/bin:$PATH"
-          export FASTLANE_SKIP_UPDATE_CHECK=1
-          export FASTLANE_DISABLE_ANIMATION=1
-          if ! gem install fastlane --no-document; then
-            echo "::error::gem install fastlane failed"
-            exit 1
-          fi
-          echo "fastlane $(command -v fastlane)"
-          fastlane --version | head -5
           echo "xcode $(xcodebuild -version | tr '\n' ' ')"
           if ! xcrun --find altool >/dev/null 2>&1; then
-            echo "::error::This Xcode has no altool, which fastlane uses to upload"
+            echo "::error::This Xcode has no altool"
             exit 1
           fi
-          UPLOAD_LOG=$RUNNER_TEMP/fastlane-upload.log
+          # fastlane 2.243 builds a token and App Store Connect rejects that
+          # request before the IPA is sent. altool uploads with the same key.
+          UPLOAD_LOG=$RUNNER_TEMP/altool-upload.log
           set +e
-          fastlane pilot upload \
-            --api_key_path "$RUNNER_TEMP/api_key.json" \
-            --ipa "$IPA_PATH" \
-            --skip_waiting_for_build_processing true \
+          API_PRIVATE_KEYS_DIR="$KEY_DIR" xcrun altool --upload-app \
+            -f "$IPA_PATH" \
+            -t ios \
+            --apiKey "$KEY_ID" \
+            --apiIssuer "$ISSUER_ID" \
+            --output-format xml \
             2>&1 | tee "$UPLOAD_LOG"
           UPLOAD_STATUS=${PIPESTATUS[0]}
           set -e
           if [ "$UPLOAD_STATUS" -ne 0 ]; then
-            echo "fastlane pilot upload failed with exit code $UPLOAD_STATUS"
+            echo "altool upload failed with exit code $UPLOAD_STATUS"
             {
-              grep -E '\[!\]|Could not|invalid option|ERROR' "$UPLOAD_LOG" || true
+              grep -E -i 'error|failed|unable|invalid|could not|must be' "$UPLOAD_LOG" || true
               echo "--- tail ---"
-              tail -15 "$UPLOAD_LOG"
+              tail -40 "$UPLOAD_LOG"
             } | while IFS= read -r line; do
               [ -z "$line" ] && continue
-              safe=$(printf '%s' "$line" | sed -E 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g')
+              safe=$(printf '%s' "$line" | sed -E 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[redacted-jwt]/g; s/-----BEGIN PRIVATE KEY-----/[redacted-key]/g')
               echo "::error title=TestFlight upload::$safe"
             done
             exit "$UPLOAD_STATUS"
