@@ -88,6 +88,7 @@ namespace ProjectZx.Core
             _weaponFireFrames = null;
             _enemyBurnFrames = null;
             _bossFireBoltFrames = null;
+            _lightningBoltFrames = null;
             _wizard = null;
             _questWizard = null;
             _questWizardFrames = null;
@@ -241,6 +242,7 @@ namespace ProjectZx.Core
         static Sprite[] _weaponFireFrames;
         static Sprite[] _enemyBurnFrames;
         static Sprite[] _bossFireBoltFrames;
+        static Sprite[] _lightningBoltFrames;
         static Sprite _zombieHit;
         static Sprite _zombieInside;
         static Sprite _zombieInsideHit;
@@ -871,6 +873,13 @@ namespace ProjectZx.Core
             return _bossFireBoltFrames[Mathf.Abs(frame) % _bossFireBoltFrames.Length];
         }
 
+        /// <summary>Jagged magician bolt. Pivot is the left edge; unscaled width is 1 world unit.</summary>
+        public static Sprite GetLightningBoltFrame(int frame)
+        {
+            EnsureLightningBoltFrames();
+            return _lightningBoltFrames[Mathf.Abs(frame) % _lightningBoltFrames.Length];
+        }
+
         static void EnsureWeaponFireFrames()
         {
             if (_weaponFireFrames != null) return;
@@ -927,6 +936,99 @@ namespace ProjectZx.Core
                     _bossFireBoltFrames[i] = CreateTinyFlameSprite(i, 16, 10);
                 }
             }
+        }
+
+        static void EnsureLightningBoltFrames()
+        {
+            if (_lightningBoltFrames != null) return;
+            _lightningBoltFrames = new Sprite[4];
+            for (var i = 0; i < _lightningBoltFrames.Length; i++)
+                _lightningBoltFrames[i] = CreateLightningBoltFrame(i);
+        }
+
+        /// <summary>
+        /// Horizontal bolt, tip on +X. Full-rect so it can tile along the cast.
+        /// Unscaled width is 1 world unit.
+        /// </summary>
+        static Sprite CreateLightningBoltFrame(int frame)
+        {
+            const int w = 64;
+            const int h = 28;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Repeat;
+
+            var pixels = new Color[w * h];
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var i = 0; i < pixels.Length; i++)
+                pixels[i] = clear;
+
+            var core = new Color(1f, 0.98f, 0.82f, 1f);
+            var inner = new Color(0.55f, 0.9f, 1f, 1f);
+            var edge = new Color(0.22f, 0.45f, 1f, 0.92f);
+            var glow = new Color(0.35f, 0.55f, 1f, 0.32f);
+
+            var mid = h / 2;
+            var path = new int[w];
+            var y = mid;
+            var rng = new System.Random(1103 + frame * 97);
+            var segment = 5 + frame;
+            for (var x = 0; x < w; x++)
+            {
+                if (x > 2 && x < w - 3 && x % segment == 0)
+                    y = Mathf.Clamp(y + rng.Next(-5, 6), 7, h - 8);
+                path[x] = y;
+            }
+
+            path[0] = mid;
+            path[1] = mid;
+            path[w - 2] = mid;
+            path[w - 1] = mid;
+
+            void Plot(int x, int py, Color c)
+            {
+                if ((uint)x >= w || (uint)py >= h) return;
+                var index = py * w + x;
+                if (pixels[index].a >= c.a && pixels[index].a > 0.05f) return;
+                pixels[index] = c;
+            }
+
+            void Stroke(int x, int cy, int radius)
+            {
+                for (var dy = -radius; dy <= radius; dy++)
+                {
+                    var ady = Mathf.Abs(dy);
+                    var c = ady <= 1 ? core : ady <= 2 ? inner : ady <= 4 ? edge : glow;
+                    Plot(x, cy + dy, c);
+                }
+            }
+
+            for (var x = 0; x < w; x++)
+                Stroke(x, path[x], 6);
+
+            var forkX = 16 + frame * 7;
+            var forkY = path[Mathf.Clamp(forkX, 0, w - 1)];
+            var forkDir = frame % 2 == 0 ? 1 : -1;
+            for (var step = 0; step < 16; step++)
+            {
+                var x = forkX + step;
+                if (x >= w - 1) break;
+                if (step % 3 == 0)
+                    forkY += forkDir * 2;
+                Stroke(x, forkY, 2);
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, false);
+            var sprite = Sprite.Create(
+                tex,
+                new Rect(0f, 0f, w, h),
+                new Vector2(0f, 0.5f),
+                w,
+                0,
+                SpriteMeshType.FullRect);
+            sprite.name = $"LightningBolt_{frame}";
+            return sprite;
         }
 
         static Sprite CreateTinyFlameSprite(int frame, int w, int h)

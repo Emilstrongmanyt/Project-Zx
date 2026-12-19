@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.Enemies;
 using ProjectZx.HeroEditor;
@@ -112,27 +111,14 @@ namespace ProjectZx.Combat
                 _staffPivot.localRotation = Quaternion.Euler(0f, 0f, StaffCastAngle);
 
             var stats = GetComponent<PlayerStats>();
-            CombatDamage.Apply(stats, enemy, PrimaryDamageMultiplier * StandardDamageBonus);
-            foreach (var other in FindEnemiesInSplash(enemy.transform.position))
-            {
-                if (other == enemy) continue;
-                CombatDamage.Apply(stats, other, SplashDamageMultiplier);
-            }
-        }
-
-        List<EnemyActor> FindEnemiesInSplash(Vector3 center)
-        {
-            var hits = new List<EnemyActor>();
-            var enemies = EnemyRegistry.All;
-            for (var i = 0; i < enemies.Count; i++)
-            {
-                var enemy = enemies[i];
-                if (enemy == null || !enemy.IsAlive) continue;
-                if (Vector2.Distance(center, enemy.transform.position) <= SplashRadius)
-                    hits.Add(enemy);
-            }
-
-            return hits;
+            var origin = transform.position + new Vector3(0f, 0.36f, 0f);
+            LightningBoltProjectile.Spawn(
+                origin,
+                enemy,
+                stats,
+                PrimaryDamageMultiplier * StandardDamageBonus,
+                SplashDamageMultiplier,
+                SplashRadius);
         }
 
         EnemyActor FindClosestEnemy()
