@@ -124,6 +124,9 @@ namespace ProjectZx.Core
         public const string CharacterGenderMale = "Male";
         public const string CharacterGenderFemale = "Female";
         const string CharacterMigratedKey = "zx_character_migrated_v1";
+        const string HeroTalentPointsKey = "zx_hero_talent_points";
+        const string ChosenHeroTalentKey = "zx_hero_talent";
+        const string StageOneTalentGrantedKey = "zx_stage_one_talent_granted";
 
         /// <summary>Gold banked from the most recent survival exit (death, retreat, or portal).</summary>
         public static int LastRunGoldBanked { get; set; }
@@ -422,6 +425,62 @@ namespace ProjectZx.Core
                 PlayerPrefs.SetInt(EmberwildsDoorEnteredKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
+        }
+
+        public static int HeroTalentPoints
+        {
+            get => PlayerPrefs.GetInt(HeroTalentPointsKey, 0);
+            set
+            {
+                PlayerPrefs.SetInt(HeroTalentPointsKey, Mathf.Max(0, value));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static HeroTalentId ChosenHeroTalent
+        {
+            get => (HeroTalentId)PlayerPrefs.GetInt(ChosenHeroTalentKey, (int)HeroTalentId.None);
+            set
+            {
+                PlayerPrefs.SetInt(ChosenHeroTalentKey, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool StageOneTalentGranted
+        {
+            get => PlayerPrefs.GetInt(StageOneTalentGrantedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(StageOneTalentGrantedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool HasUnspentHeroTalent =>
+            HeroTalentPoints > 0 && ChosenHeroTalent == HeroTalentId.None;
+
+        /// <summary>
+        /// Emberwilds stage 1 pays one talent point instead of a companion.
+        /// Older saves that already opened the halls receive it once.
+        /// </summary>
+        public static bool TryGrantStageOneHeroTalent()
+        {
+            if (!InsideMapUnlocked || StageOneTalentGranted) return false;
+            StageOneTalentGranted = true;
+            if (ChosenHeroTalent != HeroTalentId.None) return false;
+            HeroTalentPoints = Mathf.Max(1, HeroTalentPoints);
+            return true;
+        }
+
+        public static bool TryChooseHeroTalent(HeroTalentId id)
+        {
+            if (!HeroTalentCatalog.IsTierOne(id)) return false;
+            if (ChosenHeroTalent != HeroTalentId.None) return false;
+            if (HeroTalentPoints <= 0) return false;
+            ChosenHeroTalent = id;
+            HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+            return true;
         }
 
         /// <summary>

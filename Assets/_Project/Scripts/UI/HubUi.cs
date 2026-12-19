@@ -19,7 +19,7 @@ namespace ProjectZx.UI
             IsPanelOpen(_shopPanel) || IsPanelOpen(_loadoutPanel) || IsPanelOpen(_statsPanel)
             || IsPanelOpen(_achievementsPanel) || IsPanelOpen(_mapPanel) || IsPanelOpen(_campfirePanel)
             || IsPanelOpen(_equipmentPanel) || IsPanelOpen(_settingsPanel) || IsPanelOpen(_questPanel)
-            || IsPanelOpen(_onboardingPanel)
+            || IsPanelOpen(_onboardingPanel) || IsPanelOpen(_heroTalentPanel)
             || CharacterCreatorUi.IsOpen;
 
         static bool IsPanelOpen(GameObject panel) => panel != null && panel.activeSelf;
@@ -105,6 +105,7 @@ namespace ProjectZx.UI
             TryShowLastRunToast();
             // Character creator runs before camp world spawn (GameBootstrap); only onboarding remains here.
             TryShowOnboarding();
+            TryPromptHeroTalent();
             RefreshCampObjectiveTracker(force: true);
             TryShowReadyTurnInToast();
         }
@@ -148,6 +149,7 @@ namespace ProjectZx.UI
             _equipmentPanel = BuildEquipmentPanel(canvasGo.transform);
             _settingsPanel = BuildSettingsPanel(canvasGo.transform);
             _questPanel = BuildQuestPanel(canvasGo.transform);
+            _heroTalentPanel = BuildHeroTalentPanel(canvasGo.transform);
             _onboardingPanel = BuildOnboardingPanel(canvasGo.transform);
             _runToastPanel = BuildRunToastPanel(canvasGo.transform);
         }
@@ -430,6 +432,7 @@ namespace ProjectZx.UI
             GameSave.OnboardingCompleted = true;
             if (_onboardingPanel != null)
                 _onboardingPanel.SetActive(false);
+            TryPromptHeroTalent();
         }
 
         static MedievalNpcLibrary.Cast PortraitCastForQuest(QuestId id)
@@ -864,6 +867,7 @@ namespace ProjectZx.UI
             if (_campfirePanel != null) _campfirePanel.SetActive(false);
             if (_equipmentPanel != null) _equipmentPanel.SetActive(false);
             if (_questPanel != null) _questPanel.SetActive(false);
+            if (_heroTalentPanel != null) _heroTalentPanel.SetActive(false);
             if (_settingsPanel != null && _settingsPanel.activeSelf)
                 CloseSettings();
             else if (_settingsPanel != null)

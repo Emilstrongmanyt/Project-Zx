@@ -1,0 +1,173 @@
+using ProjectZx.Core;
+using ProjectZx.Enemies;
+using ProjectZx.UI;
+using UnityEngine;
+
+namespace ProjectZx.Player
+{
+    /// <summary>
+    /// Survival-only hero talent. Cooldowns reset each run. The chosen talent is permanent.
+    /// </summary>
+    public class HeroTalentController : MonoBehaviour
+    {
+        public static HeroTalentController Instance { get; private set; }
+
+        float _cooldown;
+        float _enrageRemaining;
+        float _absorbRemaining;
+        float _effectRemaining;
+
+        public float CooldownRemaining => Mathf.Max(0f, _cooldown);
+        public float EffectRemaining => Mathf.Max(0f, _effectRemaining);
+        public bool EnrageActive => _enrageRemaining > 0f;
+        public bool Absorbing => _absorbRemaining > 0f;
+
+        public static float AttackSpeedMultiplier =>
+            Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageAttackSpeedMultiplier : 1f;
+
+        public static float MoveSpeedMultiplier =>
+            Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageMoveSpeedMultiplier : 1f;
+
+        public static float LifestealBonus =>
+            Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageLifesteal : 0f;
+
+        public static bool IsAbsorbing => Instance != null && Instance.Absorbing;
+
+        void Awake()
+        {
+            Instance = this;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        void Update()
+        {
+            var dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            if (_cooldown > 0f)
+                _cooldown = Mathf.Max(0f, _cooldown - dt);
+            if (_enrageRemaining > 0f)
+                _enrageRemaining = Mathf.Max(0f, _enrageRemaining - dt);
+            if (_absorbRemaining > 0f)
+                _absorbRemaining = Mathf.Max(0f, _absorbRemaining - dt);
+            if (_effectRemaining > 0f)
+                _effectRemaining = Mathf.Max(0f, _effectRemaining - dt);
+        }
+
+        public void EndActiveEffects()
+        {
+            _enrageRemaining = 0f;
+            _absorbRemaining = 0f;
+            _effectRemaining = 0f;
+        }
+
+        public bool TryActivate()
+        {
+            var id = GameSave.ChosenHeroTalent;
+            if (!HeroTalentCatalog.IsTierOne(id)) return false;
+            if (_cooldown > 0f) return false;
+
+            var stats = GetComponent<PlayerStats>();
+            if (stats == null || stats.IsDead) return false;
+
+            switch (id)
+            {
+                case HeroTalentId.Enrage:
+                    _enrageRemaining = HeroTalentCatalog.EnrageDuration;
+                    _effectRemaining = HeroTalentCatalog.EnrageDuration;
+                    _cooldown = HeroTalentCatalog.EnrageCooldown;
+                    GameHud.Instance?.ShowBanner("Enrage! Attack speed, move speed, and lifesteal up.", 1.6f);
+                    break;
+                case HeroTalentId.IcyChill:
+                    FreezeEveryone();
+                    IceWave.Spawn(transform.position);
+                    _effectRemaining = HeroTalentCatalog.IcyChillFreezeDuration;
+                    _cooldown = HeroTalentCatalog.IcyChillCooldown;
+                    GameHud.Instance?.ShowBanner("Icy Chill! Enemies frozen.", 1.4f);
+                    break;
+                case HeroTalentId.DesperatePrayer:
+                    stats.Heal(stats.MaxHp);
+                    _absorbRemaining = HeroTalentCatalog.DesperatePrayerAbsorbDuration;
+                    _effectRemaining = HeroTalentCatalog.DesperatePrayerAbsorbDuration;
+                    _cooldown = HeroTalentCatalog.DesperatePrayerCooldown;
+                    GameHud.Instance?.ShowBanner("Desperate Prayer! Fully healed.", 1.4f);
+                    break;
+                default:
+                    return false;
+            }
+
+            return true;
+        }
+
+        static void FreezeEveryone()
+        {
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+                enemy.ApplyHardFreeze(HeroTalentCatalog.IcyChillFreezeDuration);
+            }
+        }
+    }
+
+    /// <summary>Short expanding ring so Icy Chill reads as a full-circle wave.</summary>
+    public class IceWave : MonoBehaviour
+    {
+        const int Count = 28;
+        const float Duration = 0.45f;
+        const float EndRadius = 7.4f;
+
+        SpriteRenderer[] _dots;
+        float _age;
+
+        public static void Spawn(Vector3 origin)
+        {
+            var go = new GameObject("IceWave");
+            go.transform.position = origin;
+            go.AddComponent<IceWave>();
+        }
+
+        void Awake()
+        {
+            var sprite = ArtLibrary.Sparkles != null ? ArtLibrary.Sparkles : ArtLibrary.Sparkles2;
+            _dots = new SpriteRenderer[Count];
+            for (var i = 0; i < Count; i++)
+            {
+                var child = new GameObject("Ice");
+                child.transform.SetParent(transform, false);
+                child.transform.localScale = Vector3.one * 0.42f;
+                var renderer = child.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = 60;
+                renderer.color = new Color(0.68f, 0.92f, 1f, 0.95f);
+                _dots[i] = renderer;
+            }
+        }
+
+        void Update()
+        {
+            _age += Time.deltaTime;
+            var u = Mathf.Clamp01(_age / Duration);
+            var radius = Mathf.Lerp(0.4f, EndRadius, u);
+            var alpha = (1f - u) * 0.95f;
+            for (var i = 0; i < _dots.Length; i++)
+            {
+                var dot = _dots[i];
+                if (dot == null) continue;
+                var angle = i / (float)_dots.Length * Mathf.PI * 2f;
+                dot.transform.localPosition = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+                var color = dot.color;
+                color.a = alpha;
+                dot.color = color;
+            }
+
+            if (_age >= Duration)
+                Destroy(gameObject);
+        }
+    }
+}

@@ -19,6 +19,8 @@ namespace ProjectZx.UI
         Text _xpText;
         Text _goldText;
         Text _dpsText;
+        GameObject _talentChip;
+        Text _talentChipText;
         Text _objectiveText;
         Image _hpFill;
         Image _xpFill;
@@ -126,6 +128,7 @@ namespace ProjectZx.UI
                 "0/30");
 
             BuildHudGoldChip(canvasGo.transform, new Vector2(SafeLeft, -SafeTop - 154f));
+            BuildHudTalentChip(canvasGo.transform, new Vector2(SafeLeft + 212f, -SafeTop - 154f));
             BuildHudDpsChip(canvasGo.transform, new Vector2(SafeLeft, -SafeTop - 208f));
             BuildObjectiveTracker(canvasGo.transform);
 
@@ -936,6 +939,7 @@ namespace ProjectZx.UI
 
             if (_goldText != null)
                 _goldText.text = GoldFormat.Abbreviate(stats.RunGold);
+            RefreshHeroTalentChip();
 
             // Freeze DPS during talent pick / retreat (timeScale is already 0; explicit flag too).
             DpsTracker.SetPaused(IsGamePaused);
@@ -1294,6 +1298,80 @@ namespace ProjectZx.UI
             _goldText.color = new Color(1f, 0.94f, 0.72f);
             _goldText.alignment = TextAnchor.MiddleLeft;
             _goldText.raycastTarget = false;
+        }
+
+        void BuildHudTalentChip(Transform parent, Vector2 pos)
+        {
+            var chip = new GameObject("TalentChip");
+            chip.transform.SetParent(parent, false);
+            var chipRect = chip.AddComponent<RectTransform>();
+            chipRect.anchorMin = new Vector2(0f, 1f);
+            chipRect.anchorMax = new Vector2(0f, 1f);
+            chipRect.pivot = new Vector2(0f, 1f);
+            chipRect.anchoredPosition = pos;
+            chipRect.sizeDelta = new Vector2(320f, 48f);
+
+            var bg = chip.AddComponent<Image>();
+            if (StoneUi.Available && StoneUi.ResourceBarBg != null)
+            {
+                bg.sprite = StoneUi.ResourceBarBg;
+                bg.type = Image.Type.Sliced;
+                bg.color = Color.white;
+            }
+            else
+            {
+                bg.color = new Color(0.08f, 0.12f, 0.16f, 0.82f);
+            }
+
+            bg.raycastTarget = false;
+
+            var textGo = new GameObject("TalentText");
+            textGo.transform.SetParent(chip.transform, false);
+            var textRect = textGo.AddComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(14f, 0f);
+            textRect.offsetMax = new Vector2(-12f, 0f);
+            _talentChipText = textGo.AddComponent<Text>();
+            _talentChipText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _talentChipText.text = "";
+            _talentChipText.fontSize = 20;
+            _talentChipText.fontStyle = FontStyle.Bold;
+            _talentChipText.color = new Color(0.75f, 0.95f, 1f);
+            _talentChipText.alignment = TextAnchor.MiddleLeft;
+            _talentChipText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _talentChipText.raycastTarget = false;
+            _talentChip = chip;
+            chip.SetActive(false);
+        }
+
+        void RefreshHeroTalentChip()
+        {
+            if (_talentChip == null || _talentChipText == null) return;
+            var id = GameSave.ChosenHeroTalent;
+            if (!HeroTalentCatalog.IsTierOne(id))
+            {
+                _talentChip.SetActive(false);
+                return;
+            }
+
+            _talentChip.SetActive(true);
+            var talent = HeroTalentController.Instance;
+            var cooldown = talent != null ? talent.CooldownRemaining : 0f;
+            var effect = talent != null ? talent.EffectRemaining : 0f;
+            var name = HeroTalentCatalog.ShortLabel(id);
+            if (effect > 0.05f)
+                _talentChipText.text = $"{name}  {Mathf.CeilToInt(effect)}s";
+            else if (cooldown > 0.05f)
+                _talentChipText.text = $"{name}  {Mathf.CeilToInt(cooldown)}s";
+            else
+                _talentChipText.text = $"{name}  Ready";
+
+            _talentChipText.color = effect > 0.05f
+                ? new Color(0.72f, 0.95f, 1f)
+                : cooldown > 0.05f
+                    ? new Color(0.78f, 0.82f, 0.86f)
+                    : new Color(0.7f, 1f, 0.78f);
         }
 
         void BuildHudDpsChip(Transform parent, Vector2 pos)

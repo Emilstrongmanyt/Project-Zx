@@ -28,6 +28,7 @@ namespace ProjectZx.World
             _used = true;
             Achievements.UnlockDungeonDelver();
             GameSave.InsideMapUnlocked = true;
+            GameSave.TryGrantStageOneHeroTalent();
             // Next Emberwilds start continues through R30 (Mira / Kael side quests).
             GameSave.EmberwildsDoorEntered = true;
 
@@ -40,7 +41,9 @@ namespace ProjectZx.World
                 session.BeginStageClearExit(
                     nextMap: SurvivalMapKind.Inside,
                     title: "Emberwilds Cleared!",
-                    unlockSummary: "Warded Halls Survival unlocked!\nSpearman class unlocked at camp.");
+                    unlockSummary: GameSave.HasUnspentHeroTalent
+                        ? "Warded Halls Survival unlocked!\nSpearman class unlocked at camp.\nChoose a hero talent with Sage Elowen."
+                        : "Warded Halls Survival unlocked!\nSpearman class unlocked at camp.");
             }
             else
             {

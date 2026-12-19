@@ -100,6 +100,7 @@ namespace ProjectZx.Enemies
         int _attack;
         float _speed;
         float _chillTimer;
+        float _hardFreezeTimer;
         Color _baseColor = Color.white;
         int _round;
         Transform _player;
@@ -490,6 +491,7 @@ namespace ProjectZx.Enemies
 
         public float HpRatio => _maxHp > 0 ? (float)_hp / _maxHp : 0f;
         public bool IsChilled => _chillTimer > 0f;
+        public bool IsHardFrozen => _hardFreezeTimer > 0f;
 
         /// <summary>
         /// Flame Enchant: total burn = 40% of hit, dealt over 3 seconds (1 tick/sec). New hits refresh.
@@ -517,8 +519,21 @@ namespace ProjectZx.Enemies
             _bleedTicksRemaining = BleedTickCount;
             _bleedTickTimer = 1f;
             // Soft red tint (~50% strength) so bleed is readable without washing out the sprite.
-            if (_renderer != null)
+            if (_renderer != null && !IsHardFrozen)
                 _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
+        }
+
+        /// <summary>Hero talent freeze. Stops bosses and flying enemies, unlike Frost Tip chill.</summary>
+        public void ApplyHardFreeze(float duration)
+        {
+            if (!IsAlive || duration <= 0f) return;
+            _hardFreezeTimer = Mathf.Max(_hardFreezeTimer, duration);
+            if (_rb != null)
+                _rb.linearVelocity = Vector2.zero;
+            if (_renderer != null)
+                _renderer.color = new Color(0.62f, 0.9f, 1f, 1f);
+            if (_fireBreathing)
+                EndFireBreath();
         }
         /// <summary>Legacy alias — Frost Tip now chills (slows) instead of hard-freezing.</summary>
         public bool IsFrozen => IsChilled;
@@ -644,13 +659,13 @@ namespace ProjectZx.Enemies
         void EnsureBurnVfx()
         {
             // Soft red tint (~25%) — same idea as chill blue, not a large flame sprite.
-            if (_renderer == null || IsChilled) return;
+            if (_renderer == null || IsChilled || IsHardFrozen) return;
             _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.32f, 0.28f, 1f), 0.25f);
         }
 
         void ClearBurnVfx()
         {
-            if (_renderer == null) return;
+            if (_renderer == null || IsHardFrozen) return;
             if (IsChilled) return;
             if (_bleedTicksRemaining > 0)
             {
@@ -809,6 +824,11 @@ namespace ProjectZx.Enemies
         void FixedUpdate()
         {
             if (!IsAlive || _player == null) return;
+            if (IsHardFrozen)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                return;
+            }
 
             // Hold still while casting a ranged bolt or swinging in melee.
             // Fire-breath bosses still move (at FireBreathMoveSpeedMultiplier via GetMoveSpeed).
@@ -1108,7 +1128,7 @@ namespace ProjectZx.Enemies
             UpdateHitSpriteTimer();
             UpdateBodyAnimation();
             UpdateChill();
-            UpdateSprint();
+            UpdateHardFreeze();
             UpdateIgnite();
             UpdateBleed();
             UpdateBossBPhase();
@@ -1118,6 +1138,15 @@ namespace ProjectZx.Enemies
                 _rangedAttackAnimTimer -= Time.deltaTime;
             if (_meleeAttackAnimTimer > 0f)
                 _meleeAttackAnimTimer -= Time.deltaTime;
+
+            if (IsHardFrozen)
+            {
+                if (_rb != null)
+                    _rb.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            UpdateSprint();
 
             if (IsRoundFortyBoss || IsRoundFiftyBoss)
                 UpdateBossProjectiles();
@@ -1147,6 +1176,7 @@ namespace ProjectZx.Enemies
 
         float GetMoveSpeed()
         {
+            if (IsHardFrozen) return 0f;
             var speed = _speed;
             if (_sprinting || (MovementMode == EnemyMovementMode.Sprint && _sprinting))
                 speed *= SprintSpeedMultiplier;
@@ -1194,7 +1224,27 @@ namespace ProjectZx.Enemies
             _chillTimer -= Time.deltaTime;
             if (_chillTimer > 0f) return;
             _chillTimer = 0f;
-            if (_renderer != null)
+            if (_renderer != null && !IsHardFrozen)
+                _renderer.color = _baseColor;
+        }
+
+        void UpdateHardFreeze()
+        {
+            if (_hardFreezeTimer <= 0f) return;
+            _hardFreezeTimer -= Time.deltaTime;
+            if (_rb != null)
+                _rb.linearVelocity = Vector2.zero;
+            if (_hardFreezeTimer > 0f) return;
+
+            _hardFreezeTimer = 0f;
+            if (_renderer == null) return;
+            if (IsChilled)
+                _renderer.color = new Color(0.55f, 0.82f, 1f, 1f);
+            else if (_bleedTicksRemaining > 0)
+                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
+            else if (_igniteTicksRemaining > 0)
+                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.32f, 0.28f, 1f), 0.25f);
+            else
                 _renderer.color = _baseColor;
         }
 
@@ -1461,7 +1511,7 @@ namespace ProjectZx.Enemies
         {
             if (_bleedTicksRemaining <= 0)
             {
-                if (_renderer != null && _chillTimer <= 0f)
+                if (_renderer != null && _chillTimer <= 0f && !IsHardFrozen)
                     _renderer.color = _baseColor;
                 return;
             }
@@ -1477,7 +1527,7 @@ namespace ProjectZx.Enemies
             _bleedDamageRemaining = Mathf.Max(0, _bleedDamageRemaining - tickDamage);
             _bleedTicksRemaining--;
             TakeBleedDamage(tickDamage);
-            if (_bleedTicksRemaining <= 0 && _renderer != null && _chillTimer <= 0f)
+            if (_bleedTicksRemaining <= 0 && _renderer != null && _chillTimer <= 0f && !IsHardFrozen)
                 _renderer.color = _baseColor;
         }
 
@@ -1662,8 +1712,13 @@ namespace ProjectZx.Enemies
                 QuestCatalog.NotifyOutsideRoundTwentyCleared();
                 GameSave.SpearmanUnlocked = true;
                 GameSave.InsideMapUnlocked = true;
+                var talentGranted = GameSave.TryGrantStageOneHeroTalent();
                 ArenaDoor.Spawn(pos + Vector2.up * 0.5f);
-                GameHud.Instance?.ShowBanner("Spearman unlocked! Path to the Warded Halls is open.", 3.5f);
+                GameHud.Instance?.ShowBanner(
+                    talentGranted
+                        ? "Spearman unlocked! Halls are open. A hero talent waits at camp."
+                        : "Spearman unlocked! Path to the Warded Halls is open.",
+                    3.5f);
             }
 
             if (IsRoundThirtyBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Inside)

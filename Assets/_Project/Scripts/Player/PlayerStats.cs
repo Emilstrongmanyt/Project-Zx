@@ -481,6 +481,11 @@ namespace ProjectZx.Player
         {
             if (IsDead || amount <= 0 || IsCompanion) return;
             if (_invulnTimer > 0f) return;
+            if (HeroTalentController.IsAbsorbing)
+            {
+                FloatingDamageNumber.SpawnBlock(transform.position);
+                return;
+            }
 
             if (RunShieldUnlocked && _shieldReady)
             {
@@ -539,6 +544,11 @@ namespace ProjectZx.Player
         {
             if (IsDead || amount <= 0 || IsCompanion) return false;
             if (_invulnTimer > 0f) return false;
+            if (HeroTalentController.IsAbsorbing)
+            {
+                FloatingDamageNumber.SpawnBlock(transform.position);
+                return false;
+            }
 
             if (isBleed)
                 FloatingDamageNumber.SpawnBleed(transform.position, amount);
@@ -1102,6 +1112,7 @@ namespace ProjectZx.Player
             IsDead = true;
             CurrentHp = 0;
             _phoenixChargesRemaining = 0;
+            HeroTalentController.Instance?.EndActiveEffects();
 
             if (SurvivalMode)
             {
@@ -1155,7 +1166,8 @@ namespace ProjectZx.Player
             RunAttackSpeedMultiplier * EquipmentCatalog.CombinedAttackSpeedMultiplier()
             * WeaponCatalog.AttackSpeedMultiplier()
             * (IsBerserkActive ? 1f + RunBerserkBonus : 1f)
-            * (IsStandingFirmActive ? Mathf.Pow(StandingFirmMultiplier, RunStandingFirmStacks) : 1f);
+            * (IsStandingFirmActive ? Mathf.Pow(StandingFirmMultiplier, RunStandingFirmStacks) : 1f)
+            * HeroTalentController.AttackSpeedMultiplier;
 
         /// <summary>Brief i-frames after talent/epic picks so the player can reposition safely.</summary>
         public void GrantTalentSelectionIFrames(float seconds = 1f)
@@ -1227,9 +1239,15 @@ namespace ProjectZx.Player
 
         public void OnDamageDealt(int damageDealt)
         {
-            if (damageDealt <= 0 || RunLifesteal <= 0f) return;
+            if (damageDealt <= 0) return;
+            var heal = 0;
+            if (RunLifesteal > 0f)
+                heal += Mathf.Max(1, Mathf.RoundToInt(damageDealt * RunLifesteal));
+            if (!IsCompanion && HeroTalentController.LifestealBonus > 0f)
+                heal += Mathf.RoundToInt(damageDealt * HeroTalentController.LifestealBonus);
+            if (heal <= 0) return;
             var healTarget = IsCompanion && CompanionLeader != null ? CompanionLeader : this;
-            healTarget.Heal(Mathf.Max(1, Mathf.RoundToInt(damageDealt * RunLifesteal)));
+            healTarget.Heal(heal);
         }
 
         /// <summary>Credit loot rewards to the real player (companions never bank their own run gold/xp).</summary>

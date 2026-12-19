@@ -22,6 +22,7 @@ namespace ProjectZx.Player
         // Slightly larger skin + rounded water/tree colliders reduce edge snagging.
         const float CastSkin = 0.08f;
         const float StuckClearDelay = 0.35f;
+        float _heroTalentTapTime = -10f;
 
         /// <summary>Shared with enemy move speed so chases keep the same gap, just slower.</summary>
         public const float MovePaceScale = 0.70f;
@@ -220,7 +221,8 @@ namespace ProjectZx.Player
             var stats = GetComponent<PlayerStats>();
             var runSpeed = stats != null ? stats.RunSpeedMultiplier : 1f;
             return baseSpeed * GameSave.SpeedMultiplier * runSpeed
-                   * EquipmentCatalog.CombinedMoveSpeedMultiplier();
+                   * EquipmentCatalog.CombinedMoveSpeedMultiplier()
+                   * HeroTalentController.MoveSpeedMultiplier;
         }
 
         bool MoveByDelta(Vector2 delta)
@@ -366,6 +368,7 @@ namespace ProjectZx.Player
             if (HubUi.Instance != null && HubUi.Instance.IsAnyMenuOpen) return;
             if (MovementJoystick.Instance != null && MovementJoystick.Instance.IsPointerOver(screenPos)) return;
             if (IsPointerOverBlockingUi(screenPos)) return;
+            if (TryConsumeHeroTalentDoubleTap()) return;
 
             // In joystick mode, taps only walk-to/interact with NPCs and doors (no free move targets).
             if (GameSave.UsesJoystickMovement)
@@ -679,6 +682,37 @@ namespace ProjectZx.Player
             return best;
         }
 
+        bool TryConsumeHeroTalentDoubleTap()
+        {
+            if (GameHud.Instance == null) return false;
+            var id = GameSave.ChosenHeroTalent;
+            if (!HeroTalentCatalog.IsTierOne(id)) return false;
+
+            var now = Time.unscaledTime;
+            if (now - _heroTalentTapTime > HeroTalentCatalog.DoubleTapSeconds)
+            {
+                _heroTalentTapTime = now;
+                return false;
+            }
+
+            _heroTalentTapTime = -10f;
+            ClearMovement();
+
+            var talent = GetComponent<HeroTalentController>();
+            if (talent == null)
+                talent = gameObject.AddComponent<HeroTalentController>();
+            if (talent.TryActivate())
+                return true;
+
+            if (talent.CooldownRemaining > 0f)
+            {
+                var seconds = Mathf.Max(1, Mathf.CeilToInt(talent.CooldownRemaining));
+                GameHud.Instance.ShowBanner($"{HeroTalentCatalog.ShortLabel(id)} is cooling down ({seconds}s).", 1.25f);
+            }
+
+            return true;
+        }
+
         void ClearMovement()
         {
             _moveTarget = null;
@@ -716,7 +750,7 @@ namespace ProjectZx.Player
                     || name == "AchievementsPanel" || name == "MapPanel" || name == "LevelUpPanel"
                     || name == "EpicTalentPanel" || name == "CampfirePanel" || name == "RetreatPanel"
                     || name == "EquipmentPanel" || name == "SettingsPanel" || name == "QuestPanel"
-                    || name == "ShopInfoPanel")
+                    || name == "ShopInfoPanel" || name == "HeroTalentPanel")
                     return true;
             }
 

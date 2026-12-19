@@ -62,6 +62,7 @@ namespace ProjectZx.Core
 
         static void BuildCampWorld()
         {
+            GameSave.TryGrantStageOneHeroTalent();
             EnsureAudioManager();
             AudioManager.Instance?.PlayCampBgm();
             ArenaBounds.SetWorldWrap(false);
@@ -83,7 +84,7 @@ namespace ProjectZx.Core
             // Chest sits far left of the wizard so it never overlaps the shop NPC.
             GameFactory.ReserveClearing(new Vector2(-6.4f, -0.6f), 2.4f);    // treasure chest
             GameFactory.ReserveClearing(new Vector2(0f, -4.2f), 3.2f);       // player spawn
-            GameFactory.ReserveClearing(new Vector2(2.6f, -3.4f), 3.0f);     // standby hero
+            GameFactory.ReserveClearing(new Vector2(2.6f, -3.4f), 3.0f);     // talent sage
             GameFactory.ReserveClearing(new Vector2(-2.6f, -3.4f), 2.8f);    // alternate hero slot
             // Extra pads between campfire and side NPCs (trees often wedged here).
             GameFactory.ReserveClearing(new Vector2(-1.2f, 0.6f), 2.4f);
@@ -124,6 +125,14 @@ namespace ProjectZx.Core
                 new Vector3(4.2f, 1.6f),
                 () => hub.OpenQuestGiver(),
                 MedievalNpcLibrary.QuestScale);
+            var talentSage = MedievalNpcLibrary.Create(
+                "SageElowen",
+                MedievalNpcLibrary.Cast.Thalor,
+                new Vector3(2.6f, -3.4f),
+                () => hub.OpenHeroTalents(),
+                MedievalNpcLibrary.QuestScale,
+                flipX: true);
+            TintNpc(talentSage, new Color(0.62f, 0.84f, 1f, 1f));
             // Midgame support cast — side quests between main chapters.
             if (GameSave.QuestGrandWizardsPerilCompleted)
             {
@@ -254,6 +263,7 @@ namespace ProjectZx.Core
             var playerStats = player.GetComponent<PlayerStats>();
             if (!GameSessionContext.FreshSurvivalRun)
                 playerStats?.RestoreSnapshot(GameSessionContext.RunSnapshot);
+            player.AddComponent<HeroTalentController>();
 
             SurvivalChunkStreamer.Ensure(
                 player.transform,
@@ -273,6 +283,17 @@ namespace ProjectZx.Core
             bossAudio.BindPlayer(player.transform);
 
             MovementJoystick.EnsureExists();
+        }
+
+        static void TintNpc(GameObject go, Color color)
+        {
+            if (go == null) return;
+            var renderers = go.GetComponentsInChildren<SpriteRenderer>();
+            for (var i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null)
+                    renderers[i].color = color;
+            }
         }
 
         static void SetupCamera(Color background)
