@@ -64,6 +64,7 @@ namespace ProjectZx.UI
         Text _questTurnInLabel;
         QuestId _questPanelFocusId = QuestId.GrandWizardsPeril;
         QuestId[] _questPanelPool = Array.Empty<QuestId>();
+        bool _questIdleGreeting;
         Text _equipmentStatusText;
         Text _campObjectiveText;
         Image _campObjectiveBg;
@@ -611,73 +612,125 @@ namespace ProjectZx.UI
         GameObject BuildEquipmentPanel(Transform parent)
         {
             var panel = CreateDialogPanel(parent, "EquipmentPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
-            CreateText(panel.transform, "Treasure Chest", 36, TextAnchor.MiddleCenter, new Vector2(0, 420), new Vector2(700, 48));
-            CreateText(panel.transform, "One ring, necklace, cape, and helm. Find drops in survival to unlock them here.", 18, TextAnchor.MiddleCenter, new Vector2(0, 375), new Vector2(960, 36));
-            _equipmentStatusText = CreateText(panel.transform, "", 16, TextAnchor.MiddleCenter, new Vector2(0, 348), new Vector2(980, 52));
+            CreateText(panel.transform, "Treasure Chest", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
+            CreateText(panel.transform, "One ring, necklace, cape, and helm. Scroll to see every piece.", 18, TextAnchor.MiddleCenter, new Vector2(0, 268), new Vector2(760, 32));
+            _equipmentStatusText = CreateText(panel.transform, "", 16, TextAnchor.MiddleCenter, new Vector2(0, 228), new Vector2(760, 48));
 
-            // Name + bonus on each button. Five columns so most slots stay one row.
-            CreateText(panel.transform, "Rings", 22, TextAnchor.MiddleCenter, new Vector2(0, 312), new Vector2(400, 28));
-            CreateText(panel.transform, "Necklaces", 22, TextAnchor.MiddleCenter, new Vector2(0, 190), new Vector2(400, 28));
-            CreateText(panel.transform, "Capes", 22, TextAnchor.MiddleCenter, new Vector2(0, -30), new Vector2(400, 28));
-            CreateText(panel.transform, "Helms", 22, TextAnchor.MiddleCenter, new Vector2(0, -64), new Vector2(400, 28));
+            // Same scroll treatment as the shop so extra rows stay inside the frame.
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -28f), new Vector2(752f, 420f), 420f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -28f), 420f);
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            var content = scroll.content;
+            var column = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            column.spacing = 14f;
+            column.padding = new RectOffset(8, 8, 4, 16);
+            column.childAlignment = TextAnchor.UpperCenter;
+            column.childControlWidth = true;
+            column.childControlHeight = true;
+            column.childForceExpandWidth = true;
+            column.childForceExpandHeight = false;
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var ringGrid = CreateEquipSection(content, "Rings");
+            var neckGrid = CreateEquipSection(content, "Necklaces");
+            var capeGrid = CreateEquipSection(content, "Capes");
+            var helmGrid = CreateEquipSection(content, "Helms");
 
             _equipmentButtons.Clear();
-            const float ringY = 262f;
-            const float neckY = 140f;
-            const float capeY = -80f;
-            const float helmY = -114f;
-            var ringIndex = 0;
-            var neckIndex = 0;
-            var capeIndex = 0;
-            var helmIndex = 0;
+            var catalogButtons = new List<Button>(EquipmentCatalog.All.Length);
 
-            // Unequip slots first (refresh order depends on this).
-            _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, "No Ring", EquipSlotCell(ringIndex++, ringY), () =>
+            // Unequip slots first (refresh order depends on this), then catalog order.
+            _equipmentButtons.Add(MakeEquipButton(ringGrid, "No Ring", () =>
             {
                 GameSave.UnequipSlot(EquipmentSlot.Ring);
                 RefreshEquipmentPanel();
-            })));
-            _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, "No Necklace", EquipSlotCell(neckIndex++, neckY), () =>
+            }));
+            _equipmentButtons.Add(MakeEquipButton(neckGrid, "No Necklace", () =>
             {
                 GameSave.UnequipSlot(EquipmentSlot.Necklace);
                 RefreshEquipmentPanel();
-            })));
-            _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, "No Cape", EquipSlotCell(capeIndex++, capeY), () =>
+            }));
+            _equipmentButtons.Add(MakeEquipButton(capeGrid, "No Cape", () =>
             {
                 GameSave.UnequipSlot(EquipmentSlot.Cape);
                 RefreshEquipmentPanel();
                 HeroEditorCombatBridge.RefreshLoadoutOnPlayer();
-            })));
-            _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, "No Helm", EquipSlotCell(helmIndex++, helmY), () =>
+            }));
+            _equipmentButtons.Add(MakeEquipButton(helmGrid, "No Helm", () =>
             {
                 GameSave.UnequipSlot(EquipmentSlot.Helm);
                 RefreshEquipmentPanel();
                 HeroEditorCombatBridge.RefreshLoadoutOnPlayer();
-            })));
+            }));
 
             foreach (var def in EquipmentCatalog.All)
             {
                 var id = def.Id;
-                switch (def.Slot)
+                var grid = def.Slot switch
                 {
-                    case EquipmentSlot.Ring:
-                        _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, def.DisplayName, EquipSlotCell(ringIndex++, ringY), () => SelectEquipment(id))));
-                        break;
-                    case EquipmentSlot.Necklace:
-                        _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, def.DisplayName, EquipSlotCell(neckIndex++, neckY), () => SelectEquipment(id))));
-                        break;
-                    case EquipmentSlot.Cape:
-                        _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, def.DisplayName, EquipSlotCell(capeIndex++, capeY), () => SelectEquipment(id))));
-                        break;
-                    case EquipmentSlot.Helm:
-                        _equipmentButtons.Add(FitEquipButton(CreateButton(panel.transform, def.DisplayName, EquipSlotCell(helmIndex++, helmY), () => SelectEquipment(id))));
-                        break;
-                }
+                    EquipmentSlot.Necklace => neckGrid,
+                    EquipmentSlot.Cape => capeGrid,
+                    EquipmentSlot.Helm => helmGrid,
+                    _ => ringGrid
+                };
+                catalogButtons.Add(MakeEquipButton(grid, def.DisplayName, () => SelectEquipment(id)));
             }
+
+            _equipmentButtons.AddRange(catalogButtons);
 
             CreateButton(panel.transform, "Close", new Vector2(0, HubLayout.FooterCenterY), () => panel.SetActive(false), large: true);
             panel.SetActive(false);
             return panel;
+        }
+
+        static Transform CreateEquipSection(Transform parent, string title)
+        {
+            var block = new GameObject(title + "Section");
+            block.transform.SetParent(parent, false);
+            block.AddComponent<RectTransform>();
+            var stack = block.AddComponent<VerticalLayoutGroup>();
+            stack.spacing = 8f;
+            stack.childAlignment = TextAnchor.UpperCenter;
+            stack.childControlWidth = true;
+            stack.childControlHeight = true;
+            stack.childForceExpandWidth = true;
+            stack.childForceExpandHeight = false;
+            var blockFit = block.AddComponent<ContentSizeFitter>();
+            blockFit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            blockFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var blockElement = block.AddComponent<LayoutElement>();
+            blockElement.flexibleWidth = 1f;
+
+            var header = CreateText(block.transform, title, 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(700f, 32f));
+            var headerElement = header.gameObject.AddComponent<LayoutElement>();
+            headerElement.preferredHeight = 32f;
+            headerElement.minHeight = 32f;
+            headerElement.flexibleWidth = 1f;
+
+            var gridGo = new GameObject(title + "Grid");
+            gridGo.transform.SetParent(block.transform, false);
+            gridGo.AddComponent<RectTransform>();
+            var grid = gridGo.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(176f, 86f);
+            grid.spacing = new Vector2(10f, 10f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 4;
+            grid.childAlignment = TextAnchor.UpperCenter;
+            var gridElement = gridGo.AddComponent<LayoutElement>();
+            gridElement.flexibleWidth = 1f;
+            var gridFit = gridGo.AddComponent<ContentSizeFitter>();
+            gridFit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            gridFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return gridGo.transform;
+        }
+
+        static Button MakeEquipButton(Transform parent, string label, Action onClick)
+        {
+            return FitEquipButton(CreateButton(parent, label, Vector2.zero, onClick, size: new Vector2(176f, 86f)));
         }
 
         /// <summary>Name + bonus line. Taller than the default hub button.</summary>
@@ -698,16 +751,7 @@ namespace ProjectZx.UI
             return button;
         }
 
-        /// <summary>5-column wrap so a sixth item drops to the next row instead of stacking.</summary>
-        static Vector2 EquipSlotCell(int index, float firstRowY)
-        {
-            const int cols = 5;
-            const float rowStep = 92f;
-            var xs = new[] { -400f, -200f, 0f, 200f, 400f };
-            var col = index % cols;
-            var row = index / cols;
-            return new Vector2(xs[col], firstRowY - row * rowStep);
-        }
+
 
         void SelectEquipment(EquipmentId id)
         {
@@ -1036,6 +1080,15 @@ namespace ProjectZx.UI
         void OpenQuestGiverWithPool(QuestId[] pool, QuestId fallbackId)
         {
             _questPanelPool = pool ?? Array.Empty<QuestId>();
+            if (!QuestCatalog.HasOpenWork(_questPanelPool))
+            {
+                _questIdleGreeting = true;
+                _questPanelFocusId = _questPanelPool.Length > 0 ? _questPanelPool[0] : fallbackId;
+                PresentQuestPanel();
+                return;
+            }
+
+            _questIdleGreeting = false;
             if (!QuestCatalog.TryGetPrimaryOpenQuest(pool, out var def, out _))
             {
                 if (!QuestCatalog.TryGet(fallbackId, out def))
@@ -1048,8 +1101,7 @@ namespace ProjectZx.UI
         /// <summary>Open the quest panel focused on a specific quest id.</summary>
         public void OpenQuestDialogue(QuestId questId)
         {
-            RefreshGold();
-            CloseAllHubPanels();
+            _questIdleGreeting = false;
             _questPanelFocusId = questId;
             // Always bind the giver pool to the focused quest (chip / external opens used to fall back to Thalor).
             if (_questPanelPool == null || _questPanelPool.Length == 0
@@ -1058,11 +1110,18 @@ namespace ProjectZx.UI
                 _questPanelPool = QuestCatalog.GetQuestPoolFor(questId);
             }
 
+            PresentQuestPanel();
+        }
+
+        void PresentQuestPanel()
+        {
+            RefreshGold();
+            CloseAllHubPanels();
             RefreshQuestPanel();
             if (_questPanel != null)
             {
                 _questPanel.SetActive(true);
-                var sparkleX = QuestCatalog.UsesQuestPortrait(questId) ? -300f : 0f;
+                var sparkleX = _questIdleGreeting ? -300f : QuestCatalog.UsesQuestPortrait(_questPanelFocusId) ? -300f : 0f;
                 SparkleBurst.Play(_questPanel.transform, new Vector2(sparkleX, 40f), 8);
             }
         }
@@ -1084,6 +1143,12 @@ namespace ProjectZx.UI
 
         void RefreshQuestPanel()
         {
+            if (_questIdleGreeting)
+            {
+                ShowIdleQuestGreeting();
+                return;
+            }
+
             if (!QuestCatalog.TryGet(_questPanelFocusId, out var def))
                 def = QuestCatalog.GrandWizardsPeril;
 
@@ -1211,6 +1276,59 @@ namespace ProjectZx.UI
 
             if (_questAcceptLabel != null) _questAcceptLabel.text = "Accept";
             if (_questTurnInLabel != null) _questTurnInLabel.text = "Turn In";
+        }
+
+        void ShowIdleQuestGreeting()
+        {
+            var sample = _questPanelPool != null && _questPanelPool.Length > 0
+                ? _questPanelPool[0]
+                : _questPanelFocusId;
+            var giver = QuestCatalog.GetPoolGiverName(_questPanelPool);
+            if (_questPortraitFrame != null)
+                _questPortraitFrame.SetActive(true);
+            if (_questPortraitImage != null)
+            {
+                _questPortraitImage.sprite = MedievalNpcLibrary.Portrait(PortraitCastForQuest(sample))
+                    ?? ArtLibrary.WizardPortrait;
+                _questPortraitImage.enabled = true;
+            }
+
+            const float textX = 150f;
+            const float textW = 540f;
+            if (_questTitleText != null)
+            {
+                _questTitleText.text = giver;
+                var titleRect = _questTitleText.rectTransform;
+                titleRect.anchoredPosition = new Vector2(textX, 280f);
+                titleRect.sizeDelta = new Vector2(textW, 44f);
+            }
+
+            if (_questStatusText != null)
+            {
+                _questStatusText.text = "No open tasks";
+                var statusRect = _questStatusText.rectTransform;
+                statusRect.anchoredPosition = new Vector2(textX, 232f);
+                statusRect.sizeDelta = new Vector2(textW, 28f);
+            }
+
+            if (_questLogText != null)
+            {
+                _questLogText.text = string.Empty;
+                _questLogText.gameObject.SetActive(false);
+            }
+
+            if (_questBodyText != null)
+            {
+                _questBodyText.text = QuestCatalog.GetIdleGreeting(_questPanelPool);
+                var bodyRect = _questBodyText.rectTransform;
+                bodyRect.anchoredPosition = new Vector2(textX, 40f);
+                bodyRect.sizeDelta = new Vector2(textW, 260f);
+            }
+
+            if (_questAcceptButton != null) _questAcceptButton.gameObject.SetActive(false);
+            if (_questTurnInButton != null) _questTurnInButton.gameObject.SetActive(false);
+            if (_questNextButton != null) _questNextButton.gameObject.SetActive(false);
+            if (_questMapsButton != null) _questMapsButton.gameObject.SetActive(false);
         }
 
         void AcceptFocusedQuest()
@@ -1349,17 +1467,11 @@ namespace ProjectZx.UI
 
             var attackMode = GameSave.GetSelectedAttackMode(selected);
             var technique = AttackModeCatalog.GetLabel(attackMode, selected);
-            var standby = GameSave.GetStandbyHero();
-            var companionLine = standby.HasValue
-                ? $"Companion: RowZi (copies your {className} loadout, 20% dmg)\n"
-                : "Companion: Unlock RowZi at R20 door\n";
-
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
                 $"Class: {className}\n" +
                 $"Technique: {technique}\n" +
-                companionLine +
                 $"Movement: {movementLabel}\n" +
                 $"Weapon: {WeaponCatalog.GetTierName(weaponTier)} ({WeaponCatalog.GetPerkSummary(weaponTier)})\n" +
                 $"{WeaponCatalog.GetNextStepLine(selected)}\n" +
@@ -1389,8 +1501,7 @@ namespace ProjectZx.UI
                 $"Bowman: {(GameSave.BowmanUnlocked ? "Unlocked" : "Clear Warded Halls round 30")}\n" +
                 $"Samurai: {(GameSave.SamuraiUnlocked ? "Unlocked" : "Defeat the Ironvault round 40 boss")}\n" +
                 $"Magician: {(GameSave.MagicianUnlocked ? "Unlocked" : "Reach Endless Front round 80")}\n" +
-                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n" +
-                $"RowZi: {(GameSave.RowZiUnlocked ? "Unlocked" : "Meet at Emberwilds R20 door")}\n\n" +
+                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n\n" +
                 "LIFETIME RECORDS\n" +
                 $"Zombie Kills: {GameSave.LifetimeZombieKills}\n" +
                 $"Boss Kills: {GameSave.LifetimeBossKills}\n" +

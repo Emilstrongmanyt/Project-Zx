@@ -26,8 +26,7 @@ namespace ProjectZx.UI
             new("joystick", "Hint: You can move the joystick in Settings."),
             new("water", "Hint: Heroes may get stuck in water — use Retreat → Unstuck once per run."),
             new("achievements", "Hint: Earning achievements rewards Gold and extra XP (+5% each)."),
-            new("rowzi_assist", "Hint: After you meet RowZi, she joins runs and copies your loadout!"),
-            new("inside_unlock", "Hint: Clear Emberwilds R20, talk to RowZi, then enter the door for Warded Halls."),
+            new("inside_unlock", "Hint: Clear Emberwilds R20, then enter the north door for Warded Halls."),
             new("bank_gold", "Hint: Run gold banks when you die, retreat, or take a stage portal home."),
             new("retreat", "Hint: Retreat anytime to bank gold and return to camp safely."),
             new("equipment", "Hint: Find gear in runs, then equip rings / necklaces / capes at the treasure chest."),
@@ -67,7 +66,6 @@ namespace ProjectZx.UI
             return id switch
             {
                 "whirlwind" => !GameSave.WhirlwindUnlocked,
-                "rowzi_assist" => GameSave.RowZiUnlocked,
                 "quest_wizard" => !GameSave.QuestGrandWizardsPerilCompleted,
                 "inside_unlock" => !GameSave.InsideMapUnlocked,
                 "pendant_r10" => GameSave.QuestGrandWizardsPerilAccepted

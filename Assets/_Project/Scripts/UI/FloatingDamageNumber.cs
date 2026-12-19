@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectZx.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,6 +17,8 @@ namespace ProjectZx.UI
         const float RisePixelsPerSecond = 90f;
         const float CritRisePixelsPerSecond = 110f;
         const float HeadOffsetY = 0.95f;
+        const float StackGroupRadius = 1.35f;
+        const int MaxStack = 8;
         const int FontSize = 48;
         const int CritFontSize = 62;
         const int CanvasSortOrder = 40;
@@ -29,6 +32,7 @@ namespace ProjectZx.UI
 
         static Canvas _canvas;
         static Font _font;
+        static readonly List<FloatingDamageNumber> Live = new List<FloatingDamageNumber>();
 
         RectTransform _rect;
         Text _label;
@@ -37,7 +41,7 @@ namespace ProjectZx.UI
         float _lifetime;
         float _risePixels;
         float _riseSpeed;
-        float _xJitterPixels;
+        float _stackPixels;
         Color _baseColor;
         float _startScale = 1f;
 
@@ -169,7 +173,8 @@ namespace ProjectZx.UI
         {
             _worldAnchor = worldPosition + Vector3.up * HeadOffsetY;
             _baseColor = color;
-            _xJitterPixels = Random.Range(-28f, 28f);
+            _stackPixels = NextStackOffset(_worldAnchor, fontSize);
+            Live.Add(this);
             _risePixels = 0f;
             _age = 0f;
             _lifetime = lifetime;
@@ -262,9 +267,34 @@ namespace ProjectZx.UI
                 _label.enabled = true;
 
             _rect.position = new Vector3(
-                screen.x + _xJitterPixels,
-                screen.y + _risePixels,
+                screen.x,
+                screen.y + _risePixels + _stackPixels,
                 0f);
+        }
+
+        void OnDestroy()
+        {
+            Live.Remove(this);
+        }
+
+        /// <summary>
+        /// Later hits on the same target start one line higher, so a fast combo
+        /// (samurai swings) reads as a column instead of one piled number.
+        /// </summary>
+        static float NextStackOffset(Vector3 anchor, int fontSize)
+        {
+            var nearby = 0;
+            var radiusSq = StackGroupRadius * StackGroupRadius;
+            for (var i = 0; i < Live.Count; i++)
+            {
+                var other = Live[i];
+                if (other == null) continue;
+                if ((other._worldAnchor - anchor).sqrMagnitude <= radiusSq)
+                    nearby++;
+            }
+
+            var line = Mathf.Max(46f, fontSize * 0.92f);
+            return Mathf.Min(nearby, MaxStack - 1) * line;
         }
     }
 }

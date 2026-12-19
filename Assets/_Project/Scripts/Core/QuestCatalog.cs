@@ -103,10 +103,10 @@ namespace ProjectZx.Core
             QuestId.WardensPath,
             "The Warded Path",
             "With the pendant restored, we can press the Emberwilds wound. Defeat the round 20 boss — seal that breach and a door will open into the Warded Halls, my old inner sanctum, now overrun. Gold and a rumor await your return.",
-            "Clear Emberwilds R20. At the north door: talk to RowZi first, then enter — that opens Warded Halls. Return to Thalor after.",
+            "Clear Emberwilds R20. At the north door, enter — that opens Warded Halls. Return to Thalor after.",
             "The path is open! Take this gold. Corvin — an Ashen Seer — flew into those halls as a crow and never returned. Speak with me again when you are ready to hunt for him.",
             "The Warded Halls stand open. Free Corvin's crow when you can, press Ironvault when the halls yield, and remember: the Front's omen waits after Bren.",
-            "In progress  ·  Emberwilds R20 → talk to RowZi → enter the door",
+            "In progress  ·  Emberwilds R20 → enter the north door",
             450,
             () => GameSave.QuestGrandWizardsPerilCompleted);
 
@@ -570,6 +570,98 @@ namespace ProjectZx.Core
                 QuestId.TovesChart => ToveQuestIds,
                 _ => GetThalorQuestIds()
             };
+        }
+
+        /// <summary>True when this giver still has a task to accept, finish, or turn in.</summary>
+        public static bool HasOpenWork(QuestId[] pool)
+        {
+            if (pool == null) return false;
+            for (var i = 0; i < pool.Length; i++)
+            {
+                var progress = GetProgress(pool[i]);
+                if (progress == QuestProgress.Available
+                    || progress == QuestProgress.Active
+                    || progress == QuestProgress.ReadyToTurnIn)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Name shown on the idle greeting, even when the sample quest still points at another giver.</summary>
+        public static string GetPoolGiverName(QuestId[] pool)
+        {
+            if (pool == CorvinQuestIds) return "Corvin";
+            if (pool == KnightQuestIds) return "Aldric";
+            if (pool == LyraQuestIds) return "Lyra";
+            if (pool == BrenQuestIds) return "Bren";
+            if (pool == KaelQuestIds) return "Kael";
+            if (pool == MiraQuestIds) return "Mira";
+            if (pool == NessaQuestIds) return "Nessa";
+            if (pool == GarrickQuestIds) return "Garrick";
+            if (pool == ToveQuestIds) return "Tove";
+            return "Thalor";
+        }
+
+        /// <summary>
+        /// Short line when a giver has nothing to accept, track, or turn in.
+        /// Skips the quest log so finished NPCs stay easy to leave.
+        /// </summary>
+        public static string GetIdleGreeting(QuestId[] pool)
+        {
+            var finished = false;
+            if (pool != null)
+            {
+                for (var i = 0; i < pool.Length; i++)
+                {
+                    if (GetProgress(pool[i]) == QuestProgress.Completed)
+                    {
+                        finished = true;
+                        break;
+                    }
+                }
+            }
+
+            if (pool == KnightQuestIds)
+                return finished
+                    ? "The yard is quiet, and my sword is home. I have no further task."
+                    : "I have no charge for you yet. Return when Ironvault calls.";
+            if (pool == LyraQuestIds)
+                return finished
+                    ? "The vigil is kept. Rest — I have nothing more to ask."
+                    : "The ossuary is still sealed to you. I will call when it opens.";
+            if (pool == BrenQuestIds)
+                return finished
+                    ? "The watch is filed. Come back when the Front stirs again."
+                    : "No briefing today. Come back when the Front is yours.";
+            if (pool == CorvinQuestIds)
+                return finished
+                    ? "The dead are quiet, and the Crown has answered. I have no omen left."
+                    : "The wind is empty. I have no omen for you yet.";
+            if (pool == KaelQuestIds)
+                return finished
+                    ? "Scouts are home. I have nothing left to assign."
+                    : "No trail for you yet. I'll wave you over when the wilds need eyes.";
+            if (pool == MiraQuestIds)
+                return finished
+                    ? "The stock is counted. I have no errand left — the shop is still open."
+                    : "Shelves are full, and I have no job for you yet.";
+            if (pool == NessaQuestIds)
+                return finished
+                    ? "The salves are set. Healers have no errand left."
+                    : "I have no herbs to send you after yet.";
+            if (pool == GarrickQuestIds)
+                return finished
+                    ? "The anvil is cold. No commission remains."
+                    : "No work on the bench. Come back when the vault is open.";
+            if (pool == ToveQuestIds)
+                return finished
+                    ? "The last chart is inked. I have no new road."
+                    : "My table is bare of work for you. Return when the ossuary opens.";
+
+            return finished
+                ? "You have walked every path I know. The fire is enough — I have no new task."
+                : "The circle is quiet. I have nothing to ask until the road opens.";
         }
 
         /// <summary>Short NPC name for HUD / toast copy.</summary>

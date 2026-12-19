@@ -846,12 +846,8 @@ namespace ProjectZx.Core
             }
         }
 
-        /// <summary>Companion hero for runs/camp décor. Always RowZi when unlocked — no hero swap.</summary>
-        public static PlayableHero? GetStandbyHero()
-        {
-            if (!RowZiUnlocked) return null;
-            return PlayableHero.RowZi;
-        }
+        /// <summary>No second hero. Stage clears do not unlock a companion.</summary>
+        public static PlayableHero? GetStandbyHero() => null;
 
         public static string GetHeroDisplayName(PlayableHero hero)
         {

@@ -344,7 +344,7 @@ namespace ProjectZx.Waves
         string GetStageHoldBanner(int round)
         {
             if (round == 20 && MapKind == SurvivalMapKind.Outside)
-                return "Talk to RowZi, then enter the door to the Warded Halls!";
+                return "Enter the door to the Warded Halls!";
             if (round == 30 && MapKind == SurvivalMapKind.Inside)
                 return "Enter the gateway to Ironvault Survival!";
             if (round == 40 && MapKind == SurvivalMapKind.Dungeon)

@@ -261,11 +261,6 @@ namespace ProjectZx.Core
                 propBiome: visualBiome,
                 worldSeed: isUnlimited ? 90210 : isCrypt ? 90213 : isDungeon ? 90212 : isInside ? 90211 : 90210);
 
-            // After RowZi unlock, she follows as companion using the player's class/loadout.
-            var standby = GameSave.GetStandbyHero();
-            if (standby.HasValue && playerStats != null)
-                GameFactory.CreateCompanion(player.transform, playerStats, standby.Value, activeClass);
-
             var hud = new GameObject("GameHud").AddComponent<GameHud>();
             hud.BindPlayer(player.transform);
 

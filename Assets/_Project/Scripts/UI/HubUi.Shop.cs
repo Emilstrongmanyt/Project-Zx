@@ -202,7 +202,7 @@ namespace ProjectZx.UI
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             _loadoutBanner = CreateGoalBanner(body, Vector2.zero);
-            CreateLayoutText(body, "Your class & technique apply to you and RowZi (she copies this loadout).\nMovement & audio live in Settings.", 18, 760f, 48f, TextAnchor.MiddleCenter);
+            CreateLayoutText(body, "Your class and technique apply to this run.\nMovement and audio live in Settings.", 18, 760f, 48f, TextAnchor.MiddleCenter);
 
             var classBlock = CreateStack(body, 8f, 760f);
             CreateLayoutText(classBlock, "Choose Class", 26, 760f, 36f, TextAnchor.MiddleCenter);
