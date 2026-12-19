@@ -160,6 +160,22 @@ namespace ProjectZx.Enemies
         readonly List<RaycastHit2D> _castHits = new();
         const float BodyAnimFrameSeconds = 0.1f;
 
+        static float BossHpPressure(int round)
+        {
+            if (round <= 10)
+                return Mathf.Lerp(1.12f, 1.22f, Mathf.Clamp01((round - 1) / 9f));
+            var decades = (round - 10) / 10f;
+            return 1.22f + decades * 0.2f + decades * decades * 0.055f;
+        }
+
+        static float BossAttackPressure(int round)
+        {
+            if (round <= 10)
+                return Mathf.Lerp(1.08f, 1.16f, Mathf.Clamp01((round - 1) / 9f));
+            var decades = (round - 10) / 10f;
+            return 1.16f + decades * 0.12f + decades * decades * 0.018f;
+        }
+
         public void Initialize(
             int round,
             bool isBoss,
@@ -182,8 +198,8 @@ namespace ProjectZx.Enemies
             IsRoundThirtyBoss = isRoundThirtyBoss;
             IsRoundFortyBoss = isRoundFortyBoss;
             IsRoundFiftyBoss = isRoundFiftyBoss;
-            _hp = isBoss ? 220 + round * 30 : 18 + round * 6;
-            _attack = isBoss ? 18 + round : 6 + Mathf.FloorToInt(round * 0.6f);
+            _hp = isBoss ? 250 + round * 34 : 18 + round * 6;
+            _attack = isBoss ? 20 + round : 6 + Mathf.FloorToInt(round * 0.6f);
             var speedRound = Mathf.Min(round, isBoss ? BossSpeedRoundCap : TrashSpeedRoundCap);
             _speed = isBoss ? 1.5f + speedRound * 0.03f : 1.2f + speedRound * 0.07f;
 
@@ -332,13 +348,12 @@ namespace ProjectZx.Enemies
                 _attack = Mathf.Max(1, _attack * 5);
             }
 
-            // Scaling bosses stop getting faster after round 20. Later rounds add health instead.
-            // Stage bosses already use a fixed speed and a fixed health budget.
-            if (isBoss && round > BossSpeedRoundCap
-                && !isRoundTwentyBoss && !isRoundThirtyBoss && !isRoundFortyBoss && !isRoundFiftyBoss)
+            // Every boss, including stage bosses. Early rounds move a little.
+            // Later rounds climb faster, and attack climbs with health.
+            if (isBoss)
             {
-                var bossTank = 1f + (round - BossSpeedRoundCap) * 0.045f;
-                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * bossTank));
+                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * BossHpPressure(round)));
+                _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * BossAttackPressure(round)));
             }
 
             _rb = GetComponent<Rigidbody2D>();

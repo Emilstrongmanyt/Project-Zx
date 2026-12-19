@@ -402,6 +402,7 @@ namespace ProjectZx.Waves
             {
                 var spec = challenge.Specs[s];
                 var count = Mathf.Max(1, spec.Count);
+                var side = RandomFormationSide();
                 for (var i = 0; i < count; i++)
                 {
                     SpawnEnemy(
@@ -414,7 +415,11 @@ namespace ProjectZx.Waves
                         forcedKind: spec.Kind,
                         forcedRanged: spec.Ranged || spec.Mode == EnemyMovementMode.Kite,
                         forcedElite: spec.Elite,
-                        forcedMode: spec.Mode);
+                        forcedMode: spec.Mode,
+                        formation: spec.Formation,
+                        formationIndex: i,
+                        formationCount: count,
+                        formationSide: side);
                     // Cap at 1 CreateEnemy per frame — late waves hitch when 2–3 land same frame.
                     yield return null;
                 }
@@ -442,10 +447,26 @@ namespace ProjectZx.Waves
             for (var wave = 0; wave < waveCount; wave++)
             {
                 var count = basePerWave + (wave < remainder ? 1 : 0) + waveBonus;
+                var formation = PickFormation(round);
+                var side = RandomFormationSide();
+                if (formation == WaveFormation.Wall)
+                    _hud?.ShowBanner("A wall of enemies approaches!", 1.6f);
+                else if (formation == WaveFormation.Pincer)
+                    _hud?.ShowBanner("Enemies close in from both sides!", 1.6f);
 
                 for (var i = 0; i < count; i++)
                 {
-                    SpawnEnemy(round, false, false, false, false, false);
+                    SpawnEnemy(
+                        round,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false,
+                        formation: formation,
+                        formationIndex: i,
+                        formationCount: count,
+                        formationSide: side);
                     // Cap at 1 CreateEnemy per frame — late waves hitch when 2–3 land same frame.
                     yield return null;
                 }
@@ -453,6 +474,29 @@ namespace ProjectZx.Waves
                 if (wave < waveCount - 1)
                     yield return new WaitForSeconds(GetWaveDelay(round));
             }
+        }
+
+        static WaveFormation PickFormation(int round)
+        {
+            if (round < 4) return WaveFormation.Scattered;
+            var roll = Random.value;
+            if (round < 8)
+                return roll < 0.34f ? WaveFormation.Wall : WaveFormation.Scattered;
+            if (roll < 0.28f) return WaveFormation.Pincer;
+            if (roll < 0.62f) return WaveFormation.Wall;
+            return WaveFormation.Scattered;
+        }
+
+        static Vector2 RandomFormationSide()
+        {
+            var side = Random.Range(0, 4);
+            return side switch
+            {
+                0 => Vector2.up,
+                1 => Vector2.right,
+                2 => Vector2.down,
+                _ => Vector2.left
+            };
         }
 
         static int GetWaveCount(int round)
@@ -488,11 +532,16 @@ namespace ProjectZx.Waves
             EnemyZombieKind? forcedKind = null,
             bool? forcedRanged = null,
             bool? forcedElite = null,
-            EnemyMovementMode? forcedMode = null)
+            EnemyMovementMode? forcedMode = null,
+            WaveFormation formation = WaveFormation.Scattered,
+            int formationIndex = 0,
+            int formationCount = 1,
+            Vector2 formationSide = default)
         {
             var origin = _player != null ? (Vector2)_player.position : Vector2.zero;
-            // Mix rings, edges, open field, and flanks so wave entries stay hard to camp.
-            var spawnPos = ArenaBounds.RandomWaveSpawn(origin, preferDistance: boss);
+            var spawnPos = boss || formation == WaveFormation.Scattered
+                ? ArenaBounds.RandomWaveSpawn(origin, preferDistance: boss)
+                : ResolveFormationSpawn(origin, formation, formationIndex, formationCount, formationSide);
             var zombieKind = forcedKind ?? ResolveZombieKind(round);
             var ranged = forcedRanged ?? (!boss && ShouldSpawnRanged(round));
             // After R20: occasional elites (1.3× size, stronger stats/loot). Early rounds stay clean.
@@ -512,6 +561,41 @@ namespace ProjectZx.Waves
                 forcedMovementMode: forcedMode,
                 player: _player);
             EnemiesRemaining++;
+        }
+
+        static Vector2 ResolveFormationSpawn(
+            Vector2 origin,
+            WaveFormation formation,
+            int index,
+            int count,
+            Vector2 side)
+        {
+            var distance = 10f;
+            var spacing = 1.2f;
+            var useSide = side.sqrMagnitude > 0.01f ? side.normalized : Vector2.right;
+            var slot = index;
+            var slots = Mathf.Max(1, count);
+            if (formation == WaveFormation.Pincer)
+            {
+                var first = Mathf.Max(1, (count + 1) / 2);
+                if (index >= first)
+                {
+                    useSide = -useSide;
+                    slot = index - first;
+                    slots = Mathf.Max(1, count - first);
+                }
+                else
+                {
+                    slots = first;
+                }
+            }
+
+            var along = (slot - (slots - 1) * 0.5f) * spacing;
+            if (SurvivalChunkStreamer.Instance != null)
+                return SurvivalChunkStreamer.Instance.PlaceFormationSpawn(origin, useSide, along, distance);
+
+            var lateral = new Vector2(-useSide.y, useSide.x);
+            return ArenaBounds.ClampToPlayable(origin + useSide * distance + lateral * along);
         }
 
         /// <summary>R21 ~12%, climbing toward ~28% at very late rounds.</summary>

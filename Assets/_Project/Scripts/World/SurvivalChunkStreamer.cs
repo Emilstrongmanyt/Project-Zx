@@ -194,6 +194,47 @@ namespace ProjectZx.World
             return playerPos + Vector2.up * Mathf.Max(8f, minDist);
         }
 
+        /// <summary>One slot in a wall or pincer. Stays on loaded land and off the hero.</summary>
+        public Vector2 PlaceFormationSpawn(Vector2 playerPos, Vector2 sideDir, float along, float distance)
+        {
+            if (sideDir.sqrMagnitude < 0.01f)
+                sideDir = Vector2.up;
+            sideDir.Normalize();
+            var lateral = new Vector2(-sideDir.y, sideDir.x);
+            var candidate = playerPos + sideDir * distance + lateral * along;
+            candidate = ClampLoaded(candidate, 1.5f);
+            if (Vector2.Distance(candidate, playerPos) < 6f)
+            {
+                var push = candidate - playerPos;
+                if (push.sqrMagnitude < 0.01f) push = sideDir;
+                candidate = ClampLoaded(playerPos + push.normalized * 6.5f, 1.5f);
+            }
+
+            if (ArenaBounds.IsClearOfObstacles(candidate, 0.55f) && !PropCoversPlayer(candidate))
+                return candidate;
+
+            var nudged = ClampLoaded(candidate + lateral * 1.4f, 1.5f);
+            if (ArenaBounds.IsClearOfObstacles(nudged, 0.55f) && !PropCoversPlayer(nudged))
+                return nudged;
+
+            return RandomSpawnAroundPlayer(playerPos, 7f, 12f);
+        }
+
+        Vector2 ClampLoaded(Vector2 position, float margin)
+        {
+            if (LoadedMax.x <= LoadedMin.x) return position;
+            position.x = Mathf.Clamp(position.x, LoadedMin.x + margin, LoadedMax.x - margin);
+            position.y = Mathf.Clamp(position.y, LoadedMin.y + margin, LoadedMax.y - margin);
+            return position;
+        }
+
+        bool PropCoversPlayer(Vector2 unityPos)
+        {
+            if (_player == null) return false;
+            const float clear = 2.4f;
+            return ((Vector2)_player.position - unityPos).sqrMagnitude < clear * clear;
+        }
+
         void RefreshRingRadius()
         {
             var pad = ArenaBounds.StreamingViewPad;
@@ -400,6 +441,8 @@ namespace ProjectZx.World
                 var local = truePos - trueOrigin;
                 var unity = ToUnity(truePos);
                 if (!ArenaBounds.IsClearOfObstacles(unity, 0.9f)) continue;
+                // Biome swaps rebuild every loaded chunk. Never drop a collider on the hero.
+                if (PropCoversPlayer(unity)) continue;
 
                 var prop = RentProp();
                 prop.transform.SetParent(chunk.Root, false);

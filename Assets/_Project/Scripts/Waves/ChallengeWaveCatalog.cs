@@ -10,6 +10,14 @@ namespace ProjectZx.Waves
         Combo = 1
     }
 
+    /// <summary>How a trash wave enters. Scattered is the old ring. Wall and pincer are lines.</summary>
+    public enum WaveFormation
+    {
+        Scattered = 0,
+        Wall = 1,
+        Pincer = 2
+    }
+
     /// <summary>One spawn batch inside a scripted challenge round.</summary>
     public readonly struct ChallengeSpawnSpec
     {
@@ -18,19 +26,22 @@ namespace ProjectZx.Waves
         public readonly bool Ranged;
         public readonly bool Elite;
         public readonly int Count;
+        public readonly WaveFormation Formation;
 
         public ChallengeSpawnSpec(
             EnemyMovementMode mode,
             EnemyZombieKind kind,
             int count,
             bool ranged = false,
-            bool elite = false)
+            bool elite = false,
+            WaveFormation formation = WaveFormation.Scattered)
         {
             Mode = mode;
             Kind = kind;
             Count = count;
             Ranged = ranged;
             Elite = elite;
+            Formation = formation;
         }
     }
 
@@ -74,8 +85,8 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Charge, EnemyZombieKind.Outside, 22));
             t[(SurvivalMapKind.Outside, 15)] = Combo(
                 "Flank Pattern!",
-                Spec(EnemyMovementMode.Chase, EnemyZombieKind.Outside, 14),
-                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.Outside, 10));
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.Outside, 14, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.Outside, 10, formation: WaveFormation.Wall));
 
             // --- Inside (stage hold R30) ---
             t[(SurvivalMapKind.Inside, 5)] = Pressure(
@@ -102,8 +113,8 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 20));
             t[(SurvivalMapKind.Dungeon, 10)] = Combo(
                 "Wall of Steel!",
-                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 16),
-                Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 10));
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 16, formation: WaveFormation.Wall),
+                Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 10, formation: WaveFormation.Wall));
             t[(SurvivalMapKind.Dungeon, 15)] = Pressure(
                 "Caster Barrage!",
                 Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 22, ranged: true));
@@ -113,7 +124,7 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 14));
             t[(SurvivalMapKind.Dungeon, 25)] = Pressure(
                 "Charge Line!",
-                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 24));
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 24, formation: WaveFormation.Wall));
             t[(SurvivalMapKind.Dungeon, 30)] = Combo(
                 "Ambush Triangle!",
                 Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 10),
@@ -129,8 +140,8 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 22));
             t[(SurvivalMapKind.Crypt, 10)] = Combo(
                 "Bone Flank!",
-                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 14),
-                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 12));
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 14, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 12, formation: WaveFormation.Wall));
             t[(SurvivalMapKind.Crypt, 15)] = Pressure(
                 "Winged Horde!",
                 Spec(EnemyMovementMode.Fly, EnemyZombieKind.InsideElite, 26));
@@ -162,8 +173,8 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Sprint, EnemyZombieKind.Outside, 24)));
             AddUnlimited(t, 25, Combo(
                 "Biome Flank!",
-                Spec(EnemyMovementMode.Charge, EnemyZombieKind.Inside, 14),
-                Spec(EnemyMovementMode.Kite, EnemyZombieKind.Inside, 12, ranged: true)));
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.Inside, 14, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.Inside, 12, ranged: true, formation: WaveFormation.Wall)));
             AddUnlimited(t, 35, Pressure(
                 "Flying Tide!",
                 Spec(EnemyMovementMode.Fly, EnemyZombieKind.Inside, 28)));
@@ -176,8 +187,8 @@ namespace ProjectZx.Waves
                 Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 30)));
             AddUnlimited(t, 65, Combo(
                 "Caster Wall!",
-                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 18, ranged: true),
-                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 14)));
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 18, ranged: true, formation: WaveFormation.Wall),
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 14, formation: WaveFormation.Pincer)));
             AddUnlimited(t, 75, Pressure(
                 "Elite Orbit!",
                 Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 32, elite: true)));
@@ -210,7 +221,8 @@ namespace ProjectZx.Waves
             EnemyZombieKind kind,
             int count,
             bool ranged = false,
-            bool elite = false)
-            => new(mode, kind, count, ranged, elite);
+            bool elite = false,
+            WaveFormation formation = WaveFormation.Scattered)
+            => new(mode, kind, count, ranged, elite, formation);
     }
 }

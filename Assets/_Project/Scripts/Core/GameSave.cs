@@ -127,6 +127,7 @@ namespace ProjectZx.Core
         const string HeroTalentPointsKey = "zx_hero_talent_points";
         const string ChosenHeroTalentKey = "zx_hero_talent";
         const string StageOneTalentGrantedKey = "zx_stage_one_talent_granted";
+        const string HeroTalentResetsKey = "zx_hero_talent_resets";
 
         /// <summary>Gold banked from the most recent survival exit (death, retreat, or portal).</summary>
         public static int LastRunGoldBanked { get; set; }
@@ -480,6 +481,45 @@ namespace ProjectZx.Core
             if (HeroTalentPoints <= 0) return false;
             ChosenHeroTalent = id;
             HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+            return true;
+        }
+
+        public static int HeroTalentResetCount
+        {
+            get => PlayerPrefs.GetInt(HeroTalentResetsKey, 0);
+            set
+            {
+                PlayerPrefs.SetInt(HeroTalentResetsKey, Mathf.Max(0, value));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public const int HeroTalentResetBaseCost = 5000;
+        public const int HeroTalentResetCostCap = 200000;
+
+        /// <summary>5000, then double each refund, never above 200,000.</summary>
+        public static int HeroTalentResetCost
+        {
+            get
+            {
+                var cost = (long)HeroTalentResetBaseCost;
+                var resets = HeroTalentResetCount;
+                for (var i = 0; i < resets && cost < HeroTalentResetCostCap; i++)
+                    cost *= 2L;
+                if (cost > HeroTalentResetCostCap)
+                    cost = HeroTalentResetCostCap;
+                return (int)cost;
+            }
+        }
+
+        public static bool TryRefundHeroTalent()
+        {
+            if (ChosenHeroTalent == HeroTalentId.None) return false;
+            var cost = HeroTalentResetCost;
+            if (!TrySpendGold(cost)) return false;
+            ChosenHeroTalent = HeroTalentId.None;
+            HeroTalentPoints += 1;
+            HeroTalentResetCount++;
             return true;
         }
 

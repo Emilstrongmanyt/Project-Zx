@@ -12,6 +12,8 @@ namespace ProjectZx.UI
         readonly Button[] _heroTalentButtons = new Button[3];
         readonly Text[] _heroTalentLabels = new Text[3];
         readonly Image[] _heroTalentImages = new Image[3];
+        Button _heroTalentRefundButton;
+        Text _heroTalentRefundLabel;
 
         static readonly HeroTalentId[] TierOneTalents =
         {
@@ -39,7 +41,14 @@ namespace ProjectZx.UI
             CreateLockedTierRow(panel.transform, "Tier 2    Not yet open", new Vector2(0f, -162f));
             CreateLockedTierRow(panel.transform, "Tier 3    Not yet open", new Vector2(0f, -220f));
 
-            CreateButton(panel.transform, "Close", new Vector2(0f, HubLayout.FooterCenterY), () =>
+            _heroTalentRefundButton = CreateButton(
+                panel.transform,
+                "Refund talent",
+                new Vector2(-180f, HubLayout.FooterCenterY),
+                RefundHeroTalent,
+                size: new Vector2(300f, 72f));
+            _heroTalentRefundLabel = _heroTalentRefundButton.GetComponentInChildren<Text>();
+            CreateButton(panel.transform, "Close", new Vector2(180f, HubLayout.FooterCenterY), () =>
             {
                 if (_heroTalentPanel != null) _heroTalentPanel.SetActive(false);
             }, large: true);
@@ -118,6 +127,24 @@ namespace ProjectZx.UI
                 SparkleBurst.Play(_heroTalentPanel.transform, Vector2.zero, 16);
         }
 
+        void RefundHeroTalent()
+        {
+            if (GameSave.ChosenHeroTalent == HeroTalentId.None) return;
+            var cost = GameSave.HeroTalentResetCost;
+            if (GameSave.Gold < cost)
+            {
+                if (_heroTalentHint != null)
+                    _heroTalentHint.text = $"Need {GoldFormat.Abbreviate(cost)} gold to refund this talent.";
+                return;
+            }
+
+            if (!GameSave.TryRefundHeroTalent()) return;
+            RefreshGold();
+            RefreshHeroTalentPanel();
+            if (_heroTalentPanel != null)
+                SparkleBurst.Play(_heroTalentPanel.transform, Vector2.zero, 12);
+        }
+
         void RefreshHeroTalentPanel()
         {
             var chosen = GameSave.ChosenHeroTalent;
@@ -129,11 +156,20 @@ namespace ProjectZx.UI
             if (_heroTalentHint != null)
             {
                 if (canChoose)
-                    _heroTalentHint.text = "You earned a talent point. This choice is permanent.\nDouble-tap anywhere in survival to use it.";
+                    _heroTalentHint.text = "You earned a talent point. Double-tap anywhere in survival to use it.";
                 else if (chosen != HeroTalentId.None)
-                    _heroTalentHint.text = "Double-tap anywhere in a survival run to activate your talent.";
+                    _heroTalentHint.text = $"Double-tap in survival to use it. Refunding costs {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)} gold.";
                 else
                     _heroTalentHint.text = "Clear Emberwilds to earn your first hero talent.";
+            }
+
+            if (_heroTalentRefundButton != null)
+                _heroTalentRefundButton.interactable = chosen != HeroTalentId.None;
+            if (_heroTalentRefundLabel != null)
+            {
+                _heroTalentRefundLabel.text = chosen == HeroTalentId.None
+                    ? "Refund talent"
+                    : $"Refund {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}";
             }
 
             for (var i = 0; i < TierOneTalents.Length; i++)

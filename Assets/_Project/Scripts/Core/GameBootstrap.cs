@@ -62,6 +62,7 @@ namespace ProjectZx.Core
 
         static void BuildCampWorld()
         {
+            AllowScreenSleep();
             GameSave.TryGrantStageOneHeroTalent();
             EnsureAudioManager();
             AudioManager.Instance?.PlayCampBgm();
@@ -125,14 +126,13 @@ namespace ProjectZx.Core
                 new Vector3(4.2f, 1.6f),
                 () => hub.OpenQuestGiver(),
                 MedievalNpcLibrary.QuestScale);
-            var talentSage = MedievalNpcLibrary.Create(
+            MedievalNpcLibrary.Create(
                 "SageElowen",
-                MedievalNpcLibrary.Cast.Thalor,
+                MedievalNpcLibrary.Cast.Elowen,
                 new Vector3(2.6f, -3.4f),
                 () => hub.OpenHeroTalents(),
-                MedievalNpcLibrary.QuestScale,
+                MedievalNpcLibrary.ElowenScale,
                 flipX: true);
-            TintNpc(talentSage, new Color(0.62f, 0.84f, 1f, 1f));
             // Midgame support cast — side quests between main chapters.
             if (GameSave.QuestGrandWizardsPerilCompleted)
             {
@@ -211,6 +211,7 @@ namespace ProjectZx.Core
 
         static void BuildSurvival(SurvivalMapKind mapKind)
         {
+            KeepScreenAwake();
             EnsureAudioManager();
             var startRound = GameSessionContext.FreshSurvivalRun
                 ? Mathf.Max(1, GameSessionContext.StartingRound + 1)
@@ -285,16 +286,10 @@ namespace ProjectZx.Core
             MovementJoystick.EnsureExists();
         }
 
-        static void TintNpc(GameObject go, Color color)
-        {
-            if (go == null) return;
-            var renderers = go.GetComponentsInChildren<SpriteRenderer>();
-            for (var i = 0; i < renderers.Length; i++)
-            {
-                if (renderers[i] != null)
-                    renderers[i].color = color;
-            }
-        }
+        /// <summary>Survival can be a long stand-still. Don't let the phone lock.</summary>
+        static void KeepScreenAwake() => Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+        static void AllowScreenSleep() => Screen.sleepTimeout = SleepTimeout.SystemSetting;
 
         static void SetupCamera(Color background)
         {

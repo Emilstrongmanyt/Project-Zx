@@ -19,13 +19,16 @@ namespace ProjectZx.World
         public const string NessaFolder = "MedievalNpc/Nessa";
         public const string GarrickFolder = "MedievalNpc/Garrick";
         public const string ToveFolder = "MedievalNpc/Tove";
+        public const string ElowenFolder = "MedievalNpc/Elowen";
 
         public const float CampScale = 0.58f;
         public const float QuestScale = 0.68f;
         public const float KnightScale = 0.78f;
+        /// <summary>Chibi idle frames are 300px. This keeps Elowen near the other camp NPCs.</summary>
+        public const float ElowenScale = 0.36f;
         public const float IdleFps = 8f;
 
-        static readonly Sprite[][] Cache = new Sprite[10][];
+        static readonly Sprite[][] Cache = new Sprite[11][];
 
         public enum Cast
         {
@@ -38,7 +41,8 @@ namespace ProjectZx.World
             Kael = 6,
             Nessa = 7,
             Garrick = 8,
-            Tove = 9
+            Tove = 9,
+            Elowen = 10
         }
 
         public static string FolderFor(Cast cast) => cast switch
@@ -53,6 +57,7 @@ namespace ProjectZx.World
             Cast.Nessa => NessaFolder,
             Cast.Garrick => GarrickFolder,
             Cast.Tove => ToveFolder,
+            Cast.Elowen => ElowenFolder,
             _ => MiraFolder
         };
 

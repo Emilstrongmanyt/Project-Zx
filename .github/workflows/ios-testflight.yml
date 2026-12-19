@@ -99,7 +99,9 @@ jobs:
 
   upload-testflight:
     name: Sign IPA and upload TestFlight
-    runs-on: macos-latest
+    # xcode-27 image includes the iOS 27 SDK. App Store Connect rejects
+    # uploads built with the iOS 26 SDK after April 2027 (ITMS-90725).
+    runs-on: xcode-27
     needs: build-unity-ios
     if: ${{ always() && (needs.build-unity-ios.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.sign_only)) }}
     steps:
@@ -108,18 +110,29 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select Xcode 26
+      - name: Select Xcode 27
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i candidate | sort -V | tail -1)
           if [ -z "$XCODE_APP" ]; then
-            echo "Xcode 26 not found. Installed Xcode apps:"
+            XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "$XCODE_APP" ]; then
+            echo "Xcode 27 not found. Installed Xcode apps:"
             ls /Applications | grep Xcode || true
             exit 1
           fi
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
           xcodebuild -version
-          xcodebuild -showsdks | grep iphoneos
+          SDK_LINE=$(xcodebuild -showsdks | grep iphoneos | tail -1)
+          echo "$SDK_LINE"
+          case "$SDK_LINE" in
+            *iphoneos2[7-9]*|*iphoneos[3-9][0-9]*) ;;
+            *)
+              echo "Need the iOS 27 SDK or later (ITMS-90725). Got: $SDK_LINE"
+              exit 1
+              ;;
+          esac
 
       - name: Download Xcode project
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.sign_only }}
@@ -351,15 +364,19 @@ jobs:
           # fastlane 2.243 builds a token and App Store Connect rejects that
           # request before the IPA is sent. altool uploads with the same key.
           UPLOAD_LOG=$RUNNER_TEMP/altool-upload.log
+          # The newer altool still fails to map this bundle id. Keep the
+          # legacy uploader when this Xcode still ships it.
+          OLD_ALTOOL=()
+          if xcrun altool --help 2>&1 | grep -q -- '--use-old-altool'; then
+            OLD_ALTOOL=(--use-old-altool)
+          fi
           set +e
-          # Xcode 26's new altool cannot map the bundle id to the app.
-          # The legacy uploader still can, and that is what last shipped.
           API_PRIVATE_KEYS_DIR="$KEY_DIR" xcrun altool --upload-app \
             -f "$IPA_PATH" \
             -t ios \
             --apiKey "$KEY_ID" \
             --apiIssuer "$ISSUER_ID" \
-            --use-old-altool \
+            "${OLD_ALTOOL[@]}" \
             --output-format xml \
             2>&1 | tee "$UPLOAD_LOG"
           UPLOAD_STATUS=${PIPESTATUS[0]}
