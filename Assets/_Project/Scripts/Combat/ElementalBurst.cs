@@ -16,6 +16,13 @@ namespace ProjectZx.Combat
         {
             if (source == null || source.IsDead) return false;
             var range = HeroTalentCatalog.ElementalRange(id);
+            if (GameSessionContext.SelectedClass == PlayerClass.Elementalist)
+            {
+                range *= Mathf.Max(
+                    0.25f,
+                    StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Elementalist, source.AttackRangeMultiplier));
+            }
+
             var target = FindNearest(source.transform.position, range);
             if (target == null) return false;
 
@@ -151,10 +158,10 @@ namespace ProjectZx.Combat
             var go = new GameObject("Fireball");
             go.transform.position = start;
             var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = ArtLibrary.GetBossFireBoltFrame(0);
+            renderer.sprite = ArtLibrary.GetFireballFrame(0);
             renderer.sortingOrder = 28;
-            renderer.color = new Color(1f, 0.72f, 0.28f, 1f);
-            go.transform.localScale = Vector3.one * (0.62f * Mathf.Max(1f, radiusScale));
+            renderer.color = Color.white;
+            go.transform.localScale = Vector3.one * (1.15f * Mathf.Max(1f, radiusScale));
             go.AddComponent<YSortRenderer>().Configure(8);
 
             var shot = go.AddComponent<FireballShot>();
@@ -175,7 +182,7 @@ namespace ProjectZx.Combat
                 _frameTimer = 0f;
                 _frame++;
                 if (_renderer != null)
-                    _renderer.sprite = ArtLibrary.GetBossFireBoltFrame(_frame);
+                    _renderer.sprite = ArtLibrary.GetFireballFrame(_frame);
             }
 
             var pos = (Vector2)transform.position;
@@ -264,9 +271,9 @@ namespace ProjectZx.Combat
             {
                 var child = new GameObject("Flame");
                 child.transform.SetParent(transform, false);
-                child.transform.localScale = Vector3.one * 0.45f;
+                child.transform.localScale = Vector3.one * 0.72f;
                 var renderer = child.AddComponent<SpriteRenderer>();
-                renderer.sprite = ArtLibrary.GetWeaponFireFrame(i);
+                renderer.sprite = ArtLibrary.GetFireballFrame(i);
                 renderer.sortingOrder = 32;
                 renderer.color = new Color(1f, 0.55f, 0.16f, 0.95f);
                 _bits[i] = renderer;
@@ -284,7 +291,7 @@ namespace ProjectZx.Combat
                 if (bit == null) continue;
                 var angle = i / (float)_bits.Length * Mathf.PI * 2f;
                 bit.transform.localPosition = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
-                bit.sprite = ArtLibrary.GetWeaponFireFrame(i + Mathf.FloorToInt(_age * 16f));
+                bit.sprite = ArtLibrary.GetFireballFrame(i + Mathf.FloorToInt(_age * 16f));
                 var color = bit.color;
                 color.a = (1f - u) * 0.95f;
                 bit.color = color;

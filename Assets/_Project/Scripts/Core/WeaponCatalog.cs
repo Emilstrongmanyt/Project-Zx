@@ -143,7 +143,8 @@ namespace ProjectZx.Core
         public static bool HasAoeSplash() => HasAoeSplash(ActiveClass);
 
         public static bool HasAoeSplash(PlayerClass playerClass) =>
-            GetEquippedTier(playerClass) == WeaponMaterialTier.Fateful;
+            playerClass != PlayerClass.Elementalist
+            && GetEquippedTier(playerClass) == WeaponMaterialTier.Fateful;
 
         /// <summary>True if any class has unlocked at least this tier (achievements / UI).</summary>
         public static bool AnyClassHasTier(WeaponMaterialTier tier)
@@ -211,13 +212,13 @@ namespace ProjectZx.Core
         /// <summary>Weapon materials do not modify attack range.</summary>
         public static float AttackRangeMultiplier(WeaponMaterialTier tier) => 1f;
 
-        public static float DamageMultiplier() => DamageMultiplier(GetEquippedTier());
+        public static float DamageMultiplier() => DamageMultiplier(ActiveClass);
         public static float DamageMultiplier(PlayerClass playerClass) =>
-            DamageMultiplier(GetEquippedTier(playerClass));
+            playerClass == PlayerClass.Elementalist ? 1f : DamageMultiplier(GetEquippedTier(playerClass));
 
-        public static float AttackSpeedMultiplier() => AttackSpeedMultiplier(GetEquippedTier());
+        public static float AttackSpeedMultiplier() => AttackSpeedMultiplier(ActiveClass);
         public static float AttackSpeedMultiplier(PlayerClass playerClass) =>
-            AttackSpeedMultiplier(GetEquippedTier(playerClass));
+            playerClass == PlayerClass.Elementalist ? 1f : AttackSpeedMultiplier(GetEquippedTier(playerClass));
 
         public static float AttackRangeMultiplier() => 1f;
 
@@ -240,6 +241,7 @@ namespace ProjectZx.Core
 
         public static string GetResourceName(PlayerClass playerClass, WeaponMaterialTier tier)
         {
+            if (playerClass == PlayerClass.Elementalist) return string.Empty;
             var baseName = playerClass switch
             {
                 PlayerClass.Batter => "weapon_bat",
@@ -271,6 +273,7 @@ namespace ProjectZx.Core
             PlayerClass.Magician => "Magician",
             PlayerClass.Samurai => "Samurai",
             PlayerClass.Paladin => "Paladin",
+            PlayerClass.Elementalist => "Elementalist",
             _ => "Batter"
         };
 
@@ -364,6 +367,7 @@ namespace ProjectZx.Core
         /// <summary>Short in-run line for rounds 10, 20, and 30. Does not replace GetNextStepLine.</summary>
         public static string GetRunWeaponMilestone(PlayerClass playerClass)
         {
+            if (playerClass == PlayerClass.Elementalist) return null;
             if (!TryGetNextTier(playerClass, out var next)) return null;
             return $"Next weapon: {GetTierName(next)} — {ShortRequirement(next)}.";
         }
@@ -371,6 +375,8 @@ namespace ProjectZx.Core
         /// <summary>One sentence: the next stronger material and exactly how this class earns it.</summary>
         public static string GetNextStepLine(PlayerClass playerClass)
         {
+            if (playerClass == PlayerClass.Elementalist)
+                return "No weapon path. The three elements are the class.";
             if (!TryGetNextTier(playerClass, out var next))
                 return "Weapon path complete — Fateful is the last material for this class.";
 
@@ -380,6 +386,8 @@ namespace ProjectZx.Core
         /// <summary>Loadout block: equipped perk, the next step, and the step after that.</summary>
         public static string GetLoadoutProgressText(PlayerClass playerClass)
         {
+            if (playerClass == PlayerClass.Elementalist)
+                return "No weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.";
             var equipped = GetEquippedTier(playerClass);
             var text = $"Equipped: {GetTierName(equipped)} · {GetPerkSummary(equipped)}\n{GetNextStepLine(playerClass)}";
             if (TryGetNextTier(playerClass, out var next))

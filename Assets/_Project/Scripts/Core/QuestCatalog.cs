@@ -32,7 +32,9 @@ namespace ProjectZx.Core
         /// <summary>Outfitter Mira: push Emberwilds to round 25.</summary>
         MirasStock = 14,
         /// <summary>Scout Kael: push Emberwilds to round 30 (after Recon).</summary>
-        KaelsFlank = 15
+        KaelsFlank = 15,
+        /// <summary>Archmage Thalor: turn in 300,000 gold to unlock Elementalist.</summary>
+        EmberTithe = 16
     }
 
     public enum QuestProgress
@@ -253,6 +255,17 @@ namespace ProjectZx.Core
             650,
             () => GameSave.QuestKaelsReconCompleted);
 
+        public static readonly QuestDefinition EmberTithe = new(
+            QuestId.EmberTithe,
+            "The Ember Tithe",
+            "The circle can teach a caster who carries no blade. Bring 300,000 gold to this campfire and I will open the Elementalist — fireball, ice boomerang, and thunder strike, cast together.",
+            "Gather 300,000 gold, then return it to me here. The tithe spends that gold and unlocks Elementalist in the loadout.",
+            "The tithe is paid. Elementalist is yours — choose it in Build Loadout. You cast all three elements and swing no weapon.",
+            "Elementalist walks without a blade. Fire, ice, and thunder answer together.",
+            "In progress  ·  Bring 300,000 gold to Thalor",
+            0,
+            () => true);
+
         static readonly QuestDefinition[] AllQuests =
         {
             GrandWizardsPeril,
@@ -269,7 +282,8 @@ namespace ProjectZx.Core
             MirasStock,
             NessasSalve,
             GarricksAnvil,
-            TovesChart
+            TovesChart,
+            EmberTithe
         };
 
         public static IReadOnlyList<QuestDefinition> All => AllQuests;
@@ -401,6 +415,14 @@ namespace ProjectZx.Core
                         ? QuestProgress.ReadyToTurnIn
                         : QuestProgress.Active;
 
+                case QuestId.EmberTithe:
+                    if (GameSave.QuestEmberTitheCompleted || GameSave.ElementalistUnlocked)
+                        return QuestProgress.Completed;
+                    if (!GameSave.QuestEmberTitheAccepted) return QuestProgress.Available;
+                    return GameSave.Gold >= GameSave.ElementalistUnlockGold
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
                 default:
                     return QuestProgress.Locked;
             }
@@ -419,14 +441,16 @@ namespace ProjectZx.Core
                 {
                     QuestId.GrandWizardsPeril,
                     QuestId.WardensPath,
-                    QuestId.GreyWizardsCrow
+                    QuestId.GreyWizardsCrow,
+                    QuestId.EmberTithe
                 };
             }
 
             return new[]
             {
                 QuestId.GrandWizardsPeril,
-                QuestId.WardensPath
+                QuestId.WardensPath,
+                QuestId.EmberTithe
             };
         }
 
@@ -770,6 +794,8 @@ namespace ProjectZx.Core
                 return $"{def.GoldReward} Gold + Flame Enchant";
             if (def.Id == QuestId.AshCrownRising)
                 return $"{def.GoldReward} Gold + Altair weapons";
+            if (def.Id == QuestId.EmberTithe)
+                return "Elementalist class";
             return $"{def.GoldReward} Gold";
         }
 
@@ -822,6 +848,9 @@ namespace ProjectZx.Core
                     return true;
                 case QuestId.TovesChart:
                     GameSave.QuestTovesChartAccepted = true;
+                    return true;
+                case QuestId.EmberTithe:
+                    GameSave.QuestEmberTitheAccepted = true;
                     return true;
                 default:
                     return false;
@@ -936,6 +965,14 @@ namespace ProjectZx.Core
                     if (!GameSave.QuestTovesChartMilestone) return false;
                     GameSave.QuestTovesChartCompleted = true;
                     AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.EmberTithe:
+                    if (GameSave.Gold < GameSave.ElementalistUnlockGold) return false;
+                    if (!GameSave.TrySpendGold(GameSave.ElementalistUnlockGold)) return false;
+                    GameSave.QuestEmberTitheCompleted = true;
+                    GameSave.ElementalistUnlocked = true;
+                    goldAwarded = 0;
                     return true;
 
                 default:
@@ -1122,6 +1159,13 @@ namespace ProjectZx.Core
                     return "The flank is still open — Emberwilds R30, then report back.";
             }
 
+            if (id == QuestId.EmberTithe && progress == QuestProgress.Active)
+            {
+                var have = Math.Max(0, GameSave.Gold);
+                var need = GameSave.ElementalistUnlockGold;
+                return $"{def.ActiveText}\n\nGold on hand: {have:N0} / {need:N0}.";
+            }
+
             return progress switch
             {
                 QuestProgress.Available => def.OfferText,
@@ -1141,6 +1185,13 @@ namespace ProjectZx.Core
 
         public static bool UsesQuestPortrait(QuestId id) => true;
 
+        public static string EmberTitheProgressLine()
+        {
+            var have = Math.Max(0, GameSave.Gold);
+            var need = GameSave.ElementalistUnlockGold;
+            return $"In progress  ·  {have:N0} / {need:N0} gold for Thalor";
+        }
+
         public static string BuildHudObjectiveLine()
         {
             if (TryFindHudQuest(QuestProgress.ReadyToTurnIn, out var readyDef, out _))
@@ -1152,9 +1203,11 @@ namespace ProjectZx.Core
 
             if (TryFindHudQuest(QuestProgress.Active, out var activeDef, out _))
             {
-                var hint = string.IsNullOrEmpty(activeDef.ActiveStatusHint)
-                    ? activeDef.Title
-                    : activeDef.ActiveStatusHint;
+                var hint = activeDef.Id == QuestId.EmberTithe
+                    ? EmberTitheProgressLine()
+                    : string.IsNullOrEmpty(activeDef.ActiveStatusHint)
+                        ? activeDef.Title
+                        : activeDef.ActiveStatusHint;
                 var activeExtra = CountQuestsInProgress(QuestProgress.Active) - 1;
                 var more = activeExtra > 0 ? $"  (+{activeExtra} more)" : string.Empty;
                 return $"{hint}{more}";

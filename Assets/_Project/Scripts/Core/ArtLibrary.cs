@@ -89,6 +89,8 @@ namespace ProjectZx.Core
             _enemyBurnFrames = null;
             _bossFireBoltFrames = null;
             _lightningBoltFrames = null;
+            _iceBoomerangFrames = null;
+            _fireballFrames = null;
             _wizard = null;
             _questWizard = null;
             _questWizardFrames = null;
@@ -244,6 +246,7 @@ namespace ProjectZx.Core
         static Sprite[] _bossFireBoltFrames;
         static Sprite[] _lightningBoltFrames;
         static Sprite[] _iceBoomerangFrames;
+        static Sprite[] _fireballFrames;
         static Sprite _zombieHit;
         static Sprite _zombieInside;
         static Sprite _zombieInsideHit;
@@ -412,6 +415,7 @@ namespace ProjectZx.Core
         /// </summary>
         public static Sprite GetClassWeaponSprite(PlayerClass playerClass)
         {
+            if (playerClass == PlayerClass.Elementalist) return null;
             var path = WeaponCatalog.GetResourceName(playerClass);
             var sprite = LoadClassWeaponFromPath(playerClass, path);
             if (sprite != null) return sprite;
@@ -874,6 +878,13 @@ namespace ProjectZx.Core
             return _bossFireBoltFrames[Mathf.Abs(frame) % _bossFireBoltFrames.Length];
         }
 
+        /// <summary>Round fire orb. Pivot is the center; unscaled size is about 1.5 world units.</summary>
+        public static Sprite GetFireballFrame(int frame)
+        {
+            EnsureFireballFrames();
+            return _fireballFrames[Mathf.Abs(frame) % _fireballFrames.Length];
+        }
+
         /// <summary>Crescent ice blade. Pivot is the center; unscaled width is 1.5 world units.</summary>
         public static Sprite GetIceBoomerangFrame(int frame)
         {
@@ -944,6 +955,63 @@ namespace ProjectZx.Core
                     _bossFireBoltFrames[i] = CreateTinyFlameSprite(i, 16, 10);
                 }
             }
+        }
+
+        static void EnsureFireballFrames()
+        {
+            if (_fireballFrames != null) return;
+            _fireballFrames = new Sprite[4];
+            for (var i = 0; i < _fireballFrames.Length; i++)
+                _fireballFrames[i] = CreateFireballFrame(i);
+        }
+
+        /// <summary>Soft fire orb with a white core so the spell reads even when bolt art is missing.</summary>
+        static Sprite CreateFireballFrame(int frame)
+        {
+            const int size = 48;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            var pixels = new Color[size * size];
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var i = 0; i < pixels.Length; i++)
+                pixels[i] = clear;
+
+            var cx = 23.5f + (frame % 2 == 0 ? 0f : 0.6f);
+            var cy = 23.5f;
+            var pulse = frame >= 2 ? 1.08f : 1f;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var dx = (x - cx) / pulse;
+                    var dy = (y - cy) / pulse;
+                    var dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    Color color;
+                    if (dist <= 5f)
+                        color = new Color(1f, 0.98f, 0.86f, 1f);
+                    else if (dist <= 10f)
+                        color = new Color(1f, 0.78f, 0.18f, 1f);
+                    else if (dist <= 15f)
+                        color = new Color(1f, 0.38f, 0.06f, 0.95f);
+                    else if (dist <= 19f)
+                        color = new Color(0.72f, 0.12f, 0.02f, 0.55f);
+                    else
+                        continue;
+                    pixels[y * size + x] = color;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, false);
+            var sprite = Sprite.Create(
+                tex,
+                new Rect(0f, 0f, size, size),
+                new Vector2(0.5f, 0.5f),
+                32f,
+                0,
+                SpriteMeshType.FullRect);
+            sprite.name = $"Fireball_{frame}";
+            return sprite;
         }
 
         static void EnsureIceBoomerangFrames()

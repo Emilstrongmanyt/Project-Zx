@@ -598,6 +598,8 @@ namespace ProjectZx.Core
                     var paladin = go.AddComponent<PlayerCombat>();
                     paladin.Configure(PlayerClass.Paladin);
                     break;
+                case PlayerClass.Elementalist:
+                    break;
                 default:
                     go.AddComponent<PlayerCombat>();
                     break;

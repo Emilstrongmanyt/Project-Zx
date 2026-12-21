@@ -1191,9 +1191,11 @@ namespace ProjectZx.UI
                 _questStatusText.text = progress switch
                 {
                     QuestProgress.Available => $"Available  ·  Reward: {rewardSuffix}",
-                    QuestProgress.Active => string.IsNullOrEmpty(def.ActiveStatusHint)
-                        ? "In progress"
-                        : def.ActiveStatusHint,
+                    QuestProgress.Active => def.Id == QuestId.EmberTithe
+                        ? QuestCatalog.EmberTitheProgressLine()
+                        : string.IsNullOrEmpty(def.ActiveStatusHint)
+                            ? "In progress"
+                            : def.ActiveStatusHint,
                     QuestProgress.ReadyToTurnIn => $"Ready to turn in  ·  Reward: {rewardSuffix}",
                     QuestProgress.Completed => "Completed",
                     _ => "Locked"
@@ -1371,6 +1373,10 @@ namespace ProjectZx.UI
             {
                 ShowCampQuestToast("Ash Crown answered — Altair unlocked in Loadout (Fateful power, no AOE).");
             }
+            else if (questId == QuestId.EmberTithe && GameSave.ElementalistUnlocked)
+            {
+                ShowCampQuestToast("Elementalist unlocked — choose it in Build Loadout. No weapon; all three elements.");
+            }
         }
 
 
@@ -1470,15 +1476,19 @@ namespace ProjectZx.UI
             var rangeMul = StatCaps.ScaleAttackRangeMultiplier(selected, GameSave.AttackRangeMultiplier);
 
             var attackMode = GameSave.GetSelectedAttackMode(selected);
-            var technique = AttackModeCatalog.GetLabel(attackMode, selected);
+            var technique = selected == PlayerClass.Elementalist
+                ? "No weapon attack"
+                : AttackModeCatalog.GetLabel(attackMode, selected);
+            var weaponBlock = selected == PlayerClass.Elementalist
+                ? "Weapon: none — fire, ice, and thunder\nNo weapon path. Attack upgrades still raise spell damage."
+                : $"Weapon: {WeaponCatalog.GetTierName(weaponTier)} ({WeaponCatalog.GetPerkSummary(weaponTier)})\n{WeaponCatalog.GetNextStepLine(selected)}";
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
                 $"Class: {className}\n" +
                 $"Technique: {technique}\n" +
                 $"Movement: {movementLabel}\n" +
-                $"Weapon: {WeaponCatalog.GetTierName(weaponTier)} ({WeaponCatalog.GetPerkSummary(weaponTier)})\n" +
-                $"{WeaponCatalog.GetNextStepLine(selected)}\n" +
+                $"{weaponBlock}\n" +
                 $"Max HP: {maxHp}\n" +
                 $"Base Damage: {baseDamage:0.#}\n" +
                 $"Move Speed: {moveSpeed:0.##}\n" +
@@ -1506,7 +1516,8 @@ namespace ProjectZx.UI
                 $"Bowman: {(GameSave.BowmanUnlocked ? "Unlocked" : "Clear Warded Halls round 30")}\n" +
                 $"Samurai: {(GameSave.SamuraiUnlocked ? "Unlocked" : "Defeat the Ironvault round 40 boss")}\n" +
                 $"Magician: {(GameSave.MagicianUnlocked ? "Unlocked" : "Reach Endless Front round 80")}\n" +
-                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n\n" +
+                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n" +
+                $"Elementalist: {(GameSave.ElementalistUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.ElementalistUnlockGold:N0} gold to Thalor")}\n\n" +
                 "LIFETIME RECORDS\n" +
                 $"Zombie Kills: {GameSave.LifetimeZombieKills}\n" +
                 $"Boss Kills: {GameSave.LifetimeBossKills}\n" +

@@ -85,6 +85,8 @@ namespace ProjectZx.Core
                     "Focused bolt with splash (+40% damage on the main target).",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
                     "Short mace swing, about 30% less damage than the bat. Blocked hits reflect 25%.",
+                AttackMode.Standard when playerClass == PlayerClass.Elementalist =>
+                    "No weapon attack. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
                 _ => "Single-target bat swing (+40% damage)."
             };
         }

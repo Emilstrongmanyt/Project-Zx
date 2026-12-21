@@ -7,6 +7,8 @@ namespace ProjectZx.Core
         Bowman = 2,
         Magician = 3,
         Samurai = 4,
-        Paladin = 5
+        Paladin = 5,
+        /// <summary>No weapon attack. Casts fireball, ice boomerang, and thunder together.</summary>
+        Elementalist = 6
     }
 }

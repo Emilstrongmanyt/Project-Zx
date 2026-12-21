@@ -41,6 +41,7 @@ namespace ProjectZx.HeroEditor
                 PlayerClass.Magician => new WeaponVisual(WandId(tier), false, false, paint),
                 PlayerClass.Samurai => new WeaponVisual(KatanaId(tier), false, false, paint),
                 PlayerClass.Paladin => new WeaponVisual(MaceId(tier), false, false, paint, ShieldIdForTier(tier)),
+                PlayerClass.Elementalist => new WeaponVisual(string.Empty, false, false),
                 _ => new WeaponVisual(BatSwordId(tier), false, false, paint)
             };
         }

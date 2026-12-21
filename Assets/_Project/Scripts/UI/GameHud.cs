@@ -20,6 +20,7 @@ namespace ProjectZx.UI
         Text _goldText;
         Text _dpsText;
         GameObject _talentChip;
+        RectTransform _talentChipRect;
         Text _talentChipText;
         Text _objectiveText;
         Image _hpFill;
@@ -1310,6 +1311,7 @@ namespace ProjectZx.UI
             chipRect.pivot = new Vector2(0f, 1f);
             chipRect.anchoredPosition = pos;
             chipRect.sizeDelta = new Vector2(460f, 48f);
+            _talentChipRect = chipRect;
 
             var bg = chip.AddComponent<Image>();
             if (StoneUi.Available && StoneUi.ResourceBarBg != null)
@@ -1349,7 +1351,9 @@ namespace ProjectZx.UI
         {
             if (_talentChip == null || _talentChipText == null) return;
             var id = GameSave.ChosenHeroTalent;
-            if (!HeroTalentCatalog.IsTierOne(id))
+            var elementalist = GameSessionContext.SelectedClass == PlayerClass.Elementalist;
+            var hasTierOne = HeroTalentCatalog.IsTierOne(id);
+            if (!hasTierOne && !elementalist)
             {
                 _talentChip.SetActive(false);
                 return;
@@ -1359,28 +1363,58 @@ namespace ProjectZx.UI
             var talent = HeroTalentController.Instance;
             var cooldown = talent != null ? talent.CooldownRemaining : 0f;
             var effect = talent != null ? talent.EffectRemaining : 0f;
-            var name = HeroTalentCatalog.ShortLabel(id);
-            if (effect > 0.05f)
-                _talentChipText.text = $"{name}  {Mathf.CeilToInt(effect)}s";
-            else if (cooldown > 0.05f)
-                _talentChipText.text = $"{name}  {Mathf.CeilToInt(cooldown)}s";
+            var line = string.Empty;
+            if (hasTierOne)
+            {
+                var name = HeroTalentCatalog.ShortLabel(id);
+                if (effect > 0.05f)
+                    line = $"{name}  {Mathf.CeilToInt(effect)}s";
+                else if (cooldown > 0.05f)
+                    line = $"{name}  {Mathf.CeilToInt(cooldown)}s";
+                else
+                    line = $"{name}  Ready";
+            }
+
+            if (elementalist)
+            {
+                var spells = $"{SpellChip(HeroTalentId.Fireball, "Fire", talent)}  ·  {SpellChip(HeroTalentId.IceBoomerang, "Ice", talent)}  ·  {SpellChip(HeroTalentId.ThunderStrike, "Thunder", talent)}";
+                line = string.IsNullOrEmpty(line) ? spells : $"{line}\n{spells}";
+                if (_talentChipRect != null)
+                    _talentChipRect.sizeDelta = new Vector2(hasTierOne ? 640f : 560f, hasTierOne ? 72f : 48f);
+                _talentChipText.fontSize = 18;
+                _talentChipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                _talentChipText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
             else
-                _talentChipText.text = $"{name}  Ready";
+            {
+                if (_talentChipRect != null)
+                    _talentChipRect.sizeDelta = new Vector2(460f, 48f);
+                _talentChipText.fontSize = 20;
+                _talentChipText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var tierThree = GameSave.ChosenHeroTalentTier3;
+                if (HeroTalentCatalog.IsTierThree(tierThree) && talent != null)
+                {
+                    var spell = HeroTalentCatalog.ShortLabel(tierThree);
+                    var spellCooldown = talent.ElementalCooldownRemaining;
+                    var spellLine = spellCooldown > 0.05f
+                        ? $"{spell} {Mathf.CeilToInt(spellCooldown)}s"
+                        : spell;
+                    line = $"{line}  ·  {spellLine}";
+                }
+            }
 
-            var tierThree = GameSave.ChosenHeroTalentTier3;
-            if (!HeroTalentCatalog.IsTierThree(tierThree) || talent == null) return;
-            var spell = HeroTalentCatalog.ShortLabel(tierThree);
-            var spellCooldown = talent.ElementalCooldownRemaining;
-            var spellLine = spellCooldown > 0.05f
-                ? $"{spell} {Mathf.CeilToInt(spellCooldown)}s"
-                : spell;
-            _talentChipText.text = $"{_talentChipText.text}  ·  {spellLine}";
-
+            _talentChipText.text = line;
             _talentChipText.color = effect > 0.05f
                 ? new Color(0.72f, 0.95f, 1f)
                 : cooldown > 0.05f
                     ? new Color(0.78f, 0.82f, 0.86f)
                     : new Color(0.7f, 1f, 0.78f);
+        }
+
+        static string SpellChip(HeroTalentId id, string label, HeroTalentController talent)
+        {
+            var left = talent != null ? talent.SpellCooldown(id) : 0f;
+            return left > 0.05f ? $"{label} {Mathf.CeilToInt(left)}s" : $"{label} Ready";
         }
 
         void BuildHudDpsChip(Transform parent, Vector2 pos)

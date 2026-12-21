@@ -103,12 +103,14 @@ namespace ProjectZx.Core
 
         /// <summary>
         /// Melee keeps its base reach and only a quarter of shop and level-up range bonuses.
-        /// Bowman and Magician use the full multiplier.
+        /// Bowman, Magician, and Elementalist use the full multiplier. Elementalist spends it on spell seek range.
         /// </summary>
         public const float MeleeRangeUpgradeScale = 0.25f;
 
         public static bool UsesFullRangeUpgrades(PlayerClass playerClass) =>
-            playerClass == PlayerClass.Bowman || playerClass == PlayerClass.Magician;
+            playerClass == PlayerClass.Bowman
+            || playerClass == PlayerClass.Magician
+            || playerClass == PlayerClass.Elementalist;
 
         public static float ScaleAttackRangeMultiplier(PlayerClass playerClass, float multiplier)
         {

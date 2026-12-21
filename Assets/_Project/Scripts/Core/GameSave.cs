@@ -93,6 +93,9 @@ namespace ProjectZx.Core
         const string QuestKaelFlankAcceptedKey = "zx_quest_kael_flank_accepted";
         const string QuestKaelFlankMilestoneKey = "zx_quest_kael_flank_milestone";
         const string QuestKaelFlankCompletedKey = "zx_quest_kael_flank_completed";
+        const string QuestEmberTitheAcceptedKey = "zx_quest_ember_tithe_accepted";
+        const string QuestEmberTitheCompletedKey = "zx_quest_ember_tithe_completed";
+        const string ElementalistUnlockedKey = "zx_elementalist_unlocked";
         const string QuestMiraStockAcceptedKey = "zx_quest_mira_stock_accepted";
         const string QuestMiraStockMilestoneKey = "zx_quest_mira_stock_milestone";
         const string QuestMiraStockCompletedKey = "zx_quest_mira_stock_completed";
@@ -340,6 +343,7 @@ namespace ProjectZx.Core
         {
             EnsureWeaponProgressMigrated();
             var prev = GetWeaponKillCount(playerClass);
+            if (playerClass == PlayerClass.Elementalist) return prev;
             PlayerPrefs.SetInt(WeaponKillsKey(playerClass), prev + 1);
             PlayerPrefs.Save();
             return prev;
@@ -354,6 +358,7 @@ namespace ProjectZx.Core
         public static bool RecordWeaponDungeonRound(PlayerClass playerClass, int round)
         {
             EnsureWeaponProgressMigrated();
+            if (playerClass == PlayerClass.Elementalist) return false;
             if (round <= GetWeaponDungeonBest(playerClass)) return false;
             PlayerPrefs.SetInt(WeaponDungeonKey(playerClass), round);
             PlayerPrefs.Save();
@@ -369,6 +374,7 @@ namespace ProjectZx.Core
         public static bool RecordWeaponUnlimitedRound(PlayerClass playerClass, int round)
         {
             EnsureWeaponProgressMigrated();
+            if (playerClass == PlayerClass.Elementalist) return false;
             if (round <= GetWeaponUnlimitedBest(playerClass)) return false;
             PlayerPrefs.SetInt(WeaponUnlimitedKey(playerClass), round);
             PlayerPrefs.Save();
@@ -1164,6 +1170,7 @@ namespace ProjectZx.Core
             if (playerClass == PlayerClass.Magician && !MagicianUnlocked) return PlayerClass.Batter;
             if (playerClass == PlayerClass.Samurai && !SamuraiUnlocked) return PlayerClass.Batter;
             if (playerClass == PlayerClass.Paladin && !PaladinUnlocked) return PlayerClass.Batter;
+            if (playerClass == PlayerClass.Elementalist && !ElementalistUnlocked) return PlayerClass.Batter;
             return playerClass;
         }
 
@@ -1227,6 +1234,19 @@ namespace ProjectZx.Core
         public static int LifetimeEnemiesDefeated => Mathf.Max(0, LifetimeZombieKills) + Mathf.Max(0, LifetimeBossKills);
 
         public static bool PaladinUnlocked => LifetimeEnemiesDefeated >= PaladinUnlockKills;
+
+        /// <summary>Gold turned in to Thalor to unlock Elementalist.</summary>
+        public const int ElementalistUnlockGold = 300000;
+
+        public static bool ElementalistUnlocked
+        {
+            get => PlayerPrefs.GetInt(ElementalistUnlockedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ElementalistUnlockedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
 
         public static int LifetimeDeaths
         {
@@ -1643,6 +1663,27 @@ namespace ProjectZx.Core
             set
             {
                 PlayerPrefs.SetInt(QuestKaelFlankCompletedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>The Ember Tithe — 300,000 gold turned in to Thalor unlocks Elementalist.</summary>
+        public static bool QuestEmberTitheAccepted
+        {
+            get => PlayerPrefs.GetInt(QuestEmberTitheAcceptedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(QuestEmberTitheAcceptedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool QuestEmberTitheCompleted
+        {
+            get => PlayerPrefs.GetInt(QuestEmberTitheCompletedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(QuestEmberTitheCompletedKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
         }

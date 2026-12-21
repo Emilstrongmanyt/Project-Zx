@@ -785,18 +785,15 @@ namespace ProjectZx.Player
         public bool CanOfferStandingFirm =>
             GameSessionContext.SelectedClass == PlayerClass.Bowman
             && RunStandingFirmStacks < StandingFirmMaxStacks;
-        public bool CanOfferFireVolley =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.Fireball && !RunFireVolley;
-        public bool CanOfferFireInferno =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.Fireball && !RunFireInferno;
-        public bool CanOfferIceTwin =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.IceBoomerang && !RunIceTwin;
-        public bool CanOfferIceShatter =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.IceBoomerang && !RunIceShatter;
-        public bool CanOfferThunderChain =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.ThunderStrike && !RunThunderChain;
-        public bool CanOfferThunderOverload =>
-            GameSave.ChosenHeroTalentTier3 == HeroTalentId.ThunderStrike && !RunThunderOverload;
+        static bool OwnsElement(HeroTalentId id) =>
+            GameSessionContext.SelectedClass == PlayerClass.Elementalist
+            || GameSave.ChosenHeroTalentTier3 == id;
+        public bool CanOfferFireVolley => OwnsElement(HeroTalentId.Fireball) && !RunFireVolley;
+        public bool CanOfferFireInferno => OwnsElement(HeroTalentId.Fireball) && !RunFireInferno;
+        public bool CanOfferIceTwin => OwnsElement(HeroTalentId.IceBoomerang) && !RunIceTwin;
+        public bool CanOfferIceShatter => OwnsElement(HeroTalentId.IceBoomerang) && !RunIceShatter;
+        public bool CanOfferThunderChain => OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderChain;
+        public bool CanOfferThunderOverload => OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderOverload;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -874,9 +871,11 @@ namespace ProjectZx.Player
                 RunLevelChoice.Hp => $"+{HpButtonAmount(stats)} Max HP",
                 RunLevelChoice.Attack => "+12% Attack Damage",
                 RunLevelChoice.AttackSpeed => "+12% Attack Speed",
-                RunLevelChoice.AttackRange => StatCaps.UsesFullRangeUpgrades(GameSessionContext.SelectedClass)
-                    ? "+10% Attack Range"
-                    : "+2.5% Attack Range",
+                RunLevelChoice.AttackRange => GameSessionContext.SelectedClass == PlayerClass.Elementalist
+                    ? "+10% Spell Range"
+                    : StatCaps.UsesFullRangeUpgrades(GameSessionContext.SelectedClass)
+                        ? "+10% Attack Range"
+                        : "+2.5% Attack Range",
                 RunLevelChoice.LootRange => "+15% Loot Range",
                 RunLevelChoice.CritChance => "+10% Crit Chance",
                 RunLevelChoice.CritDamage => "+30% Crit Damage",

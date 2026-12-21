@@ -26,6 +26,7 @@ namespace ProjectZx.UI
             public Button SamuraiButton;
             public Button MagicianButton;
             public Button PaladinButton;
+            public Button ElementalistButton;
         }
 
         ClassPickerRefs _loadoutClassPicker;
@@ -201,12 +202,13 @@ namespace ProjectZx.UI
 
             var classBlock = CreateStack(body, 8f, 760f);
             CreateLayoutText(classBlock, "Choose Class", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 72f, TextAnchor.MiddleCenter);
+            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 88f, TextAnchor.MiddleCenter);
 
             var classGrid = CreateStack(body, 12f, 764f);
             var batterRow = CreatePairRow(classGrid, 764f, 88f);
             var spearmanRow = CreatePairRow(classGrid, 764f, 88f);
             var bowmanRow = CreatePairRow(classGrid, 764f, 88f);
+            var elementalistRow = CreatePairRow(classGrid, 764f, 88f);
             _loadoutClassPicker = new ClassPickerRefs
             {
                 StatusText = classStatus,
@@ -215,7 +217,8 @@ namespace ProjectZx.UI
                 BowmanButton = CreateClassButton(spearmanRow, "Bowman", () => SelectClass(PlayerClass.Bowman)),
                 SamuraiButton = CreateClassButton(spearmanRow, "Samurai", () => SelectClass(PlayerClass.Samurai)),
                 MagicianButton = CreateClassButton(bowmanRow, "Magician", () => SelectClass(PlayerClass.Magician)),
-                PaladinButton = CreateClassButton(bowmanRow, "Paladin", () => SelectClass(PlayerClass.Paladin))
+                PaladinButton = CreateClassButton(bowmanRow, "Paladin", () => SelectClass(PlayerClass.Paladin)),
+                ElementalistButton = CreateClassButton(elementalistRow, "Elementalist", () => SelectClass(PlayerClass.Elementalist))
             };
 
             var technique = CreateStack(body, 12f, 760f);
@@ -261,6 +264,7 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Samurai && !GameSave.SamuraiUnlocked) return;
             if (playerClass == PlayerClass.Magician && !GameSave.MagicianUnlocked) return;
             if (playerClass == PlayerClass.Paladin && !GameSave.PaladinUnlocked) return;
+            if (playerClass == PlayerClass.Elementalist && !GameSave.ElementalistUnlocked) return;
             GameSave.SelectedClass = playerClass;
             RefreshLoadoutPanel();
             CampHeroManager.Instance?.RefreshAppearance();
@@ -308,6 +312,16 @@ namespace ProjectZx.UI
             var playerClass = GameSave.SelectedClass;
             var tiers = WeaponCatalog.GetSelectableTiers(playerClass);
 
+            if (playerClass == PlayerClass.Elementalist)
+            {
+                if (_weaponTierStatusText != null)
+                    _weaponTierStatusText.text = "No weapon. Fireball, Ice Boomerang, and Thunder Strike are the class. Attack upgrades still raise spell damage.";
+                if (_altairRelicLine != null) _altairRelicLine.gameObject.SetActive(false);
+                if (_weaponTierPrevButton != null) _weaponTierPrevButton.interactable = false;
+                if (_weaponTierNextButton != null) _weaponTierNextButton.interactable = false;
+                return;
+            }
+
             if (_weaponTierStatusText != null)
                 _weaponTierStatusText.text = WeaponCatalog.GetLoadoutProgressText(playerClass);
 
@@ -326,6 +340,16 @@ namespace ProjectZx.UI
         void RefreshTechniquePicker()
         {
             var playerClass = GameSave.SelectedClass;
+            if (playerClass == PlayerClass.Elementalist)
+            {
+                if (_techniqueStatusText != null)
+                    _techniqueStatusText.text = "No weapon attack. Fireball, Ice Boomerang, and Thunder Strike cast on their own.";
+                if (_techniqueStandardButton != null) _techniqueStandardButton.gameObject.SetActive(false);
+                if (_techniqueSpecialButton != null) _techniqueSpecialButton.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_techniqueStandardButton != null) _techniqueStandardButton.gameObject.SetActive(true);
             var selected = GameSave.GetSelectedAttackMode(playerClass);
             var special = AttackModeCatalog.GetSpecialModeForClass(playerClass);
             var specialUnlocked = special != AttackMode.Standard && AttackModeCatalog.IsUnlocked(special);
@@ -383,6 +407,7 @@ namespace ProjectZx.UI
                 PlayerClass.Samurai => "Samurai — close multi-hit crits. Each swing hits softer until a crit lands.",
                 PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Slow casts.",
                 PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
+                PlayerClass.Elementalist => "Elementalist — no weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
                 _ => "Batter — close bat and a full 360° whirlwind. No extra defense or range."
             };
         }
@@ -396,6 +421,7 @@ namespace ProjectZx.UI
                 PlayerClass.Samurai => "Samurai",
                 PlayerClass.Magician => "Magician",
                 PlayerClass.Paladin => "Paladin",
+                PlayerClass.Elementalist => "Elementalist",
                 _ => "Batter"
             };
         }
@@ -412,6 +438,11 @@ namespace ProjectZx.UI
             RefreshClassButton(picker.SamuraiButton, PlayerClass.Samurai, GameSave.SamuraiUnlocked, "Samurai\nIronvault R40 boss");
             RefreshClassButton(picker.MagicianButton, PlayerClass.Magician, GameSave.MagicianUnlocked, "Magician\nEndless Front R80");
             RefreshClassButton(picker.PaladinButton, PlayerClass.Paladin, GameSave.PaladinUnlocked, $"Paladin\n{GameSave.PaladinUnlockKills:N0} enemies");
+            RefreshClassButton(
+                picker.ElementalistButton,
+                PlayerClass.Elementalist,
+                GameSave.ElementalistUnlocked,
+                "Elementalist\n300,000 gold to Thalor");
         }
 
         static void RefreshClassButton(Button button, PlayerClass playerClass, bool unlocked, string lockedLabel)
@@ -615,7 +646,7 @@ namespace ProjectZx.UI
                     var meleeCap = StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Batter, fullCap);
                     return
                         "Each rank: +5% permanent attack range.\n\n" +
-                        "Bowman and Magician use the full bonus.\n" +
+                        "Bowman, Magician, and Elementalist use the full bonus. Elementalist spends it on spell range.\n" +
                         "Bat, spear, katana, and mace keep one quarter of every range bonus, including level-up picks.\n\n" +
                         $"Full multiplier: x{full:0.##}  ·  Cap x{fullCap:0.#}\n" +
                         $"Melee multiplier: x{melee:0.##}  ·  Cap x{meleeCap:0.##}\n" +

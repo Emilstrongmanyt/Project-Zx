@@ -18,10 +18,31 @@ namespace ProjectZx.Player
         float _absorbRemaining;
         float _effectRemaining;
         float _elementalCooldown = 1.2f;
+        float _fireCooldown = 1.2f;
+        float _iceCooldown = 1.6f;
+        float _thunderCooldown = 2f;
 
         public float CooldownRemaining => Mathf.Max(0f, _cooldown);
         public float EffectRemaining => Mathf.Max(0f, _effectRemaining);
         public float ElementalCooldownRemaining => Mathf.Max(0f, _elementalCooldown);
+        public bool CastsAllElements => GameSessionContext.SelectedClass == PlayerClass.Elementalist;
+
+        public float SpellCooldown(HeroTalentId id)
+        {
+            if (CastsAllElements)
+            {
+                return id switch
+                {
+                    HeroTalentId.Fireball => Mathf.Max(0f, _fireCooldown),
+                    HeroTalentId.IceBoomerang => Mathf.Max(0f, _iceCooldown),
+                    HeroTalentId.ThunderStrike => Mathf.Max(0f, _thunderCooldown),
+                    _ => 0f
+                };
+            }
+
+            if (id != GameSave.ChosenHeroTalentTier3) return 0f;
+            return ElementalCooldownRemaining;
+        }
         public bool EnrageActive => _enrageRemaining > 0f;
         public bool Absorbing => _absorbRemaining > 0f;
 
@@ -115,19 +136,32 @@ namespace ProjectZx.Player
 
         void TickElemental(float dt)
         {
+            if (CastsAllElements)
+            {
+                TickSpell(HeroTalentId.Fireball, ref _fireCooldown, dt, scaleWithAttackSpeed: true);
+                TickSpell(HeroTalentId.IceBoomerang, ref _iceCooldown, dt, scaleWithAttackSpeed: true);
+                TickSpell(HeroTalentId.ThunderStrike, ref _thunderCooldown, dt, scaleWithAttackSpeed: true);
+                return;
+            }
+
             var id = GameSave.ChosenHeroTalentTier3;
             if (!HeroTalentCatalog.IsTierThree(id)) return;
+            TickSpell(id, ref _elementalCooldown, dt, scaleWithAttackSpeed: false);
+        }
 
-            if (_elementalCooldown > 0f)
+        void TickSpell(HeroTalentId id, ref float cooldown, float dt, bool scaleWithAttackSpeed)
+        {
+            if (cooldown > 0f)
             {
-                _elementalCooldown = Mathf.Max(0f, _elementalCooldown - dt);
+                cooldown = Mathf.Max(0f, cooldown - dt);
                 return;
             }
 
             var stats = GetComponent<PlayerStats>();
             if (stats == null || stats.IsDead) return;
             if (!ElementalBurst.TryCast(id, stats)) return;
-            _elementalCooldown = HeroTalentCatalog.ElementalCooldown(id);
+            var speed = scaleWithAttackSpeed ? Mathf.Max(0.25f, stats.EffectiveAttackSpeed) : 1f;
+            cooldown = HeroTalentCatalog.ElementalCooldown(id) / speed;
         }
 
         static void FreezeEveryone(float seconds)
