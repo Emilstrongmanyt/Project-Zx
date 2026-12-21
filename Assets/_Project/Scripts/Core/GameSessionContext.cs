@@ -78,6 +78,12 @@ namespace ProjectZx.Core
         public int RunStandFirmStacks;
         /// <summary>Bowman Standing Firm stacks this run (0–3).</summary>
         public int RunStandingFirmStacks;
+        public bool RunFireVolley;
+        public bool RunFireInferno;
+        public bool RunIceTwin;
+        public bool RunIceShatter;
+        public bool RunThunderChain;
+        public bool RunThunderOverload;
         /// <summary>How many Second Wind charges have been consumed this run.</summary>
         public int SecondWindChargesUsed;
         /// <summary>Legacy bool for old snapshots; prefer SecondWindChargesUsed.</summary>

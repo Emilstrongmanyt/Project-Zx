@@ -38,7 +38,19 @@ namespace ProjectZx.Player
         /// <summary>Paladin only: +10% damage while standing still. Up to 3 stacks.</summary>
         StandYourGround,
         /// <summary>Bowman only: +10% damage and attack speed while standing still. Up to 3 stacks.</summary>
-        StandingFirm
+        StandingFirm,
+        /// <summary>Fireball level-up: two extra fireballs.</summary>
+        FireVolley,
+        /// <summary>Fireball level-up: larger, harder blast.</summary>
+        FireInferno,
+        /// <summary>Ice Boomerang level-up: a second blade.</summary>
+        IceTwin,
+        /// <summary>Ice Boomerang level-up: hits splash nearby.</summary>
+        IceShatter,
+        /// <summary>Thunder level-up: the bolt jumps twice.</summary>
+        ThunderChain,
+        /// <summary>Thunder level-up: wider, harder splash.</summary>
+        ThunderOverload
     }
 
     public class PlayerStats : MonoBehaviour
@@ -136,6 +148,18 @@ namespace ProjectZx.Player
         public int RunStandFirmStacks { get; private set; }
         /// <summary>Bowman Standing Firm stacks (0–3). Bonuses apply while the player is not moving.</summary>
         public int RunStandingFirmStacks { get; private set; }
+        /// <summary>Level-up: Fireball fires two extra shots.</summary>
+        public bool RunFireVolley { get; private set; }
+        /// <summary>Level-up: Fireball blast is larger and harder.</summary>
+        public bool RunFireInferno { get; private set; }
+        /// <summary>Level-up: a second ice boomerang flies beside the first.</summary>
+        public bool RunIceTwin { get; private set; }
+        /// <summary>Level-up: ice boomerang hits splash to nearby enemies.</summary>
+        public bool RunIceShatter { get; private set; }
+        /// <summary>Level-up: thunder jumps to two more enemies.</summary>
+        public bool RunThunderChain { get; private set; }
+        /// <summary>Level-up: thunder splash is wider and stronger.</summary>
+        public bool RunThunderOverload { get; private set; }
 
         // --- Boss epic crystal talents (run-scoped) ---
         public int EpicOwnedMask { get; private set; }
@@ -232,6 +256,12 @@ namespace ProjectZx.Player
             RunPierceBonus = 0;
             RunStandFirmStacks = 0;
             RunStandingFirmStacks = 0;
+            RunFireVolley = false;
+            RunFireInferno = false;
+            RunIceTwin = false;
+            RunIceShatter = false;
+            RunThunderChain = false;
+            RunThunderOverload = false;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -755,6 +785,18 @@ namespace ProjectZx.Player
         public bool CanOfferStandingFirm =>
             GameSessionContext.SelectedClass == PlayerClass.Bowman
             && RunStandingFirmStacks < StandingFirmMaxStacks;
+        public bool CanOfferFireVolley =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.Fireball && !RunFireVolley;
+        public bool CanOfferFireInferno =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.Fireball && !RunFireInferno;
+        public bool CanOfferIceTwin =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.IceBoomerang && !RunIceTwin;
+        public bool CanOfferIceShatter =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.IceBoomerang && !RunIceShatter;
+        public bool CanOfferThunderChain =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.ThunderStrike && !RunThunderChain;
+        public bool CanOfferThunderOverload =>
+            GameSave.ChosenHeroTalentTier3 == HeroTalentId.ThunderStrike && !RunThunderOverload;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -807,6 +849,12 @@ namespace ProjectZx.Player
                 if (stats.CanOfferDefenseTalent) pool.Add(RunLevelChoice.Defense);
                 if (stats.CanOfferBlockTalent) pool.Add(RunLevelChoice.Block);
                 if (stats.CanOfferStandYourGround) pool.Add(RunLevelChoice.StandYourGround);
+                if (stats.CanOfferFireVolley) pool.Add(RunLevelChoice.FireVolley);
+                if (stats.CanOfferFireInferno) pool.Add(RunLevelChoice.FireInferno);
+                if (stats.CanOfferIceTwin) pool.Add(RunLevelChoice.IceTwin);
+                if (stats.CanOfferIceShatter) pool.Add(RunLevelChoice.IceShatter);
+                if (stats.CanOfferThunderChain) pool.Add(RunLevelChoice.ThunderChain);
+                if (stats.CanOfferThunderOverload) pool.Add(RunLevelChoice.ThunderOverload);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -846,6 +894,12 @@ namespace ProjectZx.Player
                 RunLevelChoice.Pierce => "+2 Pierce",
                 RunLevelChoice.StandYourGround => "Stand Firm +10% dmg while still",
                 RunLevelChoice.StandingFirm => "Standing Firm +10% dmg/spd",
+                RunLevelChoice.FireVolley => "Volley: 3 Fireballs",
+                RunLevelChoice.FireInferno => "Inferno: bigger blast",
+                RunLevelChoice.IceTwin => "Twin Ice Boomerangs",
+                RunLevelChoice.IceShatter => "Ice Shatter nearby",
+                RunLevelChoice.ThunderChain => "Chain Lightning x3",
+                RunLevelChoice.ThunderOverload => "Thunder: wider splash",
                 _ => choice.ToString()
             };
         }
@@ -947,6 +1001,30 @@ namespace ProjectZx.Player
                 case RunLevelChoice.StandingFirm:
                     if (!CanOfferStandingFirm) break;
                     RunStandingFirmStacks = Mathf.Min(StandingFirmMaxStacks, RunStandingFirmStacks + 1);
+                    break;
+                case RunLevelChoice.FireVolley:
+                    if (!CanOfferFireVolley) break;
+                    RunFireVolley = true;
+                    break;
+                case RunLevelChoice.FireInferno:
+                    if (!CanOfferFireInferno) break;
+                    RunFireInferno = true;
+                    break;
+                case RunLevelChoice.IceTwin:
+                    if (!CanOfferIceTwin) break;
+                    RunIceTwin = true;
+                    break;
+                case RunLevelChoice.IceShatter:
+                    if (!CanOfferIceShatter) break;
+                    RunIceShatter = true;
+                    break;
+                case RunLevelChoice.ThunderChain:
+                    if (!CanOfferThunderChain) break;
+                    RunThunderChain = true;
+                    break;
+                case RunLevelChoice.ThunderOverload:
+                    if (!CanOfferThunderOverload) break;
+                    RunThunderOverload = true;
                     break;
             }
 
@@ -1072,6 +1150,12 @@ namespace ProjectZx.Player
                 sb.AppendLine($"Multishot {RunMultishotChance * 100f:0}%");
             if (RunPierceBonus > 0)
                 sb.AppendLine($"Pierce +{RunPierceBonus}");
+            if (RunFireVolley) sb.AppendLine("Fireball Volley");
+            if (RunFireInferno) sb.AppendLine("Fireball Inferno");
+            if (RunIceTwin) sb.AppendLine("Twin Ice Boomerangs");
+            if (RunIceShatter) sb.AppendLine("Ice Shatter");
+            if (RunThunderChain) sb.AppendLine("Chain Lightning");
+            if (RunThunderOverload) sb.AppendLine("Thunder Overload");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1311,6 +1395,12 @@ namespace ProjectZx.Player
                 RunPierceBonus = RunPierceBonus,
                 RunStandFirmStacks = RunStandFirmStacks,
                 RunStandingFirmStacks = RunStandingFirmStacks,
+                RunFireVolley = RunFireVolley,
+                RunFireInferno = RunFireInferno,
+                RunIceTwin = RunIceTwin,
+                RunIceShatter = RunIceShatter,
+                RunThunderChain = RunThunderChain,
+                RunThunderOverload = RunThunderOverload,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1371,6 +1461,12 @@ namespace ProjectZx.Player
             RunPierceBonus = Mathf.Clamp(snapshot.RunPierceBonus, 0, 10);
             RunStandFirmStacks = Mathf.Clamp(snapshot.RunStandFirmStacks, 0, 3);
             RunStandingFirmStacks = Mathf.Clamp(snapshot.RunStandingFirmStacks, 0, 3);
+            RunFireVolley = snapshot.RunFireVolley;
+            RunFireInferno = snapshot.RunFireInferno;
+            RunIceTwin = snapshot.RunIceTwin;
+            RunIceShatter = snapshot.RunIceShatter;
+            RunThunderChain = snapshot.RunThunderChain;
+            RunThunderOverload = snapshot.RunThunderOverload;
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

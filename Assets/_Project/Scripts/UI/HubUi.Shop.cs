@@ -165,8 +165,6 @@ namespace ProjectZx.UI
             UiSprites.ApplyPanelSprite(cardImage, ArtLibrary.LevelUpUi, largeMenu: false);
 
             _shopInfoTitle = CreateText(card.transform, "Upgrade Info", 34, TextAnchor.MiddleCenter, new Vector2(0, 240), new Vector2(700, 44));
-            var tapHint = CreateText(card.transform, "Tap Info for full effects & current totals.", 18, TextAnchor.MiddleCenter, new Vector2(0, 198), new Vector2(680, 28));
-            tapHint.color = new Color(0.8f, 0.82f, 0.86f);
             // UpperCenter + padded size so body stays inside the panel frame (not top-left overflow).
             _shopInfoBody = CreateText(card.transform, "", 22, TextAnchor.UpperCenter, new Vector2(0, -72), new Vector2(680, 360));
             _shopInfoBody.alignment = TextAnchor.UpperLeft;

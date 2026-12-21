@@ -243,6 +243,7 @@ namespace ProjectZx.Core
         static Sprite[] _enemyBurnFrames;
         static Sprite[] _bossFireBoltFrames;
         static Sprite[] _lightningBoltFrames;
+        static Sprite[] _iceBoomerangFrames;
         static Sprite _zombieHit;
         static Sprite _zombieInside;
         static Sprite _zombieInsideHit;
@@ -873,6 +874,13 @@ namespace ProjectZx.Core
             return _bossFireBoltFrames[Mathf.Abs(frame) % _bossFireBoltFrames.Length];
         }
 
+        /// <summary>Crescent ice blade. Pivot is the center; unscaled width is 1.5 world units.</summary>
+        public static Sprite GetIceBoomerangFrame(int frame)
+        {
+            EnsureIceBoomerangFrames();
+            return _iceBoomerangFrames[Mathf.Abs(frame) % _iceBoomerangFrames.Length];
+        }
+
         /// <summary>Jagged magician bolt. Pivot is the left edge; unscaled width is 1 world unit.</summary>
         public static Sprite GetLightningBoltFrame(int frame)
         {
@@ -936,6 +944,82 @@ namespace ProjectZx.Core
                     _bossFireBoltFrames[i] = CreateTinyFlameSprite(i, 16, 10);
                 }
             }
+        }
+
+        static void EnsureIceBoomerangFrames()
+        {
+            if (_iceBoomerangFrames != null) return;
+            _iceBoomerangFrames = new Sprite[4];
+            for (var i = 0; i < _iceBoomerangFrames.Length; i++)
+                _iceBoomerangFrames[i] = CreateIceBoomerangFrame(i);
+        }
+
+        /// <summary>Right-pointing ice chevron with a white core and a blue edge.</summary>
+        static Sprite CreateIceBoomerangFrame(int frame)
+        {
+            const int w = 72;
+            const int h = 36;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            var pixels = new Color[w * h];
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var i = 0; i < pixels.Length; i++)
+                pixels[i] = clear;
+
+            var core = new Color(0.96f, 1f, 1f, 1f);
+            var inner = new Color(0.62f, 0.92f, 1f, 1f);
+            var edge = new Color(0.28f, 0.58f, 1f, 0.95f);
+            var glow = new Color(0.45f, 0.78f, 1f, 0.38f);
+            var tipX = 64;
+            var tipY = 18 + (frame % 2 == 0 ? 0 : 1);
+            var lift = frame >= 2 ? 1 : 0;
+
+            void Plot(int x, int y, Color c)
+            {
+                if ((uint)x >= w || (uint)y >= h) return;
+                var index = y * w + x;
+                if (pixels[index].a > c.a) return;
+                pixels[index] = c;
+            }
+
+            void Dot(int x, int y, int radius)
+            {
+                for (var dy = -radius; dy <= radius; dy++)
+                for (var dx = -radius; dx <= radius; dx++)
+                {
+                    var ad = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
+                    var c = ad <= 1 ? core : ad <= 2 ? inner : ad <= 3 ? edge : glow;
+                    if (ad <= radius) Plot(x + dx, y + dy, c);
+                }
+            }
+
+            void Line(int x0, int y0, int x1, int y1)
+            {
+                var steps = 48;
+                for (var i = 0; i <= steps; i++)
+                {
+                    var u = i / (float)steps;
+                    Dot(
+                        Mathf.RoundToInt(Mathf.Lerp(x0, x1, u)),
+                        Mathf.RoundToInt(Mathf.Lerp(y0, y1, u)),
+                        4);
+                }
+            }
+
+            Line(8, 5 + lift, tipX, tipY);
+            Line(8, 30 - lift, tipX, tipY);
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, false);
+            var sprite = Sprite.Create(
+                tex,
+                new Rect(0f, 0f, w, h),
+                new Vector2(0.5f, 0.5f),
+                48f,
+                0,
+                SpriteMeshType.FullRect);
+            sprite.name = $"IceBoomerang_{frame}";
+            return sprite;
         }
 
         static void EnsureLightningBoltFrames()
