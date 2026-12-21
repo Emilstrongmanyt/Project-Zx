@@ -371,15 +371,21 @@ namespace ProjectZx.Waves
             if (roundFiftyBoss)
                 bossRound = true;
 
+            var milestone = BuildMilestoneLine(round);
             if (ChallengeWaveCatalog.TryGet(MapKind, round, out var challenge))
             {
-                if (!string.IsNullOrEmpty(challenge.Banner))
-                    _hud?.ShowBanner(challenge.Banner, 2.6f);
+                var banner = challenge.Banner;
+                if (!string.IsNullOrEmpty(milestone))
+                    banner = string.IsNullOrEmpty(banner) ? milestone : milestone + "\n" + banner;
+                if (!string.IsNullOrEmpty(banner))
+                    _hud?.ShowBanner(banner, 3.2f);
 
                 yield return StartCoroutine(SpawnChallengeTrash(round, challenge));
             }
             else
             {
+                if (!string.IsNullOrEmpty(milestone))
+                    _hud?.ShowBanner(milestone, 2.8f);
                 yield return StartCoroutine(SpawnProbabilisticTrash(round, bossRound));
             }
 
@@ -444,6 +450,10 @@ namespace ProjectZx.Waves
             var basePerWave = Mathf.Max(1, total / waveCount);
             var remainder = total % waveCount;
 
+            var lateRole = LateRoundRole(round);
+            if (lateRole != EnemySpecialRole.None && string.IsNullOrEmpty(BuildMilestoneLine(round)))
+                _hud?.ShowBanner(LateRoleBanner(lateRole), 2.4f);
+
             for (var wave = 0; wave < waveCount; wave++)
             {
                 var count = basePerWave + (wave < remainder ? 1 : 0) + waveBonus;
@@ -456,6 +466,15 @@ namespace ProjectZx.Waves
 
                 for (var i = 0; i < count; i++)
                 {
+                    var role = wave == 0 && i == 0 ? lateRole : EnemySpecialRole.None;
+                    bool? ranged = null;
+                    EnemyMovementMode? mode = null;
+                    if (role == EnemySpecialRole.Hexer)
+                    {
+                        ranged = true;
+                        mode = EnemyMovementMode.Kite;
+                    }
+
                     SpawnEnemy(
                         round,
                         false,
@@ -463,10 +482,13 @@ namespace ProjectZx.Waves
                         false,
                         false,
                         false,
+                        forcedRanged: ranged,
+                        forcedMode: mode,
                         formation: formation,
                         formationIndex: i,
                         formationCount: count,
-                        formationSide: side);
+                        formationSide: side,
+                        specialRole: role);
                     // Cap at 1 CreateEnemy per frame — late waves hitch when 2–3 land same frame.
                     yield return null;
                 }
@@ -507,6 +529,75 @@ namespace ProjectZx.Waves
 
         static float GetWaveDelay(int round) => Mathf.Clamp(2.8f - round * 0.03f, 1.2f, 2.8f);
 
+        string BuildMilestoneLine(int round)
+        {
+            if (round != 10 && round != 20 && round != 30) return null;
+
+            var door = MilestoneDoor(round);
+            var weapon = WeaponCatalog.GetRunWeaponMilestone(GameSessionContext.SelectedClass);
+            if (string.IsNullOrEmpty(door)) return weapon;
+            if (string.IsNullOrEmpty(weapon)) return door;
+            return door + " " + weapon;
+        }
+
+        string MilestoneDoor(int round)
+        {
+            switch (MapKind)
+            {
+                case SurvivalMapKind.Outside:
+                    if (_emberwildsExtendsTo30) return null;
+                    if (round == 10) return "Round 20 drops the door to the Warded Halls.";
+                    if (round == 20) return "This boss drops the door to the Warded Halls.";
+                    return null;
+                case SurvivalMapKind.Inside:
+                    return round == 30
+                        ? "This boss drops the gateway to Ironvault."
+                        : "Round 30 drops the gateway to Ironvault.";
+                case SurvivalMapKind.Dungeon:
+                    return "Round 40 drops the portal to the Silent Ossuary.";
+                case SurvivalMapKind.Crypt:
+                    return "Round 50 drops the gate to the Endless Front.";
+                default:
+                    return null;
+            }
+        }
+
+        EnemySpecialRole LateRoundRole(int round)
+        {
+            if (round < 16) return EnemySpecialRole.None;
+            if (MapKind == SurvivalMapKind.Unlimited)
+            {
+                return (round / 10 % 4) switch
+                {
+                    0 => EnemySpecialRole.Mender,
+                    1 => EnemySpecialRole.Hexer,
+                    2 => EnemySpecialRole.Bulwark,
+                    _ => EnemySpecialRole.Volatile
+                };
+            }
+
+            return MapKind switch
+            {
+                SurvivalMapKind.Outside => EnemySpecialRole.Mender,
+                SurvivalMapKind.Inside => EnemySpecialRole.Hexer,
+                SurvivalMapKind.Dungeon => EnemySpecialRole.Bulwark,
+                SurvivalMapKind.Crypt => EnemySpecialRole.Volatile,
+                _ => EnemySpecialRole.None
+            };
+        }
+
+        static string LateRoleBanner(EnemySpecialRole role)
+        {
+            return role switch
+            {
+                EnemySpecialRole.Mender => "A mender is healing the pack. Kill it first.",
+                EnemySpecialRole.Hexer => "A hexer is marking you. Close in and cut it down.",
+                EnemySpecialRole.Bulwark => "A bulwark leads this wave. Hits from the front do less.",
+                EnemySpecialRole.Volatile => "An unstable enemy will burst when it falls.",
+                _ => null
+            };
+        }
+
         void TryUnlockBowman(int round)
         {
             if (MapKind != SurvivalMapKind.Inside || round < 30 || GameSave.BowmanUnlocked) return;
@@ -536,7 +627,8 @@ namespace ProjectZx.Waves
             WaveFormation formation = WaveFormation.Scattered,
             int formationIndex = 0,
             int formationCount = 1,
-            Vector2 formationSide = default)
+            Vector2 formationSide = default,
+            EnemySpecialRole specialRole = EnemySpecialRole.None)
         {
             var origin = _player != null ? (Vector2)_player.position : Vector2.zero;
             var spawnPos = boss || formation == WaveFormation.Scattered
@@ -559,7 +651,8 @@ namespace ProjectZx.Waves
                 isRoundFiftyBoss: roundFiftyBoss,
                 isElite: elite,
                 forcedMovementMode: forcedMode,
-                player: _player);
+                player: _player,
+                specialRole: specialRole);
             EnemiesRemaining++;
         }
 

@@ -8,12 +8,16 @@ namespace ProjectZx.Core
         DesperatePrayer = 3,
         Quickened = 4,
         DrawnOut = 5,
-        PhoenixHeart = 6
+        PhoenixHeart = 6,
+        EchoRite = 7,
+        BattleTempo = 8,
+        GuardedRite = 9
     }
 
     /// <summary>
     /// Permanent hero talents chosen at camp. Tier 1 is one active talent.
-    /// Tier 2 changes that talent's timing, or arms Phoenix Heart. Tier 3 stays closed.
+    /// Tier 2 changes that talent's timing, or arms Phoenix Heart.
+    /// Tier 3 changes when the talent pays off. Later tiers stay closed.
     /// </summary>
     public static class HeroTalentCatalog
     {
@@ -41,6 +45,11 @@ namespace ProjectZx.Core
             || id == HeroTalentId.DrawnOut
             || id == HeroTalentId.PhoenixHeart;
 
+        public static bool IsTierThree(HeroTalentId id) =>
+            id == HeroTalentId.EchoRite
+            || id == HeroTalentId.BattleTempo
+            || id == HeroTalentId.GuardedRite;
+
         /// <summary>2.1 halves both. 2.2 adds 30% to both. Phoenix Heart does not change timing.</summary>
         public static float DurationMultiplier(HeroTalentId tierTwo) => tierTwo switch
         {
@@ -64,6 +73,9 @@ namespace ProjectZx.Core
             HeroTalentId.Quickened => "2.1  Quickened",
             HeroTalentId.DrawnOut => "2.2  Drawn Out",
             HeroTalentId.PhoenixHeart => "2.3  Phoenix Heart",
+            HeroTalentId.EchoRite => "3.1  Echo Rite",
+            HeroTalentId.BattleTempo => "3.2  Battle Tempo",
+            HeroTalentId.GuardedRite => "3.3  Guarded Rite",
             _ => "Hero Talent"
         };
 
@@ -75,6 +87,9 @@ namespace ProjectZx.Core
             HeroTalentId.Quickened => "Quickened",
             HeroTalentId.DrawnOut => "Drawn Out",
             HeroTalentId.PhoenixHeart => "Phoenix",
+            HeroTalentId.EchoRite => "Echo",
+            HeroTalentId.BattleTempo => "Tempo",
+            HeroTalentId.GuardedRite => "Guarded",
             _ => "Talent"
         };
 
@@ -92,6 +107,12 @@ namespace ProjectZx.Core
                 "Your tier 1 talent's duration and cooldown are both 30% longer.",
             HeroTalentId.PhoenixHeart =>
                 "Start every survival run with Phoenix Heart. The first death revives you at 40% HP.",
+            HeroTalentId.EchoRite =>
+                "When your tier 1 effect ends, it plays once more at half duration. The cooldown stays the same.",
+            HeroTalentId.BattleTempo =>
+                "Each kill during your tier 1 effect shortens that cooldown by 1.5 seconds. It cannot fall below half.",
+            HeroTalentId.GuardedRite =>
+                "While your tier 1 effect is active, you take half damage.",
             _ => ""
         };
 

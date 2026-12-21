@@ -171,6 +171,7 @@ namespace ProjectZx.Player
         float _ironVeilAbsorb;
         float _ironVeilCooldown;
         float _invulnTimer;
+        float _hexTimer;
         int _phoenixChargesRemaining;
         int _selfBleedDamageRemaining;
         int _selfBleedTicksRemaining;
@@ -249,6 +250,7 @@ namespace ProjectZx.Player
             _ironVeilAbsorb = 0f;
             _ironVeilCooldown = 0f;
             _invulnTimer = 0f;
+            _hexTimer = 0f;
             _selfBleedDamageRemaining = 0;
             _selfBleedTicksRemaining = 0;
             _selfBleedTickTimer = 0f;
@@ -351,6 +353,8 @@ namespace ProjectZx.Player
 
             if (_invulnTimer > 0f)
                 _invulnTimer -= Time.deltaTime;
+            if (_hexTimer > 0f)
+                _hexTimer = Mathf.Max(0f, _hexTimer - Time.deltaTime);
 
             _timeSinceDamaged += Time.deltaTime;
 
@@ -483,6 +487,12 @@ namespace ProjectZx.Player
             return best;
         }
 
+        public void ApplyHex(float seconds)
+        {
+            if (seconds <= 0f || IsDead) return;
+            _hexTimer = Mathf.Max(_hexTimer, seconds);
+        }
+
         public void TakeDamage(int amount, EnemyActor source = null)
         {
             if (IsDead || amount <= 0 || IsCompanion) return;
@@ -522,6 +532,12 @@ namespace ProjectZx.Player
 
             if (RunDamageTakenMultiplier > 1.001f || RunDamageTakenMultiplier < 0.999f)
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * RunDamageTakenMultiplier));
+
+            if (_hexTimer > 0f)
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 1.25f));
+
+            if (HeroTalentController.Instance != null && HeroTalentController.Instance.GuardsDamage)
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.5f));
 
             if (RunIronVeil && _ironVeilAbsorb > 0f)
             {

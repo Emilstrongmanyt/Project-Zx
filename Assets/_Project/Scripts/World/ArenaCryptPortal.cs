@@ -27,6 +27,7 @@ namespace ProjectZx.World
             _used = true;
             GameSave.CryptMapUnlocked = true;
             GameSave.DungeonSurvivalCleared = true;
+            var tierThreeGranted = GameSave.TryGrantStageThreeHeroTalent();
             GameSave.RecordDungeonRound(40);
             // Flame Enchant is awarded by the knight quest (A Knight's Best Friend), not map clear.
             Achievements.EvaluateWeaponTierAchievements();
@@ -41,7 +42,9 @@ namespace ProjectZx.World
                 session.BeginStageClearExit(
                     nextMap: SurvivalMapKind.Crypt,
                     title: "Ironvault Cleared!",
-                    unlockSummary: "Silent Ossuary Survival unlocked!\nSamurai class unlocked at camp.");
+                    unlockSummary: tierThreeGranted
+                        ? "Silent Ossuary Survival unlocked!\nSamurai class unlocked at camp.\nA tier 3 hero talent waits with Sage Elowen."
+                        : "Silent Ossuary Survival unlocked!\nSamurai class unlocked at camp.");
             }
             else
             {

@@ -65,6 +65,7 @@ namespace ProjectZx.Core
             AllowScreenSleep();
             GameSave.TryGrantStageOneHeroTalent();
             GameSave.TryGrantStageTwoHeroTalent();
+            GameSave.TryGrantStageThreeHeroTalent();
             EnsureAudioManager();
             AudioManager.Instance?.PlayCampBgm();
             ArenaBounds.SetWorldWrap(false);

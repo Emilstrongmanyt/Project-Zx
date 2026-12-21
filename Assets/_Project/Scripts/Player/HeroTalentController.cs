@@ -13,9 +13,24 @@ namespace ProjectZx.Player
         public static HeroTalentController Instance { get; private set; }
 
         float _cooldown;
+        float _assignedCooldown;
         float _enrageRemaining;
         float _absorbRemaining;
         float _effectRemaining;
+        bool _echoPending;
+
+        public bool GuardsDamage =>
+            _effectRemaining > 0f && GameSave.ChosenHeroTalentTier3 == HeroTalentId.GuardedRite;
+
+        public static void NotifyEnemyKilled()
+        {
+            if (Instance == null) return;
+            if (GameSave.ChosenHeroTalentTier3 != HeroTalentId.BattleTempo) return;
+            if (Instance._effectRemaining <= 0f) return;
+            if (Instance._assignedCooldown <= 0f) return;
+            var floor = Instance._assignedCooldown * 0.5f;
+            Instance._cooldown = Mathf.Max(floor, Instance._cooldown - 1.5f);
+        }
 
         public float CooldownRemaining => Mathf.Max(0f, _cooldown);
         public float EffectRemaining => Mathf.Max(0f, _effectRemaining);
@@ -54,8 +69,11 @@ namespace ProjectZx.Player
                 _enrageRemaining = Mathf.Max(0f, _enrageRemaining - dt);
             if (_absorbRemaining > 0f)
                 _absorbRemaining = Mathf.Max(0f, _absorbRemaining - dt);
+            var effectWasUp = _effectRemaining > 0f;
             if (_effectRemaining > 0f)
                 _effectRemaining = Mathf.Max(0f, _effectRemaining - dt);
+            if (effectWasUp && _effectRemaining <= 0f)
+                TryStartEcho();
         }
 
         public void EndActiveEffects()
@@ -63,6 +81,7 @@ namespace ProjectZx.Player
             _enrageRemaining = 0f;
             _absorbRemaining = 0f;
             _effectRemaining = 0f;
+            _echoPending = false;
         }
 
         public bool TryActivate()
@@ -106,7 +125,36 @@ namespace ProjectZx.Player
                     return false;
             }
 
+            _assignedCooldown = _cooldown;
+            _echoPending = GameSave.ChosenHeroTalentTier3 == HeroTalentId.EchoRite;
             return true;
+        }
+
+        void TryStartEcho()
+        {
+            if (!_echoPending) return;
+            _echoPending = false;
+
+            var tierTwo = GameSave.ChosenHeroTalentTier2;
+            var half = 0.5f * HeroTalentCatalog.DurationMultiplier(tierTwo);
+            switch (GameSave.ChosenHeroTalent)
+            {
+                case HeroTalentId.Enrage:
+                    _enrageRemaining = HeroTalentCatalog.EnrageDuration * half;
+                    _effectRemaining = _enrageRemaining;
+                    break;
+                case HeroTalentId.IcyChill:
+                    var freeze = HeroTalentCatalog.IcyChillFreezeDuration * half;
+                    FreezeEveryone(freeze);
+                    IceWave.Spawn(transform.position);
+                    _effectRemaining = freeze;
+                    break;
+                case HeroTalentId.DesperatePrayer:
+                    var absorb = HeroTalentCatalog.DesperatePrayerAbsorbDuration * half;
+                    _absorbRemaining = absorb;
+                    _effectRemaining = absorb;
+                    break;
+            }
         }
 
         static void FreezeEveryone(float seconds)

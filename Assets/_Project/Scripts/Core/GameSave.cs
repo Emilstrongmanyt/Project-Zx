@@ -127,8 +127,10 @@ namespace ProjectZx.Core
         const string HeroTalentPointsKey = "zx_hero_talent_points";
         const string ChosenHeroTalentKey = "zx_hero_talent";
         const string ChosenHeroTalentTier2Key = "zx_hero_talent_tier2";
+        const string ChosenHeroTalentTier3Key = "zx_hero_talent_tier3";
         const string StageOneTalentGrantedKey = "zx_stage_one_talent_granted";
         const string StageTwoTalentGrantedKey = "zx_stage_two_talent_granted";
+        const string StageThreeTalentGrantedKey = "zx_stage_three_talent_granted";
         const string StormBurstKey = "zx_storm_burst";
         const string HeroTalentResetsKey = "zx_hero_talent_resets";
 
@@ -481,10 +483,34 @@ namespace ProjectZx.Core
             }
         }
 
+        public static HeroTalentId ChosenHeroTalentTier3
+        {
+            get => (HeroTalentId)PlayerPrefs.GetInt(ChosenHeroTalentTier3Key, (int)HeroTalentId.None);
+            set
+            {
+                PlayerPrefs.SetInt(ChosenHeroTalentTier3Key, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool StageThreeTalentGranted
+        {
+            get => PlayerPrefs.GetInt(StageThreeTalentGrantedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(StageThreeTalentGrantedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static bool HasUnspentHeroTalent =>
             HeroTalentPoints > 0
             && (ChosenHeroTalent == HeroTalentId.None
-                || (StageTwoTalentGranted && ChosenHeroTalentTier2 == HeroTalentId.None));
+                || (StageTwoTalentGranted && ChosenHeroTalentTier2 == HeroTalentId.None)
+                || (StageThreeTalentGranted
+                    && ChosenHeroTalent != HeroTalentId.None
+                    && ChosenHeroTalentTier2 != HeroTalentId.None
+                    && ChosenHeroTalentTier3 == HeroTalentId.None));
 
         /// <summary>
         /// Emberwilds stage 1 pays one talent point instead of a companion.
@@ -511,6 +537,18 @@ namespace ProjectZx.Core
             return true;
         }
 
+        /// <summary>
+        /// Clearing Ironvault pays the tier 3 point. Saves that already cleared it
+        /// receive the point the next time camp loads.
+        /// </summary>
+        public static bool TryGrantStageThreeHeroTalent()
+        {
+            if (!DungeonSurvivalCleared || StageThreeTalentGranted) return false;
+            StageThreeTalentGranted = true;
+            HeroTalentPoints += 1;
+            return true;
+        }
+
         public static bool TryChooseHeroTalent(HeroTalentId id)
         {
             if (HeroTalentPoints <= 0) return false;
@@ -529,6 +567,17 @@ namespace ProjectZx.Core
                 if (ChosenHeroTalent == HeroTalentId.None) return false;
                 if (ChosenHeroTalentTier2 != HeroTalentId.None) return false;
                 ChosenHeroTalentTier2 = id;
+                HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+                return true;
+            }
+
+            if (HeroTalentCatalog.IsTierThree(id))
+            {
+                if (!StageThreeTalentGranted) return false;
+                if (ChosenHeroTalent == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier2 == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier3 != HeroTalentId.None) return false;
+                ChosenHeroTalentTier3 = id;
                 HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
                 return true;
             }
@@ -566,11 +615,14 @@ namespace ProjectZx.Core
 
         public static bool TryRefundHeroTalent()
         {
-            var refundTier2 = ChosenHeroTalentTier2 != HeroTalentId.None;
-            if (!refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
+            var refundTier3 = ChosenHeroTalentTier3 != HeroTalentId.None;
+            var refundTier2 = !refundTier3 && ChosenHeroTalentTier2 != HeroTalentId.None;
+            if (!refundTier3 && !refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
             var cost = HeroTalentResetCost;
             if (!TrySpendGold(cost)) return false;
-            if (refundTier2)
+            if (refundTier3)
+                ChosenHeroTalentTier3 = HeroTalentId.None;
+            else if (refundTier2)
                 ChosenHeroTalentTier2 = HeroTalentId.None;
             else
                 ChosenHeroTalent = HeroTalentId.None;

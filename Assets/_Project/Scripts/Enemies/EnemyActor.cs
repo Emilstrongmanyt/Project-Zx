@@ -9,6 +9,15 @@ using UnityEngine;
 
 namespace ProjectZx.Enemies
 {
+    public enum EnemySpecialRole
+    {
+        None = 0,
+        Mender = 1,
+        Hexer = 2,
+        Bulwark = 3,
+        Volatile = 4
+    }
+
     [RequireComponent(typeof(Rigidbody2D))]
     public class EnemyActor : MonoBehaviour
     {
@@ -84,6 +93,8 @@ namespace ProjectZx.Enemies
         public bool IsAlive { get; private set; } = true;
         public bool IsBoss { get; private set; }
         public bool IsRanged { get; private set; }
+        public EnemySpecialRole SpecialRole { get; private set; }
+        float _specialTimer;
         /// <summary>Bats / winged demons — chill/slow immune with bosses.</summary>
         public bool IsFlying { get; private set; }
         public bool IsSlowImmune => IsBoss || IsFlying;
@@ -188,7 +199,8 @@ namespace ProjectZx.Enemies
             bool isElite = false,
             EnemyMovementMode? forcedMovementMode = null,
             MonsterAnimSet preloadedAnimSet = default,
-            Transform player = null)
+            Transform player = null,
+            EnemySpecialRole specialRole = EnemySpecialRole.None)
         {
             _round = round;
             IsBoss = isBoss;
@@ -406,6 +418,8 @@ namespace ProjectZx.Enemies
 
                 _rangedProjectileCooldown = Random.Range(0.4f, RangedProjectileInterval * 0.6f);
             }
+
+            ApplySpecialRole(specialRole);
 
             _attack = Mathf.Max(1, _attack * 2);
 
@@ -1140,6 +1154,7 @@ namespace ProjectZx.Enemies
         {
             if (!IsAlive || _player == null) return;
 
+            UpdateSpecialRole();
             UpdateHitSpriteTimer();
             UpdateBodyAnimation();
             UpdateChill();
@@ -1466,9 +1481,92 @@ namespace ProjectZx.Enemies
             if (_fireBreathFx != null) _fireBreathFx.SetActive(false);
         }
 
+        void ApplySpecialRole(EnemySpecialRole role)
+        {
+            SpecialRole = IsBoss ? EnemySpecialRole.None : role;
+            if (SpecialRole == EnemySpecialRole.None || _renderer == null) return;
+
+            var tint = SpecialRole switch
+            {
+                EnemySpecialRole.Mender => new Color(0.65f, 1f, 0.72f),
+                EnemySpecialRole.Hexer => new Color(0.78f, 0.62f, 1f),
+                EnemySpecialRole.Bulwark => new Color(0.68f, 0.82f, 1f),
+                EnemySpecialRole.Volatile => new Color(1f, 0.7f, 0.42f),
+                _ => Color.white
+            };
+            _baseColor = tint;
+            _renderer.color = tint;
+            var flash = GetComponent<HitFlash>();
+            if (flash != null) flash.SetBaseColor(tint);
+            _specialTimer = SpecialRole == EnemySpecialRole.Hexer ? 1.1f : 1.5f;
+        }
+
+        void UpdateSpecialRole()
+        {
+            if (SpecialRole != EnemySpecialRole.Mender && SpecialRole != EnemySpecialRole.Hexer) return;
+            _specialTimer -= Time.deltaTime;
+            if (_specialTimer > 0f) return;
+
+            if (SpecialRole == EnemySpecialRole.Mender)
+            {
+                _specialTimer = 2.8f;
+                MendNearby();
+                return;
+            }
+
+            _specialTimer = 3.4f;
+            HexThePlayer();
+        }
+
+        void MendNearby()
+        {
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || enemy == this || !enemy.IsAlive || enemy.IsBoss) continue;
+                if (Vector2.Distance(transform.position, enemy.transform.position) > 2.4f) continue;
+                enemy.ReceiveMend(Mathf.Max(2, Mathf.RoundToInt(enemy._maxHp * 0.08f)));
+            }
+        }
+
+        void HexThePlayer()
+        {
+            if (_player == null) return;
+            if (Vector2.Distance(transform.position, _player.position) > 8f) return;
+            var stats = _player.GetComponent<PlayerStats>();
+            stats?.ApplyHex(3f);
+        }
+
+        bool PlayerIsInFront()
+        {
+            if (_player == null || _renderer == null) return false;
+            var dx = _player.position.x - transform.position.x;
+            var facingRight = _facesRightByDefault ? !_renderer.flipX : _renderer.flipX;
+            if (facingRight) return dx > 0.2f;
+            return dx < -0.2f;
+        }
+
+        void BurstOnDeath()
+        {
+            if (_player == null) return;
+            if (Vector2.Distance(transform.position, _player.position) > 1.8f) return;
+            var stats = _player.GetComponent<PlayerStats>();
+            if (stats == null || stats.IsDead) return;
+            stats.TakeDamage(Mathf.Max(1, _attack), this);
+        }
+
+        public void ReceiveMend(int amount)
+        {
+            if (!IsAlive || amount <= 0) return;
+            _hp = Mathf.Min(_maxHp, _hp + amount);
+        }
+
         public void TakeDamage(int amount, bool isCrit = false)
         {
             if (!IsAlive || amount <= 0) return;
+            if (SpecialRole == EnemySpecialRole.Bulwark && PlayerIsInFront())
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.45f));
             DpsTracker.Record(amount);
             ShowHitSprite();
             FloatingDamageNumber.Spawn(transform.position, amount, isHeroHit: false, isCrit: isCrit);
@@ -1662,6 +1760,9 @@ namespace ProjectZx.Enemies
         {
             if (!IsAlive) return;
             IsAlive = false;
+            HeroTalentController.NotifyEnemyKilled();
+            if (SpecialRole == EnemySpecialRole.Volatile)
+                BurstOnDeath();
             EnemyRegistry.Unregister(this);
             _rb.linearVelocity = Vector2.zero;
             if (_fireBreathFx != null) _fireBreathFx.SetActive(false);

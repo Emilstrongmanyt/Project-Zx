@@ -9,9 +9,9 @@ namespace ProjectZx.UI
         GameObject _heroTalentPanel;
         Text _heroTalentTitle;
         Text _heroTalentHint;
-        readonly Button[] _heroTalentButtons = new Button[6];
-        readonly Text[] _heroTalentLabels = new Text[6];
-        readonly Image[] _heroTalentImages = new Image[6];
+        readonly Button[] _heroTalentButtons = new Button[9];
+        readonly Text[] _heroTalentLabels = new Text[9];
+        readonly Image[] _heroTalentImages = new Image[9];
         Button _heroTalentRefundButton;
         Text _heroTalentRefundLabel;
 
@@ -29,6 +29,13 @@ namespace ProjectZx.UI
             HeroTalentId.PhoenixHeart
         };
 
+        static readonly HeroTalentId[] TierThreeTalents =
+        {
+            HeroTalentId.EchoRite,
+            HeroTalentId.BattleTempo,
+            HeroTalentId.GuardedRite
+        };
+
         GameObject BuildHeroTalentPanel(Transform parent)
         {
             var panel = CreateDialogPanel(parent, "HeroTalentPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
@@ -37,8 +44,8 @@ namespace ProjectZx.UI
             _heroTalentHint.horizontalOverflow = HorizontalWrapMode.Wrap;
             _heroTalentHint.color = new Color(0.95f, 0.92f, 0.82f);
 
-            // Six talent rows plus the locked tier 3 line. Scroll sits between the hint and the footer.
-            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -16f), new Vector2(748f, 440f), 760f);
+            // Nine talent rows. Scroll sits between the hint and the footer.
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -16f), new Vector2(748f, 440f), 980f);
             var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(384f, -16f), 440f);
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
@@ -48,7 +55,9 @@ namespace ProjectZx.UI
                 CreateTalentChoice(content, i, TierOneTalents[i], 52f + i * 100f);
             for (var i = 0; i < TierTwoTalents.Length; i++)
                 CreateTalentChoice(content, TierOneTalents.Length + i, TierTwoTalents[i], 52f + (TierOneTalents.Length + i) * 100f);
-            CreateLockedTierInScroll(content, "Tier 3    Not yet open", 52f + 6 * 100f);
+            var tierThreeStart = TierOneTalents.Length + TierTwoTalents.Length;
+            for (var i = 0; i < TierThreeTalents.Length; i++)
+                CreateTalentChoice(content, tierThreeStart + i, TierThreeTalents[i], 52f + (tierThreeStart + i) * 100f);
 
             _heroTalentRefundButton = CreateButton(
                 panel.transform,
@@ -90,22 +99,6 @@ namespace ProjectZx.UI
             _heroTalentImages[index] = image;
         }
 
-        static void CreateLockedTierInScroll(Transform parent, string caption, float centerFromTop)
-        {
-            var go = new GameObject("LockedTier");
-            go.transform.SetParent(parent, false);
-            var rect = go.AddComponent<RectTransform>();
-            HubLayout.PlaceFromTop(rect, 0f, centerFromTop);
-            rect.sizeDelta = new Vector2(700f, 48f);
-            var image = go.AddComponent<Image>();
-            UiSprites.ApplyButtonSprite(image, rect.sizeDelta);
-            image.color = new Color(0.45f, 0.48f, 0.52f, 0.85f);
-            image.raycastTarget = false;
-
-            var label = CreateText(go.transform, caption, 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(720f, 40f));
-            label.color = new Color(0.82f, 0.84f, 0.88f);
-        }
-
         public void OpenHeroTalents()
         {
             CloseAllHubPanels();
@@ -133,7 +126,8 @@ namespace ProjectZx.UI
         void RefundHeroTalent()
         {
             if (GameSave.ChosenHeroTalent == HeroTalentId.None
-                && GameSave.ChosenHeroTalentTier2 == HeroTalentId.None)
+                && GameSave.ChosenHeroTalentTier2 == HeroTalentId.None
+                && GameSave.ChosenHeroTalentTier3 == HeroTalentId.None)
                 return;
             var cost = GameSave.HeroTalentResetCost;
             if (GameSave.Gold < cost)
@@ -154,14 +148,22 @@ namespace ProjectZx.UI
         {
             var chosen = GameSave.ChosenHeroTalent;
             var chosenTier2 = GameSave.ChosenHeroTalentTier2;
+            var chosenTier3 = GameSave.ChosenHeroTalentTier3;
             var canChooseTier1 = chosen == HeroTalentId.None && GameSave.HeroTalentPoints > 0;
             var canChooseTier2 = chosen != HeroTalentId.None
                 && chosenTier2 == HeroTalentId.None
                 && GameSave.StageTwoTalentGranted
                 && GameSave.HeroTalentPoints > 0;
+            var canChooseTier3 = chosen != HeroTalentId.None
+                && chosenTier2 != HeroTalentId.None
+                && chosenTier3 == HeroTalentId.None
+                && GameSave.StageThreeTalentGranted
+                && GameSave.HeroTalentPoints > 0;
 
             if (_heroTalentTitle != null)
-                _heroTalentTitle.text = canChooseTier1 || canChooseTier2 ? "Choose a Hero Talent" : "Hero Talents";
+                _heroTalentTitle.text = canChooseTier1 || canChooseTier2 || canChooseTier3
+                    ? "Choose a Hero Talent"
+                    : "Hero Talents";
 
             if (_heroTalentHint != null)
             {
@@ -169,32 +171,35 @@ namespace ProjectZx.UI
                     _heroTalentHint.text = "You earned a talent point. Double-tap anywhere in survival to use a tier 1 talent.";
                 else if (canChooseTier2)
                     _heroTalentHint.text = "You earned a tier 2 point. It changes your tier 1 talent, or arms Phoenix Heart.";
+                else if (canChooseTier3)
+                    _heroTalentHint.text = "You earned a tier 3 point. It changes what your tier 1 talent does in a fight.";
                 else if (chosen != HeroTalentId.None)
                 {
                     var refund = $"Refunding costs {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)} gold.";
-                    _heroTalentHint.text = GameSave.StageTwoTalentGranted
-                        ? $"Double-tap in survival to use tier 1. {refund}"
-                        : $"Double-tap in survival to use tier 1. Clear Warded Halls for tier 2. {refund}";
+                    if (!GameSave.StageTwoTalentGranted)
+                        _heroTalentHint.text = $"Double-tap in survival to use tier 1. Clear Warded Halls for tier 2. {refund}";
+                    else if (chosenTier2 != HeroTalentId.None && !GameSave.StageThreeTalentGranted)
+                        _heroTalentHint.text = $"Double-tap in survival to use tier 1. Clear Ironvault for tier 3. {refund}";
+                    else
+                        _heroTalentHint.text = $"Double-tap in survival to use tier 1. {refund}";
                 }
                 else
                     _heroTalentHint.text = "Clear Emberwilds to earn your first hero talent.";
             }
 
-            var refundingTier2 = chosenTier2 != HeroTalentId.None;
+            var refundTier = chosenTier3 != HeroTalentId.None ? "tier 3" : chosenTier2 != HeroTalentId.None ? "tier 2" : "talent";
             if (_heroTalentRefundButton != null)
                 _heroTalentRefundButton.interactable = chosen != HeroTalentId.None;
             if (_heroTalentRefundLabel != null)
             {
-                if (chosen == HeroTalentId.None)
-                    _heroTalentRefundLabel.text = "Refund talent";
-                else if (refundingTier2)
-                    _heroTalentRefundLabel.text = $"Refund tier 2  {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}";
-                else
-                    _heroTalentRefundLabel.text = $"Refund {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}";
+                _heroTalentRefundLabel.text = chosen == HeroTalentId.None
+                    ? "Refund talent"
+                    : $"Refund {refundTier}  {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}";
             }
 
             PaintTalentRow(TierOneTalents, 0, chosen, canChooseTier1);
             PaintTalentRow(TierTwoTalents, TierOneTalents.Length, chosenTier2, canChooseTier2);
+            PaintTalentRow(TierThreeTalents, TierOneTalents.Length + TierTwoTalents.Length, chosenTier3, canChooseTier3);
         }
 
         void PaintTalentRow(HeroTalentId[] ids, int offset, HeroTalentId chosen, bool canChoose)

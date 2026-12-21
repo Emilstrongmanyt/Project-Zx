@@ -361,6 +361,13 @@ namespace ProjectZx.Core
             return false;
         }
 
+        /// <summary>Short in-run line for rounds 10, 20, and 30. Does not replace GetNextStepLine.</summary>
+        public static string GetRunWeaponMilestone(PlayerClass playerClass)
+        {
+            if (!TryGetNextTier(playerClass, out var next)) return null;
+            return $"Next weapon: {GetTierName(next)} — {ShortRequirement(next)}.";
+        }
+
         /// <summary>One sentence: the next stronger material and exactly how this class earns it.</summary>
         public static string GetNextStepLine(PlayerClass playerClass)
         {

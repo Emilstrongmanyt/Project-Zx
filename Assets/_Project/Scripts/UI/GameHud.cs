@@ -1363,6 +1363,9 @@ namespace ProjectZx.UI
             var tierTwo = GameSave.ChosenHeroTalentTier2;
             if (HeroTalentCatalog.IsTierTwo(tierTwo))
                 name = $"{name} · {HeroTalentCatalog.ShortLabel(tierTwo)}";
+            var tierThree = GameSave.ChosenHeroTalentTier3;
+            if (HeroTalentCatalog.IsTierThree(tierThree))
+                name = $"{name} · {HeroTalentCatalog.ShortLabel(tierThree)}";
             if (effect > 0.05f)
                 _talentChipText.text = $"{name}  {Mathf.CeilToInt(effect)}s";
             else if (cooldown > 0.05f)

@@ -616,7 +616,8 @@ namespace ProjectZx.Core
             bool isRoundFiftyBoss = false,
             bool isElite = false,
             EnemyMovementMode? forcedMovementMode = null,
-            Transform player = null)
+            Transform player = null,
+            EnemySpecialRole specialRole = EnemySpecialRole.None)
         {
             // Resolve anim pack once — GetEnemyAnimSet rolls randomly; loading again in
             // EnemyActor.ApplySprites caused a second pack pick + hitch on every spawn.
@@ -698,7 +699,8 @@ namespace ProjectZx.Core
                 isElite,
                 forcedMovementMode,
                 animSet,
-                player);
+                player,
+                specialRole);
             return go;
         }
 
