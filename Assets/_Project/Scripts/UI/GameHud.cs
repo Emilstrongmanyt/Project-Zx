@@ -1309,7 +1309,7 @@ namespace ProjectZx.UI
             chipRect.anchorMax = new Vector2(0f, 1f);
             chipRect.pivot = new Vector2(0f, 1f);
             chipRect.anchoredPosition = pos;
-            chipRect.sizeDelta = new Vector2(320f, 48f);
+            chipRect.sizeDelta = new Vector2(460f, 48f);
 
             var bg = chip.AddComponent<Image>();
             if (StoneUi.Available && StoneUi.ResourceBarBg != null)
@@ -1360,18 +1360,21 @@ namespace ProjectZx.UI
             var cooldown = talent != null ? talent.CooldownRemaining : 0f;
             var effect = talent != null ? talent.EffectRemaining : 0f;
             var name = HeroTalentCatalog.ShortLabel(id);
-            var tierTwo = GameSave.ChosenHeroTalentTier2;
-            if (HeroTalentCatalog.IsTierTwo(tierTwo))
-                name = $"{name} · {HeroTalentCatalog.ShortLabel(tierTwo)}";
-            var tierThree = GameSave.ChosenHeroTalentTier3;
-            if (HeroTalentCatalog.IsTierThree(tierThree))
-                name = $"{name} · {HeroTalentCatalog.ShortLabel(tierThree)}";
             if (effect > 0.05f)
                 _talentChipText.text = $"{name}  {Mathf.CeilToInt(effect)}s";
             else if (cooldown > 0.05f)
                 _talentChipText.text = $"{name}  {Mathf.CeilToInt(cooldown)}s";
             else
                 _talentChipText.text = $"{name}  Ready";
+
+            var tierThree = GameSave.ChosenHeroTalentTier3;
+            if (!HeroTalentCatalog.IsTierThree(tierThree) || talent == null) return;
+            var spell = HeroTalentCatalog.ShortLabel(tierThree);
+            var spellCooldown = talent.ElementalCooldownRemaining;
+            var spellLine = spellCooldown > 0.05f
+                ? $"{spell} {Mathf.CeilToInt(spellCooldown)}s"
+                : spell;
+            _talentChipText.text = $"{_talentChipText.text}  ·  {spellLine}";
 
             _talentChipText.color = effect > 0.05f
                 ? new Color(0.72f, 0.95f, 1f)

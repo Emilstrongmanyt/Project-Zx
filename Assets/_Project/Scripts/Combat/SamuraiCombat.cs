@@ -51,6 +51,7 @@ namespace ProjectZx.Combat
             {
                 var stats = GetComponent<PlayerStats>();
                 var rangeMul = stats != null ? stats.AttackRangeMultiplier : GameSave.AttackRangeMultiplier;
+                rangeMul = StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Samurai, rangeMul);
                 return attackRange * rangeMul;
             }
         }

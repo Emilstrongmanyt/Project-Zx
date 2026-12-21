@@ -1760,7 +1760,6 @@ namespace ProjectZx.Enemies
         {
             if (!IsAlive) return;
             IsAlive = false;
-            HeroTalentController.NotifyEnemyKilled();
             if (SpecialRole == EnemySpecialRole.Volatile)
                 BurstOnDeath();
             EnemyRegistry.Unregister(this);

@@ -100,5 +100,23 @@ namespace ProjectZx.Core
         public static float RunMaxSpeedMultiplier => PermanentMaxSpeedMultiplier * 2f;
         public static float RunMaxDamageMultiplier => PermanentMaxDamageMultiplier * 2f;
         public static float RunMaxAttackRangeMultiplier => PermanentMaxAttackRangeMultiplier * 2f;
+
+        /// <summary>
+        /// Melee keeps its base reach and only a quarter of shop and level-up range bonuses.
+        /// Bowman and Magician use the full multiplier.
+        /// </summary>
+        public const float MeleeRangeUpgradeScale = 0.25f;
+
+        public static bool UsesFullRangeUpgrades(PlayerClass playerClass) =>
+            playerClass == PlayerClass.Bowman || playerClass == PlayerClass.Magician;
+
+        public static float ScaleAttackRangeMultiplier(PlayerClass playerClass, float multiplier)
+        {
+            if (UsesFullRangeUpgrades(playerClass))
+                return multiplier < 0.1f ? 0.1f : multiplier;
+            if (multiplier <= 1f)
+                return 1f;
+            return 1f + (multiplier - 1f) * MeleeRangeUpgradeScale;
+        }
     }
 }

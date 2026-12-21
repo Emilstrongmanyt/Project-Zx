@@ -78,8 +78,6 @@ namespace ProjectZx.UI
         GameObject _shopInfoPanel;
         Text _shopInfoTitle;
         Text _shopInfoBody;
-        Text _shopBanner;
-        Text _loadoutBanner;
         Text _altairRelicLine;
         ScrollRect _shopScroll;
 
@@ -87,17 +85,14 @@ namespace ProjectZx.UI
         const float ShopBuyWidth = 220f;
         const float ShopRowHeight = 76f;
         const float BuyLabelWidth = 178f;
-        const string GoalPlaceholder = "Next step appears here.";
-
         GameObject BuildShopPanel(Transform parent)
         {
             var panel = CreateDialogPanel(parent, "ShopPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
             CreateText(panel.transform, "Upgrade Shop", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
-            _shopBanner = CreateGoalBanner(panel.transform, new Vector2(0f, 248f));
 
-            // Viewport 768×400 at (-20, -20) spans y = -220 to 180. Scrollbar sits in the right 20 px of the 808 band.
-            _shopScroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-20f, -20f), new Vector2(768f, 400f), 400f);
-            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(394f, -20f), 400f);
+            // The old goal banner sat in this gap. The list now uses it.
+            _shopScroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-20f, 15f), new Vector2(768f, 510f), 510f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(394f, 15f), 510f);
             _shopScroll.verticalScrollbar = scrollbar;
             _shopScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 
@@ -204,7 +199,6 @@ namespace ProjectZx.UI
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _loadoutBanner = CreateGoalBanner(body, Vector2.zero);
             CreateLayoutText(body, "Your class and technique apply to this run.\nMovement and audio live in Settings.", 18, 760f, 48f, TextAnchor.MiddleCenter);
 
             var classBlock = CreateStack(body, 8f, 760f);
@@ -616,15 +610,23 @@ namespace ProjectZx.UI
                             : $"Next rank: {GameSave.SpeedUpgradeLevel + 1}  ·  Cost: {ShopCosts.NextSpeedCost}g");
 
                 case ShopUpgradeKind.Range:
+                {
+                    var full = GameSave.AttackRangeMultiplier;
+                    var melee = StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Batter, full);
+                    var fullCap = StatCaps.PermanentMaxAttackRangeMultiplier;
+                    var meleeCap = StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Batter, fullCap);
                     return
                         "Each rank: +5% permanent attack range.\n\n" +
-                        $"Current multiplier: x{GameSave.AttackRangeMultiplier:0.##}\n" +
-                        $"Cap: x{StatCaps.PermanentMaxAttackRangeMultiplier:0.#}\n" +
+                        "Bowman and Magician use the full bonus.\n" +
+                        "Bat, spear, katana, and mace keep one quarter of every range bonus, including level-up picks.\n\n" +
+                        $"Full multiplier: x{full:0.##}  ·  Cap x{fullCap:0.#}\n" +
+                        $"Melee multiplier: x{melee:0.##}  ·  Cap x{meleeCap:0.##}\n" +
                         (StatCaps.IronvaultShopBand ? "Ironvault clear unlocked extra ranks.\n" : "") +
                         $"Ranks owned: {GameSave.RangeUpgradeLevel}\n" +
                         (GameSave.IsRangeUpgradeMaxed
                             ? "Status: MAXED"
                             : $"Next rank: {GameSave.RangeUpgradeLevel + 1}  ·  Cost: {ShopCosts.NextRangeCost}g");
+                }
 
                 case ShopUpgradeKind.GoldMagnet:
                     return
@@ -1067,29 +1069,6 @@ namespace ProjectZx.UI
             _shopPanel.SetActive(true);
             if (_shopScroll != null)
                 _shopScroll.verticalNormalizedPosition = 1f;
-        }
-
-        Text CreateGoalBanner(Transform parent, Vector2 anchoredPosition)
-        {
-            var go = new GameObject("GoalBanner");
-            go.transform.SetParent(parent, false);
-            var rect = go.AddComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = anchoredPosition;
-            rect.sizeDelta = new Vector2(760f, 72f);
-            var image = go.AddComponent<Image>();
-            image.color = new Color(0.08f, 0.07f, 0.05f, 0.55f);
-            image.raycastTarget = false;
-            var element = go.AddComponent<LayoutElement>();
-            element.preferredWidth = 760f;
-            element.preferredHeight = 72f;
-            element.minHeight = 72f;
-            var label = CreateText(go.transform, GoalPlaceholder, HubLayout.BodyFont, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(728f, 64f));
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Truncate;
-            return label;
         }
 
         static Text CreateLayoutText(Transform parent, string text, int font, float width, float height, TextAnchor anchor)

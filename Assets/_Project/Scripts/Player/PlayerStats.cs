@@ -536,9 +536,6 @@ namespace ProjectZx.Player
             if (_hexTimer > 0f)
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * 1.25f));
 
-            if (HeroTalentController.Instance != null && HeroTalentController.Instance.GuardsDamage)
-                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.5f));
-
             if (RunIronVeil && _ironVeilAbsorb > 0f)
             {
                 var absorbed = Mathf.Min(_ironVeilAbsorb, amount);
@@ -829,7 +826,9 @@ namespace ProjectZx.Player
                 RunLevelChoice.Hp => $"+{HpButtonAmount(stats)} Max HP",
                 RunLevelChoice.Attack => "+12% Attack Damage",
                 RunLevelChoice.AttackSpeed => "+12% Attack Speed",
-                RunLevelChoice.AttackRange => "+10% Attack Range",
+                RunLevelChoice.AttackRange => StatCaps.UsesFullRangeUpgrades(GameSessionContext.SelectedClass)
+                    ? "+10% Attack Range"
+                    : "+2.5% Attack Range",
                 RunLevelChoice.LootRange => "+15% Loot Range",
                 RunLevelChoice.CritChance => "+10% Crit Chance",
                 RunLevelChoice.CritDamage => "+30% Crit Damage",
@@ -1047,7 +1046,7 @@ namespace ProjectZx.Player
             sb.AppendLine(
                 $"DMG x{RunDamageMultiplier:0.##}  ·  SPD x{RunSpeedMultiplier:0.##}  ·  AS x{RunAttackSpeedMultiplier:0.##}");
             sb.AppendLine(
-                $"Range x{AttackRangeMultiplier:0.##}  ·  Loot x{EffectiveLootRangeMultiplier:0.##}");
+                $"Range x{StatCaps.ScaleAttackRangeMultiplier(GameSessionContext.SelectedClass, AttackRangeMultiplier):0.##}  ·  Loot x{EffectiveLootRangeMultiplier:0.##}");
             sb.AppendLine(
                 $"Crit {RunCritChance * 100f:0}% / x{RunCritMultiplier:0.##}  ·  LS {RunLifesteal * 100f:0}%");
             sb.AppendLine(

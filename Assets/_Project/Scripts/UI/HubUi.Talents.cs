@@ -31,9 +31,9 @@ namespace ProjectZx.UI
 
         static readonly HeroTalentId[] TierThreeTalents =
         {
-            HeroTalentId.EchoRite,
-            HeroTalentId.BattleTempo,
-            HeroTalentId.GuardedRite
+            HeroTalentId.Fireball,
+            HeroTalentId.IceBoomerang,
+            HeroTalentId.ThunderStrike
         };
 
         GameObject BuildHeroTalentPanel(Transform parent)
@@ -172,7 +172,7 @@ namespace ProjectZx.UI
                 else if (canChooseTier2)
                     _heroTalentHint.text = "You earned a tier 2 point. It changes your tier 1 talent, or arms Phoenix Heart.";
                 else if (canChooseTier3)
-                    _heroTalentHint.text = "You earned a tier 3 point. It changes what your tier 1 talent does in a fight.";
+                    _heroTalentHint.text = "You earned a tier 3 point. It adds an elemental attack that fires on a short cooldown.";
                 else if (chosen != HeroTalentId.None)
                 {
                     var refund = $"Refunding costs {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)} gold.";
