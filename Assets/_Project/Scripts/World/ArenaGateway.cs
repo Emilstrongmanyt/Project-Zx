@@ -27,6 +27,7 @@ namespace ProjectZx.World
             _used = true;
             GameSave.DungeonMapUnlocked = true;
             GameSave.InsideSurvivalCleared = true;
+            var tierTwoGranted = GameSave.TryGrantStageTwoHeroTalent();
 
             var stats = player.GetComponent<PlayerStats>();
             stats?.BankRunGoldToSave();
@@ -37,7 +38,9 @@ namespace ProjectZx.World
                 session.BeginStageClearExit(
                     nextMap: SurvivalMapKind.Dungeon,
                     title: "Warded Halls Cleared!",
-                    unlockSummary: "Ironvault Survival unlocked!\nBowman class unlocked at camp.");
+                    unlockSummary: tierTwoGranted
+                        ? "Ironvault Survival unlocked!\nBowman class unlocked at camp.\nA tier 2 hero talent waits with Sage Elowen."
+                        : "Ironvault Survival unlocked!\nBowman class unlocked at camp.");
             }
             else
             {

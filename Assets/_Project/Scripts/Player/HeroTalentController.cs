@@ -74,26 +74,32 @@ namespace ProjectZx.Player
             var stats = GetComponent<PlayerStats>();
             if (stats == null || stats.IsDead) return false;
 
+            var tierTwo = GameSave.ChosenHeroTalentTier2;
+            var durationScale = HeroTalentCatalog.DurationMultiplier(tierTwo);
+            var cooldownScale = HeroTalentCatalog.CooldownMultiplier(tierTwo);
+
             switch (id)
             {
                 case HeroTalentId.Enrage:
-                    _enrageRemaining = HeroTalentCatalog.EnrageDuration;
-                    _effectRemaining = HeroTalentCatalog.EnrageDuration;
-                    _cooldown = HeroTalentCatalog.EnrageCooldown;
+                    _enrageRemaining = HeroTalentCatalog.EnrageDuration * durationScale;
+                    _effectRemaining = _enrageRemaining;
+                    _cooldown = HeroTalentCatalog.EnrageCooldown * cooldownScale;
                     GameHud.Instance?.ShowBanner("Enrage! Attack speed, move speed, and lifesteal up.", 1.6f);
                     break;
                 case HeroTalentId.IcyChill:
-                    FreezeEveryone();
+                    var freeze = HeroTalentCatalog.IcyChillFreezeDuration * durationScale;
+                    FreezeEveryone(freeze);
                     IceWave.Spawn(transform.position);
-                    _effectRemaining = HeroTalentCatalog.IcyChillFreezeDuration;
-                    _cooldown = HeroTalentCatalog.IcyChillCooldown;
+                    _effectRemaining = freeze;
+                    _cooldown = HeroTalentCatalog.IcyChillCooldown * cooldownScale;
                     GameHud.Instance?.ShowBanner("Icy Chill! Enemies frozen.", 1.4f);
                     break;
                 case HeroTalentId.DesperatePrayer:
+                    var absorb = HeroTalentCatalog.DesperatePrayerAbsorbDuration * durationScale;
                     stats.Heal(stats.MaxHp);
-                    _absorbRemaining = HeroTalentCatalog.DesperatePrayerAbsorbDuration;
-                    _effectRemaining = HeroTalentCatalog.DesperatePrayerAbsorbDuration;
-                    _cooldown = HeroTalentCatalog.DesperatePrayerCooldown;
+                    _absorbRemaining = absorb;
+                    _effectRemaining = absorb;
+                    _cooldown = HeroTalentCatalog.DesperatePrayerCooldown * cooldownScale;
                     GameHud.Instance?.ShowBanner("Desperate Prayer! Fully healed.", 1.4f);
                     break;
                 default:
@@ -103,14 +109,14 @@ namespace ProjectZx.Player
             return true;
         }
 
-        static void FreezeEveryone()
+        static void FreezeEveryone(float seconds)
         {
             var enemies = EnemyRegistry.All;
             for (var i = 0; i < enemies.Count; i++)
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                enemy.ApplyHardFreeze(HeroTalentCatalog.IcyChillFreezeDuration);
+                enemy.ApplyHardFreeze(seconds);
             }
         }
     }

@@ -24,7 +24,8 @@ namespace ProjectZx.Combat
         /// <summary>Half-width of the slash cone (90° each side → 180° total).</summary>
         const float ArcHalfDegrees = 90f;
 
-        [SerializeField] float attackRange = 2.45f;
+        /// <summary>10% shorter than the old 2.45 reach.</summary>
+        [SerializeField] float attackRange = 2.205f;
         [SerializeField] float attackInterval = 0.58f;
         [SerializeField] float doubleSwipeDuration = 0.36f;
         [SerializeField] float tripleSwipeDuration = 0.48f;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.Enemies;
 using ProjectZx.Player;
@@ -26,6 +27,10 @@ namespace ProjectZx.Combat
         float _primaryMultiplier;
         float _splashMultiplier;
         float _splashRadius;
+        bool _ray;
+        Vector2 _direction;
+        float _length;
+        HashSet<EnemyActor> _alreadyHit;
         float _age;
         float _frameTimer;
         int _frame;
@@ -68,6 +73,46 @@ namespace ProjectZx.Combat
             bolt.Aim(0.25f);
         }
 
+        /// <summary>
+        /// Fixed bolt along <paramref name="direction"/> for <paramref name="length"/> world units.
+        /// Enemies already in <paramref name="alreadyHit"/> are skipped, then marked when hit.
+        /// </summary>
+        public static void SpawnRay(
+            Vector3 origin,
+            Vector2 direction,
+            float length,
+            PlayerStats source,
+            float damageMultiplier,
+            HashSet<EnemyActor> alreadyHit)
+        {
+            if (source == null) return;
+            var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
+
+            var go = new GameObject("LightningBolt");
+            go.transform.position = origin;
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = ArtLibrary.GetLightningBoltFrame(0);
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(0.2f, BoltThickness);
+            sr.sortingOrder = 30;
+
+            var sort = go.AddComponent<YSortRenderer>();
+            sort.Configure(8);
+
+            var bolt = go.AddComponent<LightningBoltProjectile>();
+            bolt._fallbackOrigin = origin;
+            bolt._source = source;
+            bolt._primaryMultiplier = damageMultiplier;
+            bolt._ray = true;
+            bolt._direction = dir;
+            bolt._length = Mathf.Max(0.2f, length);
+            bolt._alreadyHit = alreadyHit;
+            bolt._renderer = sr;
+            bolt._sort = sort;
+            bolt.Aim(0.25f);
+        }
+
         void Update()
         {
             if (_resolved) return;
@@ -89,14 +134,24 @@ namespace ProjectZx.Combat
 
         void Aim(float grow)
         {
-            var origin = _caster != null
-                ? _caster.position + new Vector3(0f, 0.36f, 0f)
-                : _fallbackOrigin;
-            _fallbackOrigin = origin;
-
-            var aim = origin + Vector3.right * 0.6f;
-            if (_target != null)
-                aim = _target.transform.position + Vector3.up * TorsoOffsetY;
+            Vector3 origin;
+            Vector3 aim;
+            if (_ray)
+            {
+                origin = transform.position;
+                aim = origin + (Vector3)(_direction * _length);
+            }
+            else
+            {
+                origin = _caster != null
+                    ? _caster.position + new Vector3(0f, 0.36f, 0f)
+                    : _fallbackOrigin;
+                _fallbackOrigin = origin;
+                aim = origin + Vector3.right * 0.6f;
+                if (_target != null)
+                    aim = _target.transform.position + Vector3.up * TorsoOffsetY;
+                transform.position = origin;
+            }
 
             var delta = (Vector2)(aim - origin);
             if (delta.sqrMagnitude < 0.0001f)
@@ -104,7 +159,6 @@ namespace ProjectZx.Combat
 
             var dist = delta.magnitude;
             var dir = delta / dist;
-            transform.position = origin;
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
 
             if (_renderer != null)
@@ -121,12 +175,41 @@ namespace ProjectZx.Combat
         void Resolve()
         {
             _resolved = true;
-            if (_source != null && _target != null)
+            if (_ray)
+                HitAlongRay();
+            else if (_source != null && _target != null)
                 CombatDamage.Apply(_source, _target, _primaryMultiplier);
 
-            var center = _target != null ? _target.transform.position : (Vector3)_fallbackOrigin;
-            Splash(center);
+            if (!_ray)
+            {
+                var center = _target != null ? _target.transform.position : (Vector3)_fallbackOrigin;
+                Splash(center);
+            }
+
             Destroy(gameObject);
+        }
+
+        void HitAlongRay()
+        {
+            if (_source == null) return;
+
+            var origin = (Vector2)transform.position;
+            var dir = _direction.sqrMagnitude > 0.0001f ? _direction.normalized : Vector2.right;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+                if (_alreadyHit != null && _alreadyHit.Contains(enemy)) continue;
+
+                var to = (Vector2)enemy.transform.position + Vector2.up * TorsoOffsetY - origin;
+                var along = Vector2.Dot(to, dir);
+                if (along < -0.15f || along > _length + 0.35f) continue;
+                if ((to - dir * along).sqrMagnitude > 0.42f * 0.42f) continue;
+
+                _alreadyHit?.Add(enemy);
+                CombatDamage.Apply(_source, enemy, _primaryMultiplier);
+            }
         }
 
         void Splash(Vector3 center)

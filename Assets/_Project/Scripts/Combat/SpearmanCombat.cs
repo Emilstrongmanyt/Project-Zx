@@ -22,7 +22,8 @@ namespace ProjectZx.Combat
         /// <summary>Whirlwind: half-width of the 240° arc (120° each side of facing).</summary>
         const float WhirlwindArcHalfDegrees = 120f;
 
-        [SerializeField] float attackRange = 3.4f;
+        /// <summary>10% shorter than the old 3.4 reach.</summary>
+        [SerializeField] float attackRange = 3.06f;
         [SerializeField] float attackInterval = 0.55f;
         [SerializeField] float thrustDuration = 0.24f;
         [SerializeField] float whirlwindDuration = 0.4f;

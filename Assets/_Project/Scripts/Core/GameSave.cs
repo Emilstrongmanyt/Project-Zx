@@ -126,7 +126,10 @@ namespace ProjectZx.Core
         const string CharacterMigratedKey = "zx_character_migrated_v1";
         const string HeroTalentPointsKey = "zx_hero_talent_points";
         const string ChosenHeroTalentKey = "zx_hero_talent";
+        const string ChosenHeroTalentTier2Key = "zx_hero_talent_tier2";
         const string StageOneTalentGrantedKey = "zx_stage_one_talent_granted";
+        const string StageTwoTalentGrantedKey = "zx_stage_two_talent_granted";
+        const string StormBurstKey = "zx_storm_burst";
         const string HeroTalentResetsKey = "zx_hero_talent_resets";
 
         /// <summary>Gold banked from the most recent survival exit (death, retreat, or portal).</summary>
@@ -458,8 +461,30 @@ namespace ProjectZx.Core
             }
         }
 
+        public static HeroTalentId ChosenHeroTalentTier2
+        {
+            get => (HeroTalentId)PlayerPrefs.GetInt(ChosenHeroTalentTier2Key, (int)HeroTalentId.None);
+            set
+            {
+                PlayerPrefs.SetInt(ChosenHeroTalentTier2Key, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool StageTwoTalentGranted
+        {
+            get => PlayerPrefs.GetInt(StageTwoTalentGrantedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(StageTwoTalentGrantedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static bool HasUnspentHeroTalent =>
-            HeroTalentPoints > 0 && ChosenHeroTalent == HeroTalentId.None;
+            HeroTalentPoints > 0
+            && (ChosenHeroTalent == HeroTalentId.None
+                || (StageTwoTalentGranted && ChosenHeroTalentTier2 == HeroTalentId.None));
 
         /// <summary>
         /// Emberwilds stage 1 pays one talent point instead of a companion.
@@ -474,14 +499,41 @@ namespace ProjectZx.Core
             return true;
         }
 
+        /// <summary>
+        /// Clearing Warded Halls pays the tier 2 point. Saves that already cleared it
+        /// receive the point the next time camp loads.
+        /// </summary>
+        public static bool TryGrantStageTwoHeroTalent()
+        {
+            if (!InsideSurvivalCleared || StageTwoTalentGranted) return false;
+            StageTwoTalentGranted = true;
+            HeroTalentPoints += 1;
+            return true;
+        }
+
         public static bool TryChooseHeroTalent(HeroTalentId id)
         {
-            if (!HeroTalentCatalog.IsTierOne(id)) return false;
-            if (ChosenHeroTalent != HeroTalentId.None) return false;
             if (HeroTalentPoints <= 0) return false;
-            ChosenHeroTalent = id;
-            HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
-            return true;
+
+            if (HeroTalentCatalog.IsTierOne(id))
+            {
+                if (ChosenHeroTalent != HeroTalentId.None) return false;
+                ChosenHeroTalent = id;
+                HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+                return true;
+            }
+
+            if (HeroTalentCatalog.IsTierTwo(id))
+            {
+                if (!StageTwoTalentGranted) return false;
+                if (ChosenHeroTalent == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier2 != HeroTalentId.None) return false;
+                ChosenHeroTalentTier2 = id;
+                HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+                return true;
+            }
+
+            return false;
         }
 
         public static int HeroTalentResetCount
@@ -514,10 +566,14 @@ namespace ProjectZx.Core
 
         public static bool TryRefundHeroTalent()
         {
-            if (ChosenHeroTalent == HeroTalentId.None) return false;
+            var refundTier2 = ChosenHeroTalentTier2 != HeroTalentId.None;
+            if (!refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
             var cost = HeroTalentResetCost;
             if (!TrySpendGold(cost)) return false;
-            ChosenHeroTalent = HeroTalentId.None;
+            if (refundTier2)
+                ChosenHeroTalentTier2 = HeroTalentId.None;
+            else
+                ChosenHeroTalent = HeroTalentId.None;
             HeroTalentPoints += 1;
             HeroTalentResetCount++;
             return true;
@@ -610,6 +666,16 @@ namespace ProjectZx.Core
             set
             {
                 PlayerPrefs.SetInt(PiercingShotKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool StormBurstUnlocked
+        {
+            get => PlayerPrefs.GetInt(StormBurstKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(StormBurstKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
         }

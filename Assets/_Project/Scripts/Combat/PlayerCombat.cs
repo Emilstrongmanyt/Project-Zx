@@ -19,7 +19,8 @@ namespace ProjectZx.Combat
         /// <summary>Paladin mace is about 30% weaker than the Batter swing, on both techniques.</summary>
         const float PaladinDamageMultiplier = 0.7f;
 
-        [SerializeField] float attackRange = 2.15f;
+        /// <summary>10% shorter than the old 2.15 reach. Paladin stays at 80% of this. Archer is unchanged.</summary>
+        [SerializeField] float attackRange = 1.935f;
         [SerializeField] float attackInterval = 0.5f;
         [SerializeField] float swingDuration = 0.22f;
         [SerializeField] float whirlwindDuration = 0.34f;

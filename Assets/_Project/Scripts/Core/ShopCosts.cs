@@ -14,6 +14,7 @@ namespace ProjectZx.Core
         public const int RangeUpgrade = 110;
         public const int Whirlwind = 250;
         public const int PiercingShot = 4000;
+        public const int StormBurst = 4000;
         public const int FrostTip = 3000;
         public const int Shattering = 3500;
         public const int GoldMagnet = 400;

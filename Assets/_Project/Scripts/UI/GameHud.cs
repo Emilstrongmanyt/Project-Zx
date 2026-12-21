@@ -1360,6 +1360,9 @@ namespace ProjectZx.UI
             var cooldown = talent != null ? talent.CooldownRemaining : 0f;
             var effect = talent != null ? talent.EffectRemaining : 0f;
             var name = HeroTalentCatalog.ShortLabel(id);
+            var tierTwo = GameSave.ChosenHeroTalentTier2;
+            if (HeroTalentCatalog.IsTierTwo(tierTwo))
+                name = $"{name} · {HeroTalentCatalog.ShortLabel(tierTwo)}";
             if (effect > 0.05f)
                 _talentChipText.text = $"{name}  {Mathf.CeilToInt(effect)}s";
             else if (cooldown > 0.05f)

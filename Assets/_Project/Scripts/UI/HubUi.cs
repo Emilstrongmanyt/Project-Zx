@@ -1486,6 +1486,7 @@ namespace ProjectZx.UI
                 $"HP Upgrades: {GameSave.HpUpgradeLevel}   Damage: {GameSave.DamageUpgradeLevel}   Speed: {GameSave.SpeedUpgradeLevel}   Range: {GameSave.RangeUpgradeLevel}\n" +
                 $"Whirlwind: {(GameSave.WhirlwindUnlocked ? "Owned" : "Locked")}\n" +
                 $"Piercing Shot: {(GameSave.PiercingShotUnlocked ? "Owned" : "Locked")}\n" +
+                $"Storm Burst: {(GameSave.StormBurstUnlocked ? "Owned" : "Locked")}\n" +
                 $"Frost Tip: {(GameSave.FrostTipUnlocked ? "Owned" : "Locked")}\n" +
                 $"Shattering: {(GameSave.ShatteringUnlocked ? "Owned (+40% vs slowed)" : GameSave.DungeonSurvivalCleared ? "Available" : "Clear Ironvault")}\n" +
                 $"Flame Enchant: {(GameSave.FlameEnchantUnlocked ? "Owned" : "Sir Aldric quest reward")}\n" +

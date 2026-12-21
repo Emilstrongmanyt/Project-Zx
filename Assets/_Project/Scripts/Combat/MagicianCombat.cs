@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.Enemies;
 using ProjectZx.HeroEditor;
@@ -15,8 +16,12 @@ namespace ProjectZx.Combat
         const float StandardDamageBonus = 1.4f;
         const float SplashDamageMultiplier = 0.55f;
         const float SplashRadius = 1.6f;
+        /// <summary>Storm Burst reaches a quarter of the focused bolt.</summary>
+        const float StormBurstRangeMultiplier = 0.25f;
+        const int StormBurstBolts = 8;
 
-        [SerializeField] float attackRange = 4f;
+        /// <summary>10% shorter than the old 4.0 reach. Archer is unchanged.</summary>
+        [SerializeField] float attackRange = 3.6f;
         [SerializeField] float attackInterval = 0.95f;
         [SerializeField] float castDuration = 0.32f;
 
@@ -91,13 +96,18 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
+            var range = UseStormBurst ? AttackRange * StormBurstRangeMultiplier : AttackRange;
             var dist = Vector2.Distance(transform.position, enemy.transform.position);
-            if (dist > AttackRange) return;
+            if (dist > range) return;
 
-            PerformCast(enemy);
+            PerformCast(enemy, range);
         }
 
-        void PerformCast(EnemyActor enemy)
+        bool UseStormBurst =>
+            GameSave.GetSelectedAttackMode(PlayerClass.Magician) == AttackMode.StormBurst
+            && GameSave.StormBurstUnlocked;
+
+        void PerformCast(EnemyActor enemy, float range)
         {
             AudioManager.Instance?.PlaySwingSfx();
             _cooldown = attackInterval;
@@ -112,6 +122,25 @@ namespace ProjectZx.Combat
 
             var stats = GetComponent<PlayerStats>();
             var origin = transform.position + new Vector3(0f, 0.36f, 0f);
+            if (UseStormBurst)
+            {
+                var alreadyHit = new HashSet<EnemyActor>();
+                for (var i = 0; i < StormBurstBolts; i++)
+                {
+                    var angle = i * Mathf.PI * 2f / StormBurstBolts;
+                    var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    LightningBoltProjectile.SpawnRay(
+                        origin,
+                        dir,
+                        range,
+                        stats,
+                        PrimaryDamageMultiplier,
+                        alreadyHit);
+                }
+
+                return;
+            }
+
             LightningBoltProjectile.Spawn(
                 origin,
                 enemy,

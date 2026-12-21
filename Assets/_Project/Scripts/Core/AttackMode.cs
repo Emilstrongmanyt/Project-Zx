@@ -4,7 +4,8 @@ namespace ProjectZx.Core
     {
         Standard = 0,
         Whirlwind = 1,
-        PiercingShot = 2
+        PiercingShot = 2,
+        StormBurst = 3
     }
 
     public static class AttackModeCatalog
@@ -16,6 +17,7 @@ namespace ProjectZx.Core
                 AttackMode.Standard => true,
                 AttackMode.Whirlwind => GameSave.WhirlwindUnlocked,
                 AttackMode.PiercingShot => GameSave.PiercingShotUnlocked,
+                AttackMode.StormBurst => GameSave.StormBurstUnlocked,
                 _ => false
             };
         }
@@ -30,6 +32,8 @@ namespace ProjectZx.Core
                        || playerClass == PlayerClass.Paladin;
             if (mode == AttackMode.PiercingShot)
                 return playerClass == PlayerClass.Bowman;
+            if (mode == AttackMode.StormBurst)
+                return playerClass == PlayerClass.Magician;
             return false;
         }
 
@@ -38,6 +42,7 @@ namespace ProjectZx.Core
             return playerClass switch
             {
                 PlayerClass.Bowman => AttackMode.PiercingShot,
+                PlayerClass.Magician => AttackMode.StormBurst,
                 PlayerClass.Batter or PlayerClass.Spearman or PlayerClass.Samurai or PlayerClass.Paladin => AttackMode.Whirlwind,
                 _ => AttackMode.Standard
             };
@@ -51,6 +56,7 @@ namespace ProjectZx.Core
                 AttackMode.Whirlwind when playerClass == PlayerClass.Spearman => "Whirlwind (240°)",
                 AttackMode.Whirlwind => "Whirlwind (360°)",
                 AttackMode.PiercingShot => "Piercing Shot",
+                AttackMode.StormBurst => "Storm Burst",
                 _ => "Standard"
             };
         }
@@ -67,6 +73,8 @@ namespace ProjectZx.Core
                     "Full 360° spin cleave — buy in shop, then equip here.",
                 AttackMode.PiercingShot =>
                     "Arrow pierces up to 5 enemies (full damage on first, 50% on each after).",
+                AttackMode.StormBurst =>
+                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus.",
                 AttackMode.Standard when playerClass == PlayerClass.Bowman =>
                     "Single focused arrow shot (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Spearman =>
@@ -74,7 +82,7 @@ namespace ProjectZx.Core
                 AttackMode.Standard when playerClass == PlayerClass.Samurai =>
                     "Double katana swipe — two 180° arc hits per attack (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Magician =>
-                    "Primary splash spell (+40% damage on main target).",
+                    "Focused bolt with splash (+40% damage on the main target).",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
                     "Short mace swing, about 30% less damage than the bat. Blocked hits reflect 25%.",
                 _ => "Single-target bat swing (+40% damage)."
@@ -87,6 +95,7 @@ namespace ProjectZx.Core
             {
                 AttackMode.Whirlwind => $"Buy Whirlwind in shop ({ShopCosts.Whirlwind}g)",
                 AttackMode.PiercingShot => $"Buy Piercing Shot in shop ({ShopCosts.PiercingShot}g)",
+                AttackMode.StormBurst => $"Buy Storm Burst in shop ({ShopCosts.StormBurst}g)",
                 _ => string.Empty
             };
         }

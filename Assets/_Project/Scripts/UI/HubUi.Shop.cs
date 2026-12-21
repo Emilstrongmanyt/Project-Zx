@@ -48,6 +48,7 @@ namespace ProjectZx.UI
             CampfireBlessing,
             Whirlwind,
             PiercingShot,
+            StormBurst,
             FrostTip,
             Shattering
         }
@@ -67,6 +68,7 @@ namespace ProjectZx.UI
         UpgradeRowRefs _rangeRow;
         UpgradeRowRefs _whirlwindRow;
         UpgradeRowRefs _piercingShotRow;
+        UpgradeRowRefs _stormBurstRow;
         UpgradeRowRefs _frostTipRow;
         UpgradeRowRefs _shatteringRow;
         UpgradeRowRefs _goldMagnetRow;
@@ -122,6 +124,7 @@ namespace ProjectZx.UI
             _campfireBlessingRow = CreateShopUpgradeRow(content, ShopUpgradeKind.CampfireBlessing, BuyCampfireBlessing);
             _whirlwindRow = CreateShopUpgradeRow(content, ShopUpgradeKind.Whirlwind, BuyWhirlwind);
             _piercingShotRow = CreateShopUpgradeRow(content, ShopUpgradeKind.PiercingShot, BuyPiercingShot);
+            _stormBurstRow = CreateShopUpgradeRow(content, ShopUpgradeKind.StormBurst, BuyStormBurst);
             _frostTipRow = CreateShopUpgradeRow(content, ShopUpgradeKind.FrostTip, BuyFrostTip);
             _shatteringRow = CreateShopUpgradeRow(content, ShopUpgradeKind.Shattering, BuyShattering);
 
@@ -386,7 +389,7 @@ namespace ProjectZx.UI
                 PlayerClass.Spearman => "Spearman — long reach and a hard jab. Sweep is 240°, not a full spin.",
                 PlayerClass.Bowman => "Bowman — longest range and high crit. Weak once a pack reaches you.",
                 PlayerClass.Samurai => "Samurai — close multi-hit crits. Each swing hits softer until a crit lands.",
-                PlayerClass.Magician => "Magician — splash around the main target. Slow casts, soft on one enemy.",
+                PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Slow casts.",
                 PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
                 _ => "Batter — close bat and a full 360° whirlwind. No extra defense or range."
             };
@@ -551,6 +554,7 @@ namespace ProjectZx.UI
             ShopUpgradeKind.CampfireBlessing => "Campfire Blessing",
             ShopUpgradeKind.Whirlwind => "Whirlwind",
             ShopUpgradeKind.PiercingShot => "Piercing Shot",
+            ShopUpgradeKind.StormBurst => "Storm Burst",
             ShopUpgradeKind.FrostTip => "Frost Tip",
             ShopUpgradeKind.Shattering => "Shattering",
             _ => kind.ToString()
@@ -568,6 +572,7 @@ namespace ProjectZx.UI
             ShopUpgradeKind.CampfireBlessing => "Campfire Blessing",
             ShopUpgradeKind.Whirlwind => "Whirlwind",
             ShopUpgradeKind.PiercingShot => "Piercing Shot",
+            ShopUpgradeKind.StormBurst => "Storm Burst",
             ShopUpgradeKind.FrostTip => "Frost Tip",
             ShopUpgradeKind.Shattering => "Shattering",
             _ => kind.ToString()
@@ -691,6 +696,18 @@ namespace ProjectZx.UI
                             : !GameSave.BowmanUnlocked
                                 ? "Status: Locked — unlock Bowman first"
                                 : $"Cost: {ShopCosts.PiercingShot}g");
+
+                case ShopUpgradeKind.StormBurst:
+                    return
+                        "One-time Magician upgrade.\n\n" +
+                        "Eight lightning bolts in every direction.\n" +
+                        "Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus.\n" +
+                        "Requires Magician unlocked.\n\n" +
+                        (GameSave.StormBurstUnlocked
+                            ? "Status: Owned"
+                            : !GameSave.MagicianUnlocked
+                                ? "Status: Locked — unlock Magician first"
+                                : $"Cost: {ShopCosts.StormBurst}g");
 
                 case ShopUpgradeKind.FrostTip:
                     return
@@ -861,6 +878,13 @@ namespace ProjectZx.UI
             else
                 SetUpgradeRow(_piercingShotRow, "Piercing Shot", ShopCosts.PiercingShot, false);
 
+            if (GameSave.StormBurstUnlocked)
+                SetOwnedRow(_stormBurstRow, "Storm Burst");
+            else if (!GameSave.MagicianUnlocked)
+                SetLockedRow(_stormBurstRow, "Storm Burst");
+            else
+                SetUpgradeRow(_stormBurstRow, "Storm Burst", ShopCosts.StormBurst, false);
+
             if (GameSave.FrostTipUnlocked)
                 SetOwnedRow(_frostTipRow, "Frost Tip");
             else
@@ -1022,6 +1046,16 @@ namespace ProjectZx.UI
             GameSave.PiercingShotUnlocked = true;
             OnShopUpgradePurchased();
             if (_loadoutPanel != null && _loadoutPanel.activeSelf) RefreshLoadoutPanel();
+        }
+
+        void BuyStormBurst()
+        {
+            if (GameSave.StormBurstUnlocked || !GameSave.MagicianUnlocked) return;
+            if (!GameSave.TrySpendGold(ShopCosts.StormBurst)) return;
+            GameSave.StormBurstUnlocked = true;
+            OnShopUpgradePurchased();
+            if (_loadoutPanel != null && _loadoutPanel.activeSelf) RefreshLoadoutPanel();
+            ShowShopPurchaseHint("Hint: Enable Storm Burst In \"Build Loadout\"");
         }
 
         public void OpenShop()

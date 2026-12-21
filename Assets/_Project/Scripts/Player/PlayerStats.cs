@@ -243,6 +243,8 @@ namespace ProjectZx.Player
             RunPhoenixHeart = false;
             PhoenixHeartUsed = false;
             _phoenixChargesRemaining = 0;
+            if (GameSave.ChosenHeroTalentTier2 == HeroTalentId.PhoenixHeart)
+                ArmPhoenixHeart();
             RunIronVeil = false;
             _ironVeilAbsorb = 0f;
             _ironVeilCooldown = 0f;
@@ -259,6 +261,10 @@ namespace ProjectZx.Player
         {
             ConfigureForRun(true);
             IsCompanion = true;
+            RunPhoenixHeart = false;
+            PhoenixHeartUsed = false;
+            _phoenixChargesRemaining = 0;
+            EpicOwnedMask = 0;
             CompanionLeader = leader;
             DamageOutputScale = 0.2f;
             PendingLevelUpChoices = 0;
