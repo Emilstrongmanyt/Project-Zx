@@ -34,7 +34,17 @@ namespace ProjectZx.Core
         /// <summary>Scout Kael: push Emberwilds to round 30 (after Recon).</summary>
         KaelsFlank = 15,
         /// <summary>Archmage Thalor: turn in 300,000 gold to unlock Elementalist.</summary>
-        EmberTithe = 16
+        EmberTithe = 16,
+        /// <summary>Mira: own six equipment pieces.</summary>
+        MirasWardrobe = 17,
+        /// <summary>Nessa: hold Warded Halls through round 30.</summary>
+        NessasLongBrew = 18,
+        /// <summary>Garrick: push Ironvault to round 35.</summary>
+        GarricksEdge = 19,
+        /// <summary>Tove: push Silent Ossuary to round 40.</summary>
+        TovesDepths = 20,
+        /// <summary>Bren: hold The Endless Front through round 100.</summary>
+        BrensLongWatch = 21
     }
 
     public enum QuestProgress
@@ -266,6 +276,61 @@ namespace ProjectZx.Core
             0,
             () => true);
 
+        public static readonly QuestDefinition MirasWardrobe = new(
+            QuestId.MirasWardrobe,
+            "Mira's Wardrobe",
+            "The shelves know your name now. Own six pieces of equipment — worn or stored — and I will give you a Road Cape from the back rack, plus coin for the trouble.",
+            "Own six equipment pieces, then talk to Mira. The shop stays open from this panel.",
+            "Six pieces. The Road Cape is yours — it is already in the treasure chest, with this gold.",
+            "Mira's back rack is lighter by one cape. The shop is still open.",
+            "In progress  ·  Own 6 equipment pieces, then talk to Mira",
+            400,
+            () => GameSave.QuestMirasStockCompleted);
+
+        public static readonly QuestDefinition NessasLongBrew = new(
+            QuestId.NessasLongBrew,
+            "Nessa's Long Brew",
+            "The first salve was a sip. I need a longer steep. Hold the Warded Halls through round 30 while this task is yours, then return. A Wanderer Cape and gold.",
+            "Warded Halls Survival — reach round 30 while this task is active, then find Nessa.",
+            "The halls gave the brew what it needed. The Wanderer Cape is in the chest, and this gold is yours.",
+            "Nessa's long brew is steeping. The Wanderer Cape is already yours.",
+            "In progress  ·  Reach Warded Halls round 30, then talk to Nessa",
+            700,
+            () => GameSave.QuestNessasSalveCompleted);
+
+        public static readonly QuestDefinition GarricksEdge = new(
+            QuestId.GarricksEdge,
+            "Garrick's Edge",
+            "Round twenty proved the vault. I want the edge of it — Ironvault through round 35. Bring that depth back and the Silver Signet leaves my bench.",
+            "Ironvault Survival — reach round 35, then report to Garrick.",
+            "Thirty-five rounds. The signet is in the chest, and the gold is on the bench.",
+            "Garrick's edge is marked. The Silver Signet is yours.",
+            "In progress  ·  Reach Ironvault round 35, then talk to Garrick",
+            800,
+            () => GameSave.QuestGarricksAnvilCompleted);
+
+        public static readonly QuestDefinition TovesDepths = new(
+            QuestId.TovesDepths,
+            "Tove's Depths",
+            "The chart stops too early. Walk the Silent Ossuary through round 40 and tell me what the deep stone does. A Pathfinder Hood and gold for a true depth.",
+            "Silent Ossuary Survival — reach round 40, then return to Tove.",
+            "The deep marks match. The Pathfinder Hood is in the chest. Take the gold.",
+            "Tove's depths are inked. The Pathfinder Hood is already yours.",
+            "In progress  ·  Reach Silent Ossuary round 40, then talk to Tove",
+            900,
+            () => GameSave.QuestTovesChartCompleted);
+
+        public static readonly QuestDefinition BrensLongWatch = new(
+            QuestId.BrensLongWatch,
+            "Bren's Long Watch",
+            "Fifty rounds held the line. The Front does not end. Hold it through round 100 and report. A Bat Cape, and gold enough to make the watch worth standing.",
+            "Endless Front Survival — reach round 100, then report to Bren. Maps stay available while we talk.",
+            "One hundred rounds, and you still answer. The Bat Cape is in the chest. Take the gold, soldier.",
+            "Bren's long watch is filed. The Front still has no end.",
+            "In progress  ·  Reach Endless Front round 100, then talk to Bren",
+            2500,
+            () => GameSave.QuestBrensWatchCompleted);
+
         static readonly QuestDefinition[] AllQuests =
         {
             GrandWizardsPeril,
@@ -283,7 +348,12 @@ namespace ProjectZx.Core
             NessasSalve,
             GarricksAnvil,
             TovesChart,
-            EmberTithe
+            EmberTithe,
+            MirasWardrobe,
+            NessasLongBrew,
+            GarricksEdge,
+            TovesDepths,
+            BrensLongWatch
         };
 
         public static IReadOnlyList<QuestDefinition> All => AllQuests;
@@ -423,6 +493,41 @@ namespace ProjectZx.Core
                         ? QuestProgress.ReadyToTurnIn
                         : QuestProgress.Active;
 
+                case QuestId.MirasWardrobe:
+                    if (GameSave.QuestMirasWardrobeCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestMirasWardrobeAccepted) return QuestProgress.Available;
+                    return EquipmentCatalog.OwnedCount() >= 6
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.NessasLongBrew:
+                    if (GameSave.QuestNessasLongBrewCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestNessasLongBrewAccepted) return QuestProgress.Available;
+                    return GameSave.QuestNessasLongBrewMilestone
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.GarricksEdge:
+                    if (GameSave.QuestGarricksEdgeCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestGarricksEdgeAccepted) return QuestProgress.Available;
+                    return GameSave.QuestGarricksEdgeMilestone || GameSave.DungeonHighestRoundReached >= 35
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.TovesDepths:
+                    if (GameSave.QuestTovesDepthsCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestTovesDepthsAccepted) return QuestProgress.Available;
+                    return GameSave.QuestTovesDepthsMilestone || GameSave.CryptHighestRoundReached >= 40
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.BrensLongWatch:
+                    if (GameSave.QuestBrensLongWatchCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestBrensLongWatchAccepted) return QuestProgress.Available;
+                    return GameSave.QuestBrensLongWatchMilestone || GameSave.UnlimitedHighestRoundReached >= 100
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
                 default:
                     return QuestProgress.Locked;
             }
@@ -475,7 +580,8 @@ namespace ProjectZx.Core
 
         public static readonly QuestId[] BrenQuestIds =
         {
-            QuestId.BrensWatch
+            QuestId.BrensWatch,
+            QuestId.BrensLongWatch
         };
 
         public static readonly QuestId[] KaelQuestIds =
@@ -486,22 +592,26 @@ namespace ProjectZx.Core
 
         public static readonly QuestId[] MiraQuestIds =
         {
-            QuestId.MirasStock
+            QuestId.MirasStock,
+            QuestId.MirasWardrobe
         };
 
         public static readonly QuestId[] NessaQuestIds =
         {
-            QuestId.NessasSalve
+            QuestId.NessasSalve,
+            QuestId.NessasLongBrew
         };
 
         public static readonly QuestId[] GarrickQuestIds =
         {
-            QuestId.GarricksAnvil
+            QuestId.GarricksAnvil,
+            QuestId.GarricksEdge
         };
 
         public static readonly QuestId[] ToveQuestIds =
         {
-            QuestId.TovesChart
+            QuestId.TovesChart,
+            QuestId.TovesDepths
         };
 
         /// <summary>Legacy helper — Thalor pool.</summary>
@@ -583,15 +693,20 @@ namespace ProjectZx.Core
                 QuestId.KnightsBestFriend => KnightQuestIds,
                 QuestId.LyraVigil => LyraQuestIds,
                 QuestId.BrensWatch => BrenQuestIds,
+                QuestId.BrensLongWatch => BrenQuestIds,
                 QuestId.CorvinsOmen => CorvinQuestIds,
                 QuestId.CorvinsShade => CorvinQuestIds,
                 QuestId.AshCrownRising => CorvinQuestIds,
                 QuestId.KaelsRecon => KaelQuestIds,
                 QuestId.KaelsFlank => KaelQuestIds,
                 QuestId.MirasStock => MiraQuestIds,
+                QuestId.MirasWardrobe => MiraQuestIds,
                 QuestId.NessasSalve => NessaQuestIds,
+                QuestId.NessasLongBrew => NessaQuestIds,
                 QuestId.GarricksAnvil => GarrickQuestIds,
+                QuestId.GarricksEdge => GarrickQuestIds,
                 QuestId.TovesChart => ToveQuestIds,
+                QuestId.TovesDepths => ToveQuestIds,
                 _ => GetThalorQuestIds()
             };
         }
@@ -704,15 +819,20 @@ namespace ProjectZx.Core
                 QuestId.KnightsBestFriend => "Aldric",
                 QuestId.LyraVigil => "Lyra",
                 QuestId.BrensWatch => "Bren",
+                QuestId.BrensLongWatch => "Bren",
                 QuestId.CorvinsOmen => "Corvin",
                 QuestId.CorvinsShade => "Corvin",
                 QuestId.AshCrownRising => "Corvin",
                 QuestId.KaelsRecon => "Kael",
                 QuestId.KaelsFlank => "Kael",
                 QuestId.MirasStock => "Mira",
+                QuestId.MirasWardrobe => "Mira",
                 QuestId.NessasSalve => "Nessa",
+                QuestId.NessasLongBrew => "Nessa",
                 QuestId.GarricksAnvil => "Garrick",
+                QuestId.GarricksEdge => "Garrick",
                 QuestId.TovesChart => "Tove",
+                QuestId.TovesDepths => "Tove",
                 _ => "Thalor"
             };
         }
@@ -796,6 +916,16 @@ namespace ProjectZx.Core
                 return $"{def.GoldReward} Gold + Altair weapons";
             if (def.Id == QuestId.EmberTithe)
                 return "Elementalist class";
+            if (def.Id == QuestId.MirasWardrobe)
+                return $"{def.GoldReward} Gold + Road Cape";
+            if (def.Id == QuestId.NessasLongBrew)
+                return $"{def.GoldReward} Gold + Wanderer Cape";
+            if (def.Id == QuestId.GarricksEdge)
+                return $"{def.GoldReward} Gold + Silver Signet";
+            if (def.Id == QuestId.TovesDepths)
+                return $"{def.GoldReward} Gold + Pathfinder Hood";
+            if (def.Id == QuestId.BrensLongWatch)
+                return $"{def.GoldReward} Gold + Bat Cape";
             return $"{def.GoldReward} Gold";
         }
 
@@ -851,6 +981,21 @@ namespace ProjectZx.Core
                     return true;
                 case QuestId.EmberTithe:
                     GameSave.QuestEmberTitheAccepted = true;
+                    return true;
+                case QuestId.MirasWardrobe:
+                    GameSave.QuestMirasWardrobeAccepted = true;
+                    return true;
+                case QuestId.NessasLongBrew:
+                    GameSave.QuestNessasLongBrewAccepted = true;
+                    return true;
+                case QuestId.GarricksEdge:
+                    GameSave.QuestGarricksEdgeAccepted = true;
+                    return true;
+                case QuestId.TovesDepths:
+                    GameSave.QuestTovesDepthsAccepted = true;
+                    return true;
+                case QuestId.BrensLongWatch:
+                    GameSave.QuestBrensLongWatchAccepted = true;
                     return true;
                 default:
                     return false;
@@ -975,6 +1120,47 @@ namespace ProjectZx.Core
                     goldAwarded = 0;
                     return true;
 
+                case QuestId.MirasWardrobe:
+                    if (EquipmentCatalog.OwnedCount() < 6) return false;
+                    GameSave.QuestMirasWardrobeCompleted = true;
+                    GameSave.UnlockEquipment(EquipmentId.RoadCape);
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.NessasLongBrew:
+                    if (!GameSave.QuestNessasLongBrewMilestone) return false;
+                    GameSave.QuestNessasLongBrewCompleted = true;
+                    GameSave.UnlockEquipment(EquipmentId.WandererCape);
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.GarricksEdge:
+                    if (!GameSave.QuestGarricksEdgeMilestone && GameSave.DungeonHighestRoundReached < 35)
+                        return false;
+                    GameSave.QuestGarricksEdgeMilestone = true;
+                    GameSave.QuestGarricksEdgeCompleted = true;
+                    GameSave.UnlockEquipment(EquipmentId.SilverSignet);
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.TovesDepths:
+                    if (!GameSave.QuestTovesDepthsMilestone && GameSave.CryptHighestRoundReached < 40)
+                        return false;
+                    GameSave.QuestTovesDepthsMilestone = true;
+                    GameSave.QuestTovesDepthsCompleted = true;
+                    GameSave.UnlockEquipment(EquipmentId.PathfinderHelm);
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.BrensLongWatch:
+                    if (!GameSave.QuestBrensLongWatchMilestone && GameSave.UnlimitedHighestRoundReached < 100)
+                        return false;
+                    GameSave.QuestBrensLongWatchMilestone = true;
+                    GameSave.QuestBrensLongWatchCompleted = true;
+                    GameSave.UnlockEquipment(EquipmentId.BatCape);
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
                 default:
                     return false;
             }
@@ -1012,6 +1198,9 @@ namespace ProjectZx.Core
 
             if (round >= 75 && GetProgress(QuestId.CorvinsOmen) == QuestProgress.Active)
                 GameSave.QuestCorvinsOmenMilestone = true;
+
+            if (round >= 100 && GetProgress(QuestId.BrensLongWatch) == QuestProgress.Active)
+                GameSave.QuestBrensLongWatchMilestone = true;
         }
 
         /// <summary>In-run banner when a Front quest milestone is first hit this clear.</summary>
@@ -1021,6 +1210,8 @@ namespace ProjectZx.Core
                 return "Bren's Watch — round 50 held! Report to Bren at camp.";
             if (round == 75 && GetProgress(QuestId.CorvinsOmen) == QuestProgress.Active)
                 return "Corvin's Omen — round 75 held! Report to Corvin at camp.";
+            if (round == 100 && GetProgress(QuestId.BrensLongWatch) == QuestProgress.Active)
+                return "Bren's Long Watch — round 100 held! Report to Bren at camp.";
             return string.Empty;
         }
 
@@ -1069,6 +1260,27 @@ namespace ProjectZx.Core
                 && GetProgress(QuestId.TovesChart) == QuestProgress.Active)
             {
                 GameSave.QuestTovesChartMilestone = true;
+            }
+
+            if (mapKind == SurvivalMapKind.Inside
+                && round >= 30
+                && GetProgress(QuestId.NessasLongBrew) == QuestProgress.Active)
+            {
+                GameSave.QuestNessasLongBrewMilestone = true;
+            }
+
+            if (mapKind == SurvivalMapKind.Dungeon
+                && round >= 35
+                && GetProgress(QuestId.GarricksEdge) == QuestProgress.Active)
+            {
+                GameSave.QuestGarricksEdgeMilestone = true;
+            }
+
+            if (mapKind == SurvivalMapKind.Crypt
+                && round >= 40
+                && GetProgress(QuestId.TovesDepths) == QuestProgress.Active)
+            {
+                GameSave.QuestTovesDepthsMilestone = true;
             }
 
             if (mapKind == SurvivalMapKind.Unlimited)
@@ -1148,6 +1360,56 @@ namespace ProjectZx.Core
                     return "The Ash Wraith still paces the Front after R55. Banish it, then return to me.";
                 if (crown == QuestProgress.Completed)
                     return "The Crown answered. Altair is yours — rest by the fire.";
+            }
+
+            if (id == QuestId.MirasStock && progress == QuestProgress.Completed)
+            {
+                var wardrobe = GetProgress(QuestId.MirasWardrobe);
+                if (wardrobe == QuestProgress.Available)
+                    return "The stock is counted. Own six pieces and I will part with a Road Cape — accept Mira's Wardrobe.";
+                if (wardrobe == QuestProgress.Active || wardrobe == QuestProgress.ReadyToTurnIn)
+                    return "The wardrobe is still open. Six pieces, then the Road Cape is yours.";
+            }
+
+            if (id == QuestId.NessasSalve && progress == QuestProgress.Completed)
+            {
+                var brew = GetProgress(QuestId.NessasLongBrew);
+                if (brew == QuestProgress.Available)
+                    return "The first salve is set. When you are ready, take Nessa's Long Brew — Warded Halls through round 30.";
+                if (brew == QuestProgress.Active || brew == QuestProgress.ReadyToTurnIn)
+                    return "The long brew is still steeping. Hold the halls through round 30, then return.";
+            }
+
+            if (id == QuestId.GarricksAnvil && progress == QuestProgress.Completed)
+            {
+                var edge = GetProgress(QuestId.GarricksEdge);
+                if (edge == QuestProgress.Available)
+                    return "The anvil remembers round twenty. Take Garrick's Edge — Ironvault through round 35 — when you want the signet.";
+                if (edge == QuestProgress.Active || edge == QuestProgress.ReadyToTurnIn)
+                    return "The edge is still open. Ironvault round 35, then the Silver Signet.";
+            }
+
+            if (id == QuestId.TovesChart && progress == QuestProgress.Completed)
+            {
+                var depths = GetProgress(QuestId.TovesDepths);
+                if (depths == QuestProgress.Available)
+                    return "The first chart is inked. Tove's Depths waits — Silent Ossuary through round 40.";
+                if (depths == QuestProgress.Active || depths == QuestProgress.ReadyToTurnIn)
+                    return "The depths are still unmarked. Ossuary round 40, then the Pathfinder Hood.";
+            }
+
+            if (id == QuestId.BrensWatch && progress == QuestProgress.Completed)
+            {
+                var watch = GetProgress(QuestId.BrensLongWatch);
+                if (watch == QuestProgress.Available)
+                    return "Fifty rounds held. The Front has no end — accept Bren's Long Watch through round 100. Corvin still reads the dead when you are ready.";
+                if (watch == QuestProgress.Active || watch == QuestProgress.ReadyToTurnIn)
+                    return "The long watch is open. Hold the Front through round 100, then report.";
+            }
+
+            if (id == QuestId.MirasWardrobe && progress == QuestProgress.Active)
+            {
+                return $"{def.ActiveText}\n\nPieces owned: {EquipmentCatalog.OwnedCount()} / 6.";
             }
 
             if (id == QuestId.KaelsRecon && progress == QuestProgress.Completed)

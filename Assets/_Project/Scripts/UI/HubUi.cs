@@ -20,6 +20,7 @@ namespace ProjectZx.UI
             || IsPanelOpen(_achievementsPanel) || IsPanelOpen(_mapPanel) || IsPanelOpen(_campfirePanel)
             || IsPanelOpen(_equipmentPanel) || IsPanelOpen(_settingsPanel) || IsPanelOpen(_questPanel)
             || IsPanelOpen(_onboardingPanel) || IsPanelOpen(_heroTalentPanel)
+            || IsPanelOpen(_weaponPathPanel)
             || CharacterCreatorUi.IsOpen;
 
         static bool IsPanelOpen(GameObject panel) => panel != null && panel.activeSelf;
@@ -89,7 +90,7 @@ namespace ProjectZx.UI
             "Talk to Mira the Outfitter (left of the campfire) for permanent upgrades.\nWhirlwind is a strong early pick.",
             "Talk to Captain Bren (right of the campfire) to start Emberwilds Survival.\nSurvive waves, level up, and bank gold on death or retreat.",
             "Talk to Archmage Thalor for quests.\nQuests teach the map unlock chain and pay gold rewards.",
-            "Tip: Use Retreat anytime to bank gold safely.\nUnstuck (once per run) returns you to the map spawn.\n\nGood luck, hero!"
+            "Tip: Open Menu anytime to bank gold safely.\nUnstuck (once per run) returns you to the map spawn.\n1x and 2x change how fast the run plays.\n\nGood luck, hero!"
         };
 
         void Awake()
@@ -103,6 +104,10 @@ namespace ProjectZx.UI
         void Start()
         {
             Achievements.EvaluateKillAchievements();
+            Achievements.EvaluateWeaponTierAchievements();
+            Achievements.EvaluateRoundAchievements(Mathf.Max(GameSave.HighestRoundReached, GameSave.UnlimitedHighestRoundReached));
+            Achievements.EvaluateCollectionAchievements();
+            Achievements.GrantEarnedEquipment();
             TryShowLastRunToast();
             // Character creator runs before camp world spawn (GameBootstrap); only onboarding remains here.
             TryShowOnboarding();
@@ -143,6 +148,7 @@ namespace ProjectZx.UI
 
             _shopPanel = BuildShopPanel(canvasGo.transform);
             _loadoutPanel = BuildLoadoutPanel(canvasGo.transform);
+            BuildWeaponPathPanel(canvasGo.transform);
             _statsPanel = BuildStatsPanel(canvasGo.transform);
             _achievementsPanel = BuildAchievementsPanel(canvasGo.transform);
             _mapPanel = BuildMapPanel(canvasGo.transform);
@@ -447,17 +453,17 @@ namespace ProjectZx.UI
                 return MedievalNpcLibrary.Cast.Corvin;
             if (id == QuestId.LyraVigil)
                 return MedievalNpcLibrary.Cast.Lyra;
-            if (id == QuestId.BrensWatch)
+            if (id == QuestId.BrensWatch || id == QuestId.BrensLongWatch)
                 return MedievalNpcLibrary.Cast.Bren;
             if (id == QuestId.KaelsRecon || id == QuestId.KaelsFlank)
                 return MedievalNpcLibrary.Cast.Kael;
-            if (id == QuestId.MirasStock)
+            if (id == QuestId.MirasStock || id == QuestId.MirasWardrobe)
                 return MedievalNpcLibrary.Cast.Mira;
-            if (id == QuestId.NessasSalve)
+            if (id == QuestId.NessasSalve || id == QuestId.NessasLongBrew)
                 return MedievalNpcLibrary.Cast.Nessa;
-            if (id == QuestId.GarricksAnvil)
+            if (id == QuestId.GarricksAnvil || id == QuestId.GarricksEdge)
                 return MedievalNpcLibrary.Cast.Garrick;
-            if (id == QuestId.TovesChart)
+            if (id == QuestId.TovesChart || id == QuestId.TovesDepths)
                 return MedievalNpcLibrary.Cast.Tove;
             return MedievalNpcLibrary.Cast.Thalor;
         }
@@ -468,7 +474,7 @@ namespace ProjectZx.UI
             var panel = CreateDialogPanel(parent, "AchievementsPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ChallengeBoardUi);
             CreateText(panel.transform, "Achievements", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
             _achievementCountText = CreateText(panel.transform, "", 28, TextAnchor.MiddleCenter, new Vector2(0, 264), new Vector2(700, 40));
-            var holdHint = CreateText(panel.transform, "Hold an unfinished achievement to see progress.", 18, TextAnchor.MiddleCenter, new Vector2(0, 222), new Vector2(760, 28));
+            var holdHint = CreateText(panel.transform, "Hold an unfinished achievement to see progress. Harder feats grant a chest piece.", 18, TextAnchor.MiddleCenter, new Vector2(0, 198), new Vector2(760, 36));
             holdHint.color = new Color(0.75f, 0.78f, 0.84f);
 
             var scrollGo = new GameObject("AchievementScroll");
@@ -477,8 +483,8 @@ namespace ProjectZx.UI
             scrollRectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             scrollRectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             scrollRectTransform.pivot = new Vector2(0.5f, 0.5f);
-            scrollRectTransform.anchoredPosition = new Vector2(0f, -20f);
-            scrollRectTransform.sizeDelta = new Vector2(768f, 440f);
+            scrollRectTransform.anchoredPosition = new Vector2(0f, -36f);
+            scrollRectTransform.sizeDelta = new Vector2(768f, 400f);
 
             var scroll = scrollGo.AddComponent<ScrollRect>();
             scroll.horizontal = false;
@@ -576,14 +582,14 @@ namespace ProjectZx.UI
                 parent,
                 "MapPanel",
                 "Survival Challenge",
-                "Set class & technique at Mira's shop first.\nUnlocked maps start fresh at round 1.");
+                "Set class and technique with Mira first. Each run starts at round 1.");
 
         GameObject BuildCampfirePanel(Transform parent) =>
             BuildSharedMapSelectPanel(
                 parent,
                 "CampfirePanel",
                 "Campfire Travel",
-                "Choose an unlocked map. Each run starts at round 1.\nRecommended map is marked below.");
+                "Each run starts at round 1. The green card is the next step.");
 
         GameObject BuildSharedMapSelectPanel(
             Transform parent,
@@ -593,21 +599,34 @@ namespace ProjectZx.UI
         {
             var panel = CreateDialogPanel(parent, panelName, Vector2.zero, HubMenuPanelSize, ArtLibrary.ChallengeBoardUi);
             CreateText(panel.transform, title, HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
-            var subtitleText = CreateText(panel.transform, subtitle, 20, TextAnchor.MiddleCenter, new Vector2(0, 248), new Vector2(760, 56));
+            var subtitleText = CreateText(panel.transform, subtitle, 18, TextAnchor.MiddleCenter, new Vector2(0, 262), new Vector2(760, 40));
             subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            const float mapRow = 640f;
-            const float mapStep = HubLayout.ButtonHeight + HubLayout.ButtonGap;
-            // Subtitle bottom is y=220. First row top stays 12 px under that.
-            var mapY = 170f;
-            TagMapButton(CreateMapRow(panel.transform, SurvivalMapKind.Outside, mapY, mapRow), SurvivalMapKind.Outside);
-            mapY -= mapStep;
-            TagMapButton(CreateMapRow(panel.transform, SurvivalMapKind.Inside, mapY, mapRow), SurvivalMapKind.Inside);
-            mapY -= mapStep;
-            TagMapButton(CreateMapRow(panel.transform, SurvivalMapKind.Dungeon, mapY, mapRow), SurvivalMapKind.Dungeon);
-            mapY -= mapStep;
-            TagMapButton(CreateMapRow(panel.transform, SurvivalMapKind.Crypt, mapY, mapRow), SurvivalMapKind.Crypt);
-            mapY -= mapStep;
-            TagMapButton(CreateMapRow(panel.transform, SurvivalMapKind.Unlimited, mapY, mapRow), SurvivalMapKind.Unlimited);
+            var path = CreateText(
+                panel.transform,
+                "Emberwilds → Halls → Ironvault → Ossuary → Front",
+                20,
+                TextAnchor.MiddleCenter,
+                new Vector2(0, 222),
+                new Vector2(760, 32));
+            path.color = new Color(0.95f, 0.88f, 0.62f);
+
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-12f, -40f), new Vector2(748f, 400f), 632f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -40f), 400f);
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            var content = scroll.content;
+            const float cardStep = 124f;
+            var center = 64f;
+            CreateMapCard(content, SurvivalMapKind.Outside, center);
+            center += cardStep;
+            CreateMapCard(content, SurvivalMapKind.Inside, center);
+            center += cardStep;
+            CreateMapCard(content, SurvivalMapKind.Dungeon, center);
+            center += cardStep;
+            CreateMapCard(content, SurvivalMapKind.Crypt, center);
+            center += cardStep;
+            CreateMapCard(content, SurvivalMapKind.Unlimited, center);
+            content.sizeDelta = new Vector2(0f, 632f);
             CreateButton(panel.transform, "Close", new Vector2(0, HubLayout.FooterCenterY), () => panel.SetActive(false), large: true);
             panel.SetActive(false);
             return panel;
@@ -940,6 +959,7 @@ namespace ProjectZx.UI
         {
             if (_shopPanel != null) _shopPanel.SetActive(false);
             if (_loadoutPanel != null) _loadoutPanel.SetActive(false);
+            if (_weaponPathPanel != null) _weaponPathPanel.SetActive(false);
             if (_statsPanel != null) _statsPanel.SetActive(false);
             if (_achievementsPanel != null) _achievementsPanel.SetActive(false);
             if (_mapPanel != null) _mapPanel.SetActive(false);
@@ -1092,10 +1112,7 @@ namespace ProjectZx.UI
         /// </summary>
         public void OpenMira()
         {
-            var progress = QuestCatalog.GetProgress(QuestId.MirasStock);
-            if (progress == QuestProgress.Available
-                || progress == QuestProgress.Active
-                || progress == QuestProgress.ReadyToTurnIn)
+            if (QuestCatalog.HasOpenWork(QuestCatalog.MiraQuestIds))
             {
                 OpenMiraQuestGiver();
                 return;
@@ -1132,10 +1149,7 @@ namespace ProjectZx.UI
         /// </summary>
         public void OpenBren()
         {
-            var progress = QuestCatalog.GetProgress(QuestId.BrensWatch);
-            if (progress == QuestProgress.Available
-                || progress == QuestProgress.Active
-                || progress == QuestProgress.ReadyToTurnIn)
+            if (QuestCatalog.HasOpenWork(QuestCatalog.BrenQuestIds))
             {
                 OpenBrenQuestGiver();
                 return;
@@ -1151,7 +1165,7 @@ namespace ProjectZx.UI
 
         void OpenMapSelectFromQuest()
         {
-            if (_questPanelFocusId == QuestId.MirasStock)
+            if (_questPanelFocusId == QuestId.MirasStock || _questPanelFocusId == QuestId.MirasWardrobe)
             {
                 OpenShop();
                 return;
@@ -1327,10 +1341,11 @@ namespace ProjectZx.UI
             // Maps shortcut while briefing Endless Front quests (Bren or Corvin).
             // Mira reuses the same button as "Shop" so outfitter stays reachable mid-quest.
             var showFrontMaps = def.Id == QuestId.BrensWatch
+                || def.Id == QuestId.BrensLongWatch
                 || def.Id == QuestId.CorvinsOmen
                 || def.Id == QuestId.CorvinsShade
                 || def.Id == QuestId.AshCrownRising;
-            var showMiraShop = def.Id == QuestId.MirasStock;
+            var showMiraShop = def.Id == QuestId.MirasStock || def.Id == QuestId.MirasWardrobe;
             var showSideButton = showFrontMaps || showMiraShop;
             if (_questAcceptButton != null)
             {
@@ -1456,6 +1471,16 @@ namespace ProjectZx.UI
             {
                 ShowCampQuestToast("Elementalist unlocked — choose it in Build Loadout. No weapon; all three elements.");
             }
+            else if (questId == QuestId.MirasWardrobe)
+                ShowCampQuestToast("Road Cape is in the treasure chest.");
+            else if (questId == QuestId.NessasLongBrew)
+                ShowCampQuestToast("Wanderer Cape is in the treasure chest.");
+            else if (questId == QuestId.GarricksEdge)
+                ShowCampQuestToast("Silver Signet is in the treasure chest.");
+            else if (questId == QuestId.TovesDepths)
+                ShowCampQuestToast("Pathfinder Hood is in the treasure chest.");
+            else if (questId == QuestId.BrensLongWatch)
+                ShowCampQuestToast("Bat Cape is in the treasure chest.");
         }
 
 
@@ -1496,6 +1521,8 @@ namespace ProjectZx.UI
             // Retroactively grant arsenal achievements if progress already unlocked the tiers.
             Achievements.EvaluateKillAchievements();
             Achievements.EvaluateWeaponTierAchievements();
+            Achievements.EvaluateCollectionAchievements();
+            Achievements.GrantEarnedEquipment();
             RefreshAchievements();
             CloseAllHubPanels();
             _achievementsPanel.SetActive(true);
@@ -1541,7 +1568,6 @@ namespace ProjectZx.UI
 
             var selected = GameSave.SelectedClass;
             var className = GetClassDisplayName(selected);
-            var weaponTier = WeaponCatalog.GetEquippedTier(selected);
             var baseDamage = 10f * GameSave.DamageMultiplier * EquipmentCatalog.CombinedDamageMultiplier()
                 * WeaponCatalog.DamageMultiplier(selected);
             if (selected == PlayerClass.Bowman) baseDamage *= 1.4f;
@@ -1558,9 +1584,7 @@ namespace ProjectZx.UI
             var technique = selected == PlayerClass.Elementalist
                 ? "No weapon attack"
                 : AttackModeCatalog.GetLabel(attackMode, selected);
-            var weaponBlock = selected == PlayerClass.Elementalist
-                ? "Weapon: none — fire, ice, and thunder\nNo weapon path. Attack upgrades still raise spell damage."
-                : $"Weapon: {WeaponCatalog.GetTierName(weaponTier)} ({WeaponCatalog.GetPerkSummary(weaponTier)})\n{WeaponCatalog.GetNextStepLine(selected)}";
+            var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
@@ -1630,16 +1654,6 @@ namespace ProjectZx.UI
             _campfirePanel.SetActive(true);
         }
 
-        static void TagMapButton(Button button, SurvivalMapKind kind)
-        {
-            if (button == null) return;
-            var tag = button.GetComponent<MapSelectButtonTag>();
-            if (tag == null)
-                tag = button.gameObject.AddComponent<MapSelectButtonTag>();
-            tag.Kind = kind;
-            button.gameObject.name = $"MapBtn_{kind}";
-        }
-
         static void RefreshMapButtons(GameObject panel)
         {
             if (panel == null) return;
@@ -1649,70 +1663,92 @@ namespace ProjectZx.UI
             {
                 if (tag == null) continue;
                 var button = tag.GetComponent<Button>();
-                var label = tag.GetComponentInChildren<Text>();
-                if (button == null || label == null) continue;
+                if (button == null) continue;
+                var recommendedHere = tag.Kind == recommended;
 
                 switch (tag.Kind)
                 {
                     case SurvivalMapKind.Outside:
                         button.interactable = true;
-                        label.text = FormatMapButtonLabel(
-                            SurvivalMapNames.DisplayName(SurvivalMapKind.Outside),
-                            unlocked: true,
-                            lockedHint: null,
-                            recommended == SurvivalMapKind.Outside);
-                        TintMapButton(button, recommended == SurvivalMapKind.Outside);
+                        SetMapCard(
+                            tag,
+                            "Emberwilds",
+                            "Open wilds. Round 20 opens the halls door.",
+                            GameSave.InsideMapUnlocked ? "R20 door cleared" : "The halls gate is still ahead.",
+                            recommendedHere,
+                            locked: false);
                         break;
                     case SurvivalMapKind.Inside:
                     {
                         var unlocked = GameSave.InsideMapUnlocked;
                         button.interactable = unlocked;
-                        label.text = FormatMapButtonLabel(
-                            SurvivalMapNames.DisplayName(SurvivalMapKind.Inside),
-                            unlocked,
-                            "Locked — clear Emberwilds R20 door",
-                            unlocked && recommended == SurvivalMapKind.Inside);
-                        TintMapButton(button, unlocked && recommended == SurvivalMapKind.Inside);
+                        SetMapCard(
+                            tag,
+                            "Warded Halls",
+                            "Indoor sanctum. Round 30 opens Ironvault.",
+                            unlocked
+                                ? GameSave.InsideSurvivalCleared ? "Round 30 cleared" : "Hold the sanctum through round 30."
+                                : "Locked · clear Emberwilds round 20",
+                            unlocked && recommendedHere,
+                            !unlocked);
                         break;
                     }
                     case SurvivalMapKind.Dungeon:
                     {
                         var unlocked = GameSave.DungeonMapUnlocked;
                         button.interactable = unlocked;
-                        label.text = FormatMapButtonLabel(
-                            SurvivalMapNames.DisplayName(SurvivalMapKind.Dungeon),
-                            unlocked,
-                            "Locked — clear Warded Halls R30 gateway",
-                            unlocked && recommended == SurvivalMapKind.Dungeon);
-                        TintMapButton(button, unlocked && recommended == SurvivalMapKind.Dungeon);
+                        var status = unlocked
+                            ? GameSave.DungeonSurvivalCleared
+                                ? $"Best R{GameSave.DungeonHighestRoundReached}. Portal cleared."
+                                : $"Best R{GameSave.DungeonHighestRoundReached}. Round 40 opens the Ossuary."
+                            : "Locked · clear Warded Halls round 30";
+                        SetMapCard(tag, "Ironvault", "The broken vault still answers to steel.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                     case SurvivalMapKind.Crypt:
                     {
                         var unlocked = GameSave.CryptMapUnlocked;
                         button.interactable = unlocked;
-                        label.text = FormatMapButtonLabel(
-                            SurvivalMapNames.DisplayName(SurvivalMapKind.Crypt),
-                            unlocked,
-                            "Locked — clear Ironvault R40 portal",
-                            unlocked && recommended == SurvivalMapKind.Crypt);
-                        TintMapButton(button, unlocked && recommended == SurvivalMapKind.Crypt);
+                        var status = unlocked
+                            ? GameSave.CryptSurvivalCleared
+                                ? $"Best R{GameSave.CryptHighestRoundReached}. The Minotaur is silenced."
+                                : $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens the Front."
+                            : "Locked · clear Ironvault round 40";
+                        SetMapCard(tag, "Silent Ossuary", "Quiet graves under the stone.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                     case SurvivalMapKind.Unlimited:
                     {
                         var unlocked = GameSave.UnlimitedMapUnlocked;
                         button.interactable = unlocked;
-                        label.text = FormatMapButtonLabel(
-                            SurvivalMapNames.DisplayName(SurvivalMapKind.Unlimited),
-                            unlocked,
-                            "Locked — clear Silent Ossuary R50",
-                            unlocked && recommended == SurvivalMapKind.Unlimited);
-                        TintMapButton(button, unlocked && recommended == SurvivalMapKind.Unlimited);
+                        var status = unlocked
+                            ? $"Best R{GameSave.UnlimitedHighestRoundReached}. No ending."
+                            : "Locked · clear Silent Ossuary round 50";
+                        SetMapCard(tag, "The Endless Front", "No ending. Biomes shift as the rounds climb.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                 }
             }
+        }
+
+        static void SetMapCard(MapSelectButtonTag tag, string title, string blurb, string status, bool recommended, bool locked)
+        {
+            if (tag.Title != null)
+                tag.Title.text = title;
+            if (tag.Detail != null)
+            {
+                var line = recommended ? $"Next up · {status}" : status;
+                tag.Detail.text = blurb + "\n" + line;
+            }
+
+            var image = tag.GetComponent<Image>();
+            if (image == null) return;
+            if (locked)
+                image.color = new Color(0.22f, 0.22f, 0.26f, 1f);
+            else if (recommended)
+                image.color = new Color(0.28f, 0.5f, 0.32f, 0.98f);
+            else
+                image.color = new Color(0.2f, 0.35f, 0.55f, 1f);
         }
 
         /// <summary>
@@ -1727,44 +1763,43 @@ namespace ProjectZx.UI
             return SurvivalMapKind.Unlimited;
         }
 
-        Button CreateMapRow(Transform parent, SurvivalMapKind kind, float y, float width)
+        Button CreateMapCard(Transform parent, SurvivalMapKind kind, float centerFromTop)
         {
             var button = CreateButton(
                 parent,
                 SurvivalMapNames.DisplayName(kind),
-                new Vector2(0f, y),
+                Vector2.zero,
                 () => EnterSurvival(kind),
-                size: new Vector2(width, HubLayout.ButtonHeight));
-            var label = button.GetComponentInChildren<Text>();
-            if (label != null)
+                size: new Vector2(720f, 112f));
+            var rect = button.GetComponent<RectTransform>();
+            HubLayout.PlaceFromTop(rect, 0f, centerFromTop);
+
+            var title = button.GetComponentInChildren<Text>();
+            if (title != null)
             {
-                label.fontSize = 24;
-                label.horizontalOverflow = HorizontalWrapMode.Wrap;
-                label.verticalOverflow = VerticalWrapMode.Truncate;
+                title.fontSize = 26;
+                title.alignment = TextAnchor.UpperLeft;
+                title.horizontalOverflow = HorizontalWrapMode.Wrap;
+                title.verticalOverflow = VerticalWrapMode.Truncate;
+                var titleRect = title.rectTransform;
+                titleRect.anchorMin = new Vector2(0f, 1f);
+                titleRect.anchorMax = new Vector2(0f, 1f);
+                titleRect.pivot = new Vector2(0f, 1f);
+                titleRect.anchoredPosition = new Vector2(24f, -12f);
+                titleRect.sizeDelta = new Vector2(670f, 34f);
             }
 
+            var detail = CreateText(button.transform, "", 18, TextAnchor.UpperLeft, new Vector2(24f, -48f), new Vector2(670f, 54f));
+            detail.color = new Color(0.9f, 0.93f, 0.97f);
+            detail.horizontalOverflow = HorizontalWrapMode.Wrap;
+            detail.verticalOverflow = VerticalWrapMode.Truncate;
+
+            var tag = button.gameObject.AddComponent<MapSelectButtonTag>();
+            tag.Kind = kind;
+            tag.Title = title;
+            tag.Detail = detail;
+            button.gameObject.name = $"MapBtn_{kind}";
             return button;
-        }
-
-        static void TintMapButton(Button button, bool recommended)
-        {
-            if (button == null) return;
-            var image = button.GetComponent<Image>();
-            if (image == null) return;
-            image.color = recommended
-                ? new Color(0.28f, 0.5f, 0.32f, 0.98f)
-                : Color.white;
-        }
-
-        static string FormatMapButtonLabel(
-            string displayName,
-            bool unlocked,
-            string lockedHint,
-            bool recommended)
-        {
-            if (!unlocked)
-                return string.IsNullOrEmpty(lockedHint) ? displayName : $"{displayName}\n{lockedHint}";
-            return recommended ? $"{displayName}\nRecommended" : displayName;
         }
 
         public void RefreshGold()

@@ -53,6 +53,8 @@ namespace ProjectZx.UI
         Text _runResultsBody;
         Button _unstuckButton;
         Text _unstuckLabel;
+        Button _speedNormalButton;
+        Button _speedFastButton;
         GameObject _runResultsRetryButton;
         GameObject _runResultsCampButton;
         GameObject _runResultsNextButton;
@@ -88,8 +90,11 @@ namespace ProjectZx.UI
                 _stats.LevelUpChoiceRequired -= OnLevelUpChoiceRequired;
                 _stats.EpicChoiceRequired -= OnEpicChoiceRequired;
             }
-            if (Instance == this) Instance = null;
-            if (IsGamePaused) Time.timeScale = 1f;
+            if (Instance == this)
+            {
+                Instance = null;
+                GameSave.ResetTimeScale();
+            }
         }
 
         void Build()
@@ -145,6 +150,7 @@ namespace ProjectZx.UI
             _runResultsPanel = BuildRunResultsPanel(canvasGo.transform);
             _achievementToast = BuildAchievementToast(canvasGo.transform);
             CreateRetreatButton(canvasGo.transform);
+            GameSave.ApplySurvivalTimeScale();
             RefreshObjectiveTracker(force: true);
         }
 
@@ -156,7 +162,7 @@ namespace ProjectZx.UI
             chipRect.anchorMin = new Vector2(1f, 1f);
             chipRect.anchorMax = new Vector2(1f, 1f);
             chipRect.pivot = new Vector2(1f, 1f);
-            // Sit under the Retreat button (58px tall + gap).
+            // Sit under the Menu button (58px tall + gap).
             chipRect.anchoredPosition = new Vector2(-SafeRight, -SafeTop - 72f);
             chipRect.sizeDelta = new Vector2(420f, 96f);
 
@@ -277,7 +283,7 @@ namespace ProjectZx.UI
 
         void CreateRetreatButton(Transform parent)
         {
-            var go = new GameObject("RetreatButton");
+            var go = new GameObject("MenuButton");
             go.transform.SetParent(parent, false);
             var rect = go.AddComponent<RectTransform>();
             rect.anchorMin = new Vector2(1f, 1f);
@@ -300,7 +306,7 @@ namespace ProjectZx.UI
             textRect.offsetMax = Vector2.zero;
             var text = textGo.AddComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.text = "Retreat";
+            text.text = "Menu";
             text.fontSize = 26;
             text.color = Color.white;
             text.alignment = TextAnchor.MiddleCenter;
@@ -309,11 +315,11 @@ namespace ProjectZx.UI
 
         GameObject BuildRetreatPanel(Transform parent)
         {
-            var panel = CreateDialogPanel(parent, "RetreatPanel", Vector2.zero, new Vector2(760, 820), ArtLibrary.ChallengeBoardUi);
-            CreatePanelText(panel.transform, "Retreat to Camp?", 36, new Vector2(0, 350), new Vector2(700, 48));
+            var panel = CreateDialogPanel(parent, "MenuPanel", Vector2.zero, new Vector2(760, 820), ArtLibrary.ChallengeBoardUi);
+            CreatePanelText(panel.transform, "Menu", 36, new Vector2(0, 350), new Vector2(700, 48));
             CreatePanelText(
                 panel.transform,
-                "Run gold is saved. Current run progress ends.",
+                "Retreat banks this run's gold and ends the run.",
                 22,
                 new Vector2(0, 308),
                 new Vector2(700, 36));
@@ -322,21 +328,25 @@ namespace ProjectZx.UI
                 panel.transform,
                 "",
                 20,
-                new Vector2(0, 40),
-                new Vector2(680, 420));
+                new Vector2(0, 70),
+                new Vector2(680, 320));
             _retreatStatsText.alignment = TextAnchor.UpperLeft;
             _retreatStatsText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _retreatStatsText.verticalOverflow = VerticalWrapMode.Truncate;
             _retreatStatsText.color = new Color(0.92f, 0.94f, 0.98f);
 
+            CreatePanelText(panel.transform, "Survival speed", 22, new Vector2(0, -128), new Vector2(640, 32));
+            _speedNormalButton = CreateHudButton(panel.transform, "1x", new Vector2(-120, -188), () => SetSurvivalSpeed(false));
+            _speedFastButton = CreateHudButton(panel.transform, "2x", new Vector2(120, -188), () => SetSurvivalSpeed(true));
+
             // Once per run: teleport back to map spawn (0,0).
-            _unstuckButton = CreateHudButton(panel.transform, "Unstuck", new Vector2(0, -250), UseUnstuck);
+            _unstuckButton = CreateHudButton(panel.transform, "Unstuck", new Vector2(0, -268), UseUnstuck);
             _unstuckLabel = _unstuckButton != null
                 ? _unstuckButton.GetComponentInChildren<Text>()
                 : null;
 
-            CreateHudButton(panel.transform, "Yes, Retreat", new Vector2(-150, -340), ConfirmRetreat);
-            CreateHudButton(panel.transform, "Keep Fighting", new Vector2(150, -340), CloseRetreatPanel);
+            CreateHudButton(panel.transform, "Yes, Retreat", new Vector2(-150, -352), ConfirmRetreat);
+            CreateHudButton(panel.transform, "Keep Fighting", new Vector2(150, -352), CloseRetreatPanel);
             panel.SetActive(false);
             return panel;
         }
@@ -349,6 +359,7 @@ namespace ProjectZx.UI
             SuppressAchievementToastForTalentMenu();
             RefreshRetreatStats();
             RefreshUnstuckButton();
+            RefreshSpeedButtons();
             if (_retreatPanel != null)
             {
                 _retreatPanel.transform.SetAsLastSibling();
@@ -540,7 +551,30 @@ namespace ProjectZx.UI
             _runResultsOpen = false;
             if (_runResultsPanel != null)
                 _runResultsPanel.SetActive(false);
-            Time.timeScale = 1f;
+            GameSave.ResetTimeScale();
+        }
+
+        void SetSurvivalSpeed(bool fast)
+        {
+            GameSave.DoubleSurvivalSpeed = fast;
+            RefreshSpeedButtons();
+        }
+
+        void RefreshSpeedButtons()
+        {
+            var fast = GameSave.DoubleSurvivalSpeed;
+            TintSpeedButton(_speedNormalButton, !fast);
+            TintSpeedButton(_speedFastButton, fast);
+        }
+
+        static void TintSpeedButton(Button button, bool selected)
+        {
+            if (button == null) return;
+            var image = button.GetComponent<Image>();
+            if (image == null) return;
+            image.color = selected
+                ? new Color(0.28f, 0.5f, 0.32f, 1f)
+                : Color.white;
         }
 
         void RefreshRetreatStats()
@@ -607,15 +641,15 @@ namespace ProjectZx.UI
         {
             if (_retreatPanel != null)
                 _retreatPanel.SetActive(false);
-            if (!IsChoosingUpgrade)
-                Time.timeScale = 1f;
+            if (!IsChoosingUpgrade && !IsRunResultsOpen)
+                GameSave.ApplySurvivalTimeScale();
         }
 
         void ConfirmRetreat()
         {
             if (_retreatPanel != null)
                 _retreatPanel.SetActive(false);
-            Time.timeScale = 1f;
+            GameSave.ResetTimeScale();
             SurvivalSession.Instance?.RetreatToCamp();
         }
 
@@ -906,7 +940,8 @@ namespace ProjectZx.UI
 
         void ResumeAfterTalentSelection()
         {
-            Time.timeScale = 1f;
+            if (!IsRetreatMenuOpen && !IsRunResultsOpen)
+                GameSave.ApplySurvivalTimeScale();
             _stats?.GrantTalentSelectionIFrames(1f);
             FlushPendingAchievementToasts();
         }

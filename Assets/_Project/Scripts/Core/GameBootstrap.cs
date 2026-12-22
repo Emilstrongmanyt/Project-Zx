@@ -62,6 +62,7 @@ namespace ProjectZx.Core
 
         static void BuildCampWorld()
         {
+            GameSave.ResetTimeScale();
             AllowScreenSleep();
             GameSave.TryGrantStageOneHeroTalent();
             GameSave.TryGrantStageTwoHeroTalent();
@@ -93,6 +94,8 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(-1.2f, 0.6f), 2.4f);
             GameFactory.ReserveClearing(new Vector2(1.2f, 0.6f), 2.4f);
             GameFactory.ReserveClearing(new Vector2(0f, 1.4f), 2.8f);
+            GameFactory.ReserveClearing(new Vector2(-3.15f, 0.72f), 1.8f);
+            GameFactory.ReserveClearing(new Vector2(3.45f, -2.72f), 1.4f);
             GameFactory.ReserveClearing(new Vector2(-5.6f, -1.4f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(-3.2f, 3.5f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(5.6f, 3.8f), 2.2f);
@@ -115,6 +118,13 @@ namespace ProjectZx.Core
                 new Vector3(-2.1f, 1.1f),
                 () => hub.OpenMira(),
                 MedievalNpcLibrary.CampScale);
+            var stall = GameFactory.CreateSprite(
+                "MiraShopStall",
+                CampLandmarkSprites.Stall,
+                new Vector3(-3.15f, 0.72f),
+                1.35f,
+                4);
+            stall.AddComponent<YSortRenderer>().Configure(2);
             MedievalNpcLibrary.Create(
                 "CaptainBren",
                 MedievalNpcLibrary.Cast.Bren,
@@ -135,6 +145,14 @@ namespace ProjectZx.Core
                 () => hub.OpenHeroTalents(),
                 MedievalNpcLibrary.ElowenScale,
                 flipX: true);
+            var orb = GameFactory.CreateSprite(
+                "ElowenOrb",
+                CampLandmarkSprites.Orb,
+                new Vector3(3.45f, -2.72f),
+                1.15f,
+                8);
+            orb.AddComponent<YSortRenderer>().Configure(12);
+            orb.AddComponent<CampOrbFloat>();
             // Midgame support cast — side quests between main chapters.
             if (GameSave.QuestGrandWizardsPerilCompleted)
             {

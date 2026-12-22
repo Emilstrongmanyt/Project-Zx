@@ -122,6 +122,7 @@ namespace ProjectZx.Core
         const string RollZySkinKey = "zx_rollzy_skin";
         const string OnboardingDoneKey = "zx_onboarding_done";
         const string LargeDamageNumbersKey = "zx_large_damage_numbers";
+        const string DoubleSurvivalSpeedKey = "zx_survival_double_speed";
         const string SettingsOpenedKey = "zx_settings_opened";
         const string CharacterCreatedKey = "zx_character_created";
         const string CharacterAppearanceKey = "zx_character_appearance";
@@ -271,6 +272,23 @@ namespace ProjectZx.Core
         {
             return "{\"Hair\":\"Common.Basic.Hair.LongHair\",\"Beard\":null,\"Ears\":\"Common.Basic.Ears.HumanEars\",\"Eyebrows\":\"Common.Basic.Eyebrows.Eyebrows1\",\"Eyes\":\"Common.Basic.Eyes.Female\",\"Mouth\":\"Common.Basic.Mouth.Smirk\",\"Head\":\"Common.Basic.Head.Human\",\"HairColor\":{\"r\":45,\"g\":35,\"b\":90,\"a\":255},\"BeardColor\":{\"r\":45,\"g\":35,\"b\":90,\"a\":255},\"EyesColor\":{\"r\":90,\"g\":210,\"b\":140,\"a\":255},\"BodyColor\":{\"r\":255,\"g\":215,\"b\":175,\"a\":255}}";
         }
+
+        /// <summary>Survival runs play at double speed when this is on. Camp stays at normal speed.</summary>
+        public static bool DoubleSurvivalSpeed
+        {
+            get => PlayerPrefs.GetInt(DoubleSurvivalSpeedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(DoubleSurvivalSpeedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static float SurvivalTimeScale => DoubleSurvivalSpeed ? 2f : 1f;
+
+        public static void ApplySurvivalTimeScale() => Time.timeScale = SurvivalTimeScale;
+
+        public static void ResetTimeScale() => Time.timeScale = 1f;
 
         /// <summary>Accessibility: larger combat damage floaters.</summary>
         public static bool LargeDamageNumbers
@@ -998,6 +1016,7 @@ namespace ProjectZx.Core
             EnsureOwnedEquipment();
             if (!_ownedEquipment.Add((int)id)) return false;
             SaveOwnedEquipment();
+            Achievements.EvaluateCollectionAchievements();
             return true;
         }
 
@@ -1731,6 +1750,98 @@ namespace ProjectZx.Core
                 PlayerPrefs.SetInt(QuestEmberTitheCompletedKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
+        }
+
+        public static bool QuestMirasWardrobeAccepted
+        {
+            get => ReadFlag("zx_quest_mira_wardrobe_accepted");
+            set => WriteFlag("zx_quest_mira_wardrobe_accepted", value);
+        }
+
+        public static bool QuestMirasWardrobeCompleted
+        {
+            get => ReadFlag("zx_quest_mira_wardrobe_completed");
+            set => WriteFlag("zx_quest_mira_wardrobe_completed", value);
+        }
+
+        public static bool QuestNessasLongBrewAccepted
+        {
+            get => ReadFlag("zx_quest_nessa_brew_accepted");
+            set => WriteFlag("zx_quest_nessa_brew_accepted", value);
+        }
+
+        public static bool QuestNessasLongBrewMilestone
+        {
+            get => ReadFlag("zx_quest_nessa_brew_milestone");
+            set => WriteFlag("zx_quest_nessa_brew_milestone", value);
+        }
+
+        public static bool QuestNessasLongBrewCompleted
+        {
+            get => ReadFlag("zx_quest_nessa_brew_completed");
+            set => WriteFlag("zx_quest_nessa_brew_completed", value);
+        }
+
+        public static bool QuestGarricksEdgeAccepted
+        {
+            get => ReadFlag("zx_quest_garrick_edge_accepted");
+            set => WriteFlag("zx_quest_garrick_edge_accepted", value);
+        }
+
+        public static bool QuestGarricksEdgeMilestone
+        {
+            get => ReadFlag("zx_quest_garrick_edge_milestone");
+            set => WriteFlag("zx_quest_garrick_edge_milestone", value);
+        }
+
+        public static bool QuestGarricksEdgeCompleted
+        {
+            get => ReadFlag("zx_quest_garrick_edge_completed");
+            set => WriteFlag("zx_quest_garrick_edge_completed", value);
+        }
+
+        public static bool QuestTovesDepthsAccepted
+        {
+            get => ReadFlag("zx_quest_tove_depths_accepted");
+            set => WriteFlag("zx_quest_tove_depths_accepted", value);
+        }
+
+        public static bool QuestTovesDepthsMilestone
+        {
+            get => ReadFlag("zx_quest_tove_depths_milestone");
+            set => WriteFlag("zx_quest_tove_depths_milestone", value);
+        }
+
+        public static bool QuestTovesDepthsCompleted
+        {
+            get => ReadFlag("zx_quest_tove_depths_completed");
+            set => WriteFlag("zx_quest_tove_depths_completed", value);
+        }
+
+        public static bool QuestBrensLongWatchAccepted
+        {
+            get => ReadFlag("zx_quest_bren_long_accepted");
+            set => WriteFlag("zx_quest_bren_long_accepted", value);
+        }
+
+        public static bool QuestBrensLongWatchMilestone
+        {
+            get => ReadFlag("zx_quest_bren_long_milestone");
+            set => WriteFlag("zx_quest_bren_long_milestone", value);
+        }
+
+        public static bool QuestBrensLongWatchCompleted
+        {
+            get => ReadFlag("zx_quest_bren_long_completed");
+            set => WriteFlag("zx_quest_bren_long_completed", value);
+        }
+
+        static bool ReadFlag(string key) => PlayerPrefs.GetInt(key, 0) == 1;
+
+        static void WriteFlag(string key, bool value)
+        {
+            PlayerPrefs.SetInt(key, value ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         /// <summary>Mira's Stock — Emberwilds R25 side quest.</summary>

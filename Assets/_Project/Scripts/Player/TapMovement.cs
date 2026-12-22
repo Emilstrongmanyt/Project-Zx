@@ -749,6 +749,7 @@ namespace ProjectZx.Player
                 if (name == "ShopPanel" || name == "LoadoutPanel" || name == "StatsPanel"
                     || name == "AchievementsPanel" || name == "MapPanel" || name == "LevelUpPanel"
                     || name == "EpicTalentPanel" || name == "CampfirePanel" || name == "RetreatPanel"
+                    || name == "MenuPanel" || name == "WeaponPathPanel"
                     || name == "EquipmentPanel" || name == "SettingsPanel" || name == "QuestPanel"
                     || name == "ShopInfoPanel" || name == "HeroTalentPanel")
                     return true;

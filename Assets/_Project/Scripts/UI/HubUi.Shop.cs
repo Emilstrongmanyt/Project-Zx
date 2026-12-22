@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.HeroEditor;
 using ProjectZx.Player;
@@ -36,6 +37,11 @@ namespace ProjectZx.UI
         Text _weaponTierStatusText;
         Button _weaponTierPrevButton;
         Button _weaponTierNextButton;
+        Button _weaponPathButton;
+        GameObject _weaponPathPanel;
+        Text _weaponPathDetail;
+        readonly List<Button> _weaponPathRows = new();
+        readonly List<WeaponMaterialTier> _weaponPathTiers = new();
 
         enum ShopUpgradeKind
         {
@@ -230,10 +236,12 @@ namespace ProjectZx.UI
 
             var weapon = CreateStack(body, 12f, 760f);
             CreateLayoutText(weapon, "Weapon Quality", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            _weaponTierStatusText = CreateLayoutText(weapon, "", 22, 760f, 160f, TextAnchor.UpperCenter);
+            _weaponTierStatusText = CreateLayoutText(weapon, "", 18, 760f, 100f, TextAnchor.UpperCenter);
             var cycleRow = CreatePairRow(weapon, 492f, 76f);
             _weaponTierPrevButton = CreatePairButton(cycleRow, "◀ Lower", 240f, 76f, () => CycleWeaponTier(-1));
             _weaponTierNextButton = CreatePairButton(cycleRow, "Higher ▶", 240f, 76f, () => CycleWeaponTier(1));
+            var pathRow = CreatePairRow(weapon, 760f, 76f);
+            _weaponPathButton = CreatePairButton(pathRow, "Weapon Path", 760f, 76f, OpenWeaponPath);
             _altairRelicLine = CreateLayoutText(weapon, "Altair relic unlocked — cycle to equip (Fateful power).", 20, 760f, 40f, TextAnchor.MiddleCenter);
             _altairRelicLine.gameObject.SetActive(false);
 
@@ -315,15 +323,17 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Elementalist)
             {
                 if (_weaponTierStatusText != null)
-                    _weaponTierStatusText.text = "No weapon. Fireball, Ice Boomerang, and Thunder Strike are the class. Attack upgrades still raise spell damage.";
+                    _weaponTierStatusText.text = WeaponCatalog.GetLoadoutCard(playerClass);
                 if (_altairRelicLine != null) _altairRelicLine.gameObject.SetActive(false);
                 if (_weaponTierPrevButton != null) _weaponTierPrevButton.interactable = false;
                 if (_weaponTierNextButton != null) _weaponTierNextButton.interactable = false;
+                if (_weaponPathButton != null) _weaponPathButton.interactable = false;
                 return;
             }
 
             if (_weaponTierStatusText != null)
-                _weaponTierStatusText.text = WeaponCatalog.GetLoadoutProgressText(playerClass);
+                _weaponTierStatusText.text = WeaponCatalog.GetLoadoutCard(playerClass);
+            if (_weaponPathButton != null) _weaponPathButton.interactable = true;
 
             if (_altairRelicLine != null)
             {
@@ -335,6 +345,151 @@ namespace ProjectZx.UI
             var canCycle = tiers.Count > 1;
             if (_weaponTierPrevButton != null) _weaponTierPrevButton.interactable = canCycle;
             if (_weaponTierNextButton != null) _weaponTierNextButton.interactable = canCycle;
+            if (_weaponPathPanel != null && _weaponPathPanel.activeSelf)
+                RefreshWeaponPath();
+        }
+
+        internal GameObject BuildWeaponPathPanel(Transform parent)
+        {
+            var panel = CreateDialogPanel(parent, "WeaponPathPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
+            CreateText(panel.transform, "Weapon Path", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
+            var header = CreateText(
+                panel.transform,
+                "Qualities stay after a stronger weapon is equipped. Only the matching line is replaced.",
+                18,
+                TextAnchor.MiddleCenter,
+                new Vector2(0, 258),
+                new Vector2(760, 52));
+            header.horizontalOverflow = HorizontalWrapMode.Wrap;
+            header.color = new Color(0.82f, 0.86f, 0.9f);
+            _weaponPathDetail = CreateText(panel.transform, "", 18, TextAnchor.MiddleCenter, new Vector2(0, 176), new Vector2(760, 48));
+            _weaponPathDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _weaponPathDetail.verticalOverflow = VerticalWrapMode.Truncate;
+
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-12f, -48f), new Vector2(748f, 360f), 360f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -48f), 360f);
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            var content = scroll.content;
+            var y = 0f;
+            const float rowHeight = 96f;
+            for (var i = 0; i < 14; i++)
+            {
+                var row = CreatePathRow(content, y, i);
+                _weaponPathRows.Add(row);
+                y -= rowHeight;
+            }
+
+            content.sizeDelta = new Vector2(0f, Mathf.Abs(y));
+            CreateButton(panel.transform, "Back", new Vector2(0, HubLayout.FooterCenterY), CloseWeaponPath, large: true);
+            panel.SetActive(false);
+            _weaponPathPanel = panel;
+            return panel;
+        }
+
+        Button CreatePathRow(Transform parent, float y, int index)
+        {
+            var button = CreateButton(parent, "Path", new Vector2(0f, y), () => EquipPathRow(index), size: new Vector2(720f, 88f));
+            var rect = button.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, y);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null)
+            {
+                label.fontSize = 20;
+                label.alignment = TextAnchor.UpperLeft;
+                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                label.verticalOverflow = VerticalWrapMode.Truncate;
+                var labelRect = label.rectTransform;
+                labelRect.anchorMin = new Vector2(0f, 1f);
+                labelRect.anchorMax = new Vector2(0f, 1f);
+                labelRect.pivot = new Vector2(0f, 1f);
+                labelRect.anchoredPosition = new Vector2(18f, -8f);
+                labelRect.sizeDelta = new Vector2(680f, 72f);
+            }
+
+            return button;
+        }
+
+        void OpenWeaponPath()
+        {
+            if (GameSave.SelectedClass == PlayerClass.Elementalist) return;
+            if (_loadoutPanel != null) _loadoutPanel.SetActive(false);
+            RefreshWeaponPath();
+            if (_weaponPathPanel != null)
+            {
+                _weaponPathPanel.SetActive(true);
+                _weaponPathPanel.transform.SetAsLastSibling();
+            }
+        }
+
+        void CloseWeaponPath()
+        {
+            if (_weaponPathPanel != null) _weaponPathPanel.SetActive(false);
+            if (_loadoutPanel != null)
+            {
+                _loadoutPanel.SetActive(true);
+                RefreshLoadoutPanel();
+            }
+        }
+
+        void EquipPathRow(int index)
+        {
+            if (index < 0 || index >= _weaponPathTiers.Count) return;
+            var playerClass = GameSave.SelectedClass;
+            var tier = _weaponPathTiers[index];
+            if (!WeaponCatalog.IsTierUnlocked(playerClass, tier)) return;
+            GameSave.SetEquippedWeaponTier(playerClass, tier);
+            RefreshWeaponPath();
+            CampHeroManager.Instance?.RefreshAppearance();
+            HeroEditorCombatBridge.RefreshLoadoutOnPlayer();
+        }
+
+        void RefreshWeaponPath()
+        {
+            var playerClass = GameSave.SelectedClass;
+            if (_weaponPathDetail != null)
+                _weaponPathDetail.text = WeaponCatalog.GetNextStepDetail(playerClass);
+
+            WeaponCatalog.CopyPathTiers(playerClass, _weaponPathTiers);
+            if (_weaponPathRows.Count > 0 && _weaponPathRows[0] != null)
+            {
+                var content = _weaponPathRows[0].transform.parent as RectTransform;
+                if (content != null)
+                    content.sizeDelta = new Vector2(0f, Mathf.Max(1, _weaponPathTiers.Count) * 96f);
+            }
+
+            var equipped = WeaponCatalog.GetEquippedTier(playerClass);
+            for (var i = 0; i < _weaponPathRows.Count; i++)
+            {
+                var row = _weaponPathRows[i];
+                if (row == null) continue;
+                var visible = i < _weaponPathTiers.Count;
+                row.gameObject.SetActive(visible);
+                if (!visible) continue;
+
+                var tier = _weaponPathTiers[i];
+                var unlocked = WeaponCatalog.IsTierUnlocked(playerClass, tier);
+                row.interactable = unlocked;
+                var label = row.GetComponentInChildren<Text>();
+                if (label != null)
+                {
+                    label.text = WeaponCatalog.GetPathRowText(playerClass, tier);
+                    label.color = unlocked ? Color.white : new Color(0.72f, 0.74f, 0.78f);
+                }
+
+                var image = row.GetComponent<Image>();
+                if (image == null) continue;
+                if (!unlocked)
+                    image.color = new Color(0.28f, 0.29f, 0.32f, 0.9f);
+                else if (tier == equipped)
+                    image.color = new Color(0.28f, 0.5f, 0.32f, 1f);
+                else
+                    image.color = Color.white;
+            }
         }
 
         void RefreshTechniquePicker()

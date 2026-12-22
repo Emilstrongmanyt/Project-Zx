@@ -233,21 +233,28 @@ namespace ProjectZx.Core
             _ => "Wooden"
         };
 
+        public static string GetPowerLine(WeaponMaterialTier tier)
+        {
+            if (tier == WeaponMaterialTier.Wooden)
+                return "Base damage and attack speed";
+
+            var dmg = FormatPct(DamageMultiplier(tier) - 1f);
+            var aspd = FormatPct(AttackSpeedMultiplier(tier) - 1f);
+            if (tier == WeaponMaterialTier.Altair)
+                return $"+{dmg}% damage, +{aspd}% attack speed, no splash";
+            if (tier == WeaponMaterialTier.Fateful)
+                return $"+{dmg}% damage, +{aspd}% attack speed, splash while equipped";
+            return $"+{dmg}% damage, +{aspd}% attack speed";
+        }
+
+        public static string GetQualityLine(WeaponMaterialTier tier) => QualityLine(tier);
+
+        public static string GetRequirement(WeaponMaterialTier tier) => ShortRequirement(tier);
+
         public static string GetPerkSummary(WeaponMaterialTier tier)
         {
             if (tier == WeaponMaterialTier.Wooden) return "Base weapons. No quality yet.";
-            if (tier == WeaponMaterialTier.Altair)
-            {
-                var dmgA = RoundPct(DamageMultiplier(tier) - 1f);
-                var aspdA = RoundPct(AttackSpeedMultiplier(tier) - 1f);
-                return $"Ash Crown relic — Fateful power (+{dmgA}% dmg, +{aspdA}% AS), Altair look. No splash. Earlier qualities stay.";
-            }
-
-            var dmg = RoundPct(DamageMultiplier(tier) - 1f);
-            var aspd = RoundPct(AttackSpeedMultiplier(tier) - 1f);
-            // Combat AOE is HasAoeSplash only when equipped == Fateful (not Altair/Angelic).
-            var aoe = tier == WeaponMaterialTier.Fateful ? ", AOE splash while equipped" : "";
-            return $"+{dmg}% damage, +{aspd}% attack speed{aoe}. {QualityLine(tier)} Earlier qualities stay.";
+            return $"{GetPowerLine(tier)}. {GetQualityLine(tier)}";
         }
 
         static string QualityLine(WeaponMaterialTier tier) => tier switch
@@ -263,11 +270,18 @@ namespace ProjectZx.Core
             WeaponMaterialTier.Adamantine => "Quality: 5% damage reduction after other defense.",
             WeaponMaterialTier.Crimson => "Quality: hits ignite.",
             WeaponMaterialTier.Fateful => "Quality: splash only while Fateful is equipped.",
+            WeaponMaterialTier.Altair => "Quality: Altair look. No splash.",
             _ => "Quality: none."
         };
 
-        static int RoundPct(float fraction) =>
-            (int)System.Math.Round(fraction * 100f);
+        static string FormatPct(float fraction)
+        {
+            var pct = System.Math.Round(fraction * 1000f) / 10.0;
+            var whole = System.Math.Round(pct);
+            if (System.Math.Abs(pct - whole) < 0.05)
+                return ((int)whole).ToString();
+            return pct.ToString("0.0");
+        }
 
         public static float DamageMultiplier(WeaponMaterialTier tier) =>
             1f + TierIndex(tier) * DamageBonusPerTier;
@@ -448,51 +462,70 @@ namespace ProjectZx.Core
             return $"Next weapon: {GetTierName(next)} — {ShortRequirement(next)}.";
         }
 
-        /// <summary>One sentence: the next stronger material and exactly how this class earns it.</summary>
+        /// <summary>One short line for the loadout card, camp ticker, and stats.</summary>
         public static string GetNextStepLine(PlayerClass playerClass)
         {
             if (playerClass == PlayerClass.Elementalist)
-                return "No weapon path. The three elements are the class.";
+                return "No weapon path.";
             if (!TryGetNextTier(playerClass, out var next))
-                return "Weapon path complete — Fateful is the last material for this class.";
+                return "Weapon path complete.";
 
-            return $"Next: {GetTierName(next)} — {GetUnlockInstruction(playerClass, next)}";
+            return $"Next: {GetTierName(next)} — {ShortRequirement(next)}";
         }
 
-        /// <summary>Loadout block: equipped perk, the next step, and the step after that.</summary>
-        public static string GetLoadoutProgressText(PlayerClass playerClass)
+        /// <summary>Long unlock sentence for the weapon path page.</summary>
+        public static string GetNextStepDetail(PlayerClass playerClass)
         {
             if (playerClass == PlayerClass.Elementalist)
-                return "No weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.";
-            var equipped = GetEquippedTier(playerClass);
-            var text = $"Equipped: {GetTierName(equipped)} · {GetPerkSummary(equipped)}\n{GetNextStepLine(playerClass)}";
-            if (TryGetNextTier(playerClass, out var next))
-            {
-                var after = GetStepAfter(next);
-                if (after.HasValue)
-                    text += $"\nAfter that: {GetTierName(after.Value)} — {ShortRequirement(after.Value)}.";
-            }
+                return "Elementalist has no weapon. The three elements are the class.";
+            if (!TryGetNextTier(playerClass, out var next))
+                return "Every material on this path is unlocked. Qualities stay after a stronger weapon is equipped.";
+            return GetUnlockInstruction(playerClass, next);
+        }
 
+        public static string GetLoadoutCard(PlayerClass playerClass)
+        {
+            if (playerClass == PlayerClass.Elementalist)
+                return "No weapon. The three elements are the class.";
+
+            var equipped = GetEquippedTier(playerClass);
+            var text = $"{GetTierName(equipped)}\n{GetPowerLine(equipped)}\n{GetNextStepLine(playerClass)}";
             var goldNote = GetSkippedGoldNote(playerClass);
             if (!string.IsNullOrEmpty(goldNote))
                 text += $"\n{goldNote}";
             return text;
         }
 
+        /// <summary>Two lines for one weapon-path row.</summary>
+        public static string GetPathRowText(PlayerClass playerClass, WeaponMaterialTier tier)
+        {
+            var title = GetTierName(tier);
+            if (tier == WeaponMaterialTier.Gold)
+                title += " · side path";
+            else if (tier == WeaponMaterialTier.Altair)
+                title += " · relic";
+
+            if (!IsTierUnlocked(playerClass, tier))
+                return $"{title}\nLocked · {ShortRequirement(tier)}";
+
+            var state = GetEquippedTier(playerClass) == tier ? "Equipped" : "Unlocked";
+            return $"{title} · {state}\n{GetPowerLine(tier)} · {GetQualityLine(tier)}";
+        }
+
+        public static void CopyPathTiers(PlayerClass playerClass, System.Collections.Generic.List<WeaponMaterialTier> destination)
+        {
+            destination.Clear();
+            for (var i = 0; i < ProgressionLadder.Length; i++)
+                destination.Add(ProgressionLadder[i]);
+            if (playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, WeaponMaterialTier.Altair))
+                destination.Add(WeaponMaterialTier.Altair);
+        }
+
+        public static string GetLoadoutProgressText(PlayerClass playerClass) =>
+            GetLoadoutCard(playerClass);
+
         public static string GetUnlockProgressSummary(PlayerClass playerClass) =>
             GetLoadoutProgressText(playerClass);
-
-        static WeaponMaterialTier? GetStepAfter(WeaponMaterialTier tier)
-        {
-            var index = System.Array.IndexOf(ProgressionLadder, tier);
-            for (var i = index + 1; i < ProgressionLadder.Length; i++)
-            {
-                if (ProgressionLadder[i] == WeaponMaterialTier.Gold) continue;
-                return ProgressionLadder[i];
-            }
-
-            return null;
-        }
 
         static string GetSkippedGoldNote(PlayerClass playerClass)
         {
@@ -512,12 +545,12 @@ namespace ProjectZx.Core
         static string ShortRequirement(WeaponMaterialTier tier)
         {
             if (tier == WeaponMaterialTier.Iron)
-                return $"Ironvault round {IronUnlockDungeonRound} with this class";
+                return $"Ironvault round {IronUnlockDungeonRound}";
             if (tier == WeaponMaterialTier.Gold)
                 return $"{GoldUnlockKills:N0} kills with this class";
             var round = UnlimitedUnlockRound(tier);
             if (round > 0)
-                return $"Endless Front round {round} with this class";
+                return $"Endless Front round {round}";
             return GetTierName(tier);
         }
 

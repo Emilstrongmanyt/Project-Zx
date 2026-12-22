@@ -45,7 +45,11 @@ namespace ProjectZx.Core
         PlatinumArsenal,
         AdamantineArsenal,
         CrimsonArsenal,
-        FatefulArsenal
+        FatefulArsenal,
+        AngelicArsenal,
+        RoundPioneer100,
+        GearSixteen,
+        RelicThree
     }
 
     public readonly struct AchievementDef
@@ -76,13 +80,13 @@ namespace ProjectZx.Core
             new(AchievementId.ZombieStomper5000, "Zombie Stomper V", "Defeat 5,000 zombies."),
             new(AchievementId.ZombieStomper10000, "Zombie Stomper VI", "Defeat 10,000 zombies."),
             new(AchievementId.ZombieStomper50000, "Zombie Stomper VII", "Defeat 50,000 enemies. Unlocks the Paladin class."),
-            new(AchievementId.ZombieStomper100000, "Zombie Stomper VIII", "Defeat 100,000 enemies."),
+            new(AchievementId.ZombieStomper100000, "Zombie Stomper VIII", "Defeat 100,000 enemies. Reward: Focus Pendant."),
             new(AchievementId.BossSlayer1, "Boss Slayer I", "Defeat 1 boss."),
             new(AchievementId.BossSlayer5, "Boss Slayer II", "Defeat 5 bosses."),
             new(AchievementId.BossSlayer10, "Boss Slayer III", "Defeat 10 bosses."),
             new(AchievementId.BossSlayer25, "Boss Slayer IV", "Defeat 25 bosses."),
-            new(AchievementId.BossSlayer50, "Boss Slayer V", "Defeat 50 bosses."),
-            new(AchievementId.BossSlayer100, "Boss Slayer VI", "Defeat 100 bosses."),
+            new(AchievementId.BossSlayer50, "Boss Slayer V", "Defeat 50 bosses. Reward: Eye Ring."),
+            new(AchievementId.BossSlayer100, "Boss Slayer VI", "Defeat 100 bosses. Reward: Bastion Helm."),
             new(AchievementId.RoundPioneer10, "Round Pioneer X", "Reach round 10."),
             new(AchievementId.RoundPioneer20, "Round Pioneer XX", "Reach round 20."),
             new(AchievementId.RoundPioneer30, "Round Pioneer XXX", "Reach round 30."),
@@ -95,18 +99,22 @@ namespace ProjectZx.Core
             new(AchievementId.InsideArcher, "Inside Archer", "Clear round 30 in the Warded Halls."),
             new(AchievementId.TogetherAgain, "Together Again", "Meet RowZi at the Emberwilds round 20 door."),
             new(AchievementId.DungeonClearer, "Dungeon Clearer", "Defeat the Ironvault round 40 boss and enter the Silent Ossuary portal."),
-            new(AchievementId.CryptClearer, "Crypt Clearer", "Defeat the Silent Ossuary round 50 Minotaur and enter the victory portal."),
+            new(AchievementId.CryptClearer, "Crypt Clearer", "Clear the Silent Ossuary. Reward: Vampire Cape."),
             new(AchievementId.EndlessHorizon, "Endless Horizon", "Unlock The Endless Front after clearing Silent Ossuary round 50."),
             new(AchievementId.IronArsenal, "Iron Arsenal", "Unlock Iron for a weapon type (Ironvault R30 with that class)."),
             new(AchievementId.SteelArsenal, "Steel Arsenal", "Unlock Steel for a weapon type (Endless Front R20 with that class)."),
             new(AchievementId.CopperArsenal, "Copper Arsenal", "Unlock Copper for a weapon type (Endless Front R30 with that class)."),
             new(AchievementId.SilverArsenal, "Silver Arsenal", "Unlock Silver for a weapon type (Endless Front R40 with that class)."),
-            new(AchievementId.GoldArsenal, "Gold Arsenal", "Unlock Gold for a weapon type (50,000 kills with that weapon)."),
+            new(AchievementId.GoldArsenal, "Gold Arsenal", "Unlock Gold (50,000 kills with one class). Reward: Gold Chain."),
             new(AchievementId.CobaltArsenal, "Cobalt Arsenal", "Unlock Cobalt for a weapon type (Endless Front R60 with that class)."),
             new(AchievementId.PlatinumArsenal, "Platinum Arsenal", "Unlock Platinum for a weapon type (Endless Front R70 with that class)."),
             new(AchievementId.AdamantineArsenal, "Adamantine Arsenal", "Unlock Adamantine for a weapon type (Endless Front R80 with that class)."),
-            new(AchievementId.CrimsonArsenal, "Crimson Arsenal", "Unlock Crimson for a weapon type (Endless Front R90 with that class)."),
-            new(AchievementId.FatefulArsenal, "Fateful Arsenal", "Unlock Fateful for a weapon type (Endless Front R100 with that class).")
+            new(AchievementId.CrimsonArsenal, "Crimson Arsenal", "Unlock Crimson (Endless Front R90). Reward: Ash Amulet."),
+            new(AchievementId.FatefulArsenal, "Fateful Arsenal", "Unlock Fateful (Endless Front R100). Reward: Grave Hood."),
+            new(AchievementId.AngelicArsenal, "Angelic Arsenal", "Unlock Angelic (Endless Front R50). Reward: Royal Loop."),
+            new(AchievementId.RoundPioneer100, "Round Pioneer C", "Reach round 100. Reward: Fire Hood."),
+            new(AchievementId.GearSixteen, "Full Armory", "Own 16 equipment pieces. Reward: Ember Ring."),
+            new(AchievementId.RelicThree, "Relic Keeper", "Own 3 relics. Reward: War Beads.")
         };
 
         static readonly int[] ZombieThresholds = { 25, 100, 500, 1000, 5000, 10000 };
@@ -186,9 +194,39 @@ namespace ProjectZx.Core
             // Permanent bank gold — available in camp even if unlocked mid-run.
             GameSave.Gold += CompletionGoldReward;
             GameSave.LifetimeGoldEarned += CompletionGoldReward;
+            var reward = EquipmentReward(id);
+            if (reward != EquipmentId.None)
+                GameSave.UnlockEquipment(reward);
             OnUnlocked?.Invoke(GetDef(id));
             return true;
         }
+
+        public static void GrantEarnedEquipment()
+        {
+            foreach (var def in Catalog)
+            {
+                if (!IsUnlocked(def.Id)) continue;
+                var reward = EquipmentReward(def.Id);
+                if (reward != EquipmentId.None)
+                    GameSave.UnlockEquipment(reward);
+            }
+        }
+
+        static EquipmentId EquipmentReward(AchievementId id) => id switch
+        {
+            AchievementId.BossSlayer50 => EquipmentId.EyeRing,
+            AchievementId.BossSlayer100 => EquipmentId.BastionHelm,
+            AchievementId.ZombieStomper100000 => EquipmentId.FocusPendant,
+            AchievementId.GoldArsenal => EquipmentId.GoldChain,
+            AchievementId.AngelicArsenal => EquipmentId.RoyalLoop,
+            AchievementId.CrimsonArsenal => EquipmentId.AshAmulet,
+            AchievementId.FatefulArsenal => EquipmentId.GraveHood,
+            AchievementId.CryptClearer => EquipmentId.VampireCape,
+            AchievementId.RoundPioneer100 => EquipmentId.FireHood,
+            AchievementId.RelicThree => EquipmentId.WarBeads,
+            AchievementId.GearSixteen => EquipmentId.EmberRing,
+            _ => EquipmentId.None
+        };
 
         public static void Unlock(AchievementId id) => TryUnlock(id);
 
@@ -285,6 +323,15 @@ namespace ProjectZx.Core
                     return Count(BestWeaponStat(GameSave.GetWeaponUnlimitedBest), 90, "Endless Front rounds");
                 case AchievementId.FatefulArsenal:
                     return Count(BestWeaponStat(GameSave.GetWeaponUnlimitedBest), 100, "Endless Front rounds");
+                case AchievementId.AngelicArsenal:
+                    return Count(BestWeaponStat(GameSave.GetWeaponUnlimitedBest), 50, "Endless Front rounds");
+                case AchievementId.RoundPioneer100:
+                    return Count(Mathf.Max(GameSave.HighestRoundReached, GameSave.UnlimitedHighestRoundReached), 100, "best round");
+                case AchievementId.GearSixteen:
+                    return Count(EquipmentCatalog.OwnedCount(), 16, "pieces");
+                case AchievementId.RelicThree:
+                    EquipmentCatalog.CountOwned(out _, out _, out var relics);
+                    return Count(relics, 3, "relics");
                 default:
                     return GetDef(id).Description;
             }
@@ -311,6 +358,18 @@ namespace ProjectZx.Core
                 if (round >= RoundThresholds[i])
                     TryUnlock(RoundTiers[i]);
             }
+
+            if (round >= 100 || GameSave.UnlimitedHighestRoundReached >= 100)
+                TryUnlock(AchievementId.RoundPioneer100);
+        }
+
+        public static void EvaluateCollectionAchievements()
+        {
+            if (EquipmentCatalog.OwnedCount() >= 16)
+                TryUnlock(AchievementId.GearSixteen);
+            EquipmentCatalog.CountOwned(out _, out _, out var relics);
+            if (relics >= 3)
+                TryUnlock(AchievementId.RelicThree);
         }
 
         public static void UnlockDungeonDelver() => TryUnlock(AchievementId.DungeonDelver);
@@ -351,6 +410,8 @@ namespace ProjectZx.Core
                 TryUnlock(AchievementId.CrimsonArsenal);
             if (WeaponCatalog.AnyClassHasTier(WeaponMaterialTier.Fateful))
                 TryUnlock(AchievementId.FatefulArsenal);
+            if (WeaponCatalog.AnyClassHasTier(WeaponMaterialTier.Angelic))
+                TryUnlock(AchievementId.AngelicArsenal);
         }
 
         public static string BuildPanelText()
