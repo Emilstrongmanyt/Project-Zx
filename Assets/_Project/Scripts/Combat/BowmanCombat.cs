@@ -17,7 +17,7 @@ namespace ProjectZx.Combat
         const float StandardDamageBonus = 1.4f;
         const float PierceSecondaryMultiplier = 0.5f;
 
-        [SerializeField] float attackRange = 5.5f;
+        [SerializeField] float attackRange = 5.0f;
         [SerializeField] float attackInterval = 0.65f;
         [SerializeField] float drawDuration = 0.26f;
 

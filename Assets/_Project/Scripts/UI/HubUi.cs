@@ -66,6 +66,7 @@ namespace ProjectZx.UI
         QuestId[] _questPanelPool = Array.Empty<QuestId>();
         bool _questIdleGreeting;
         Text _equipmentStatusText;
+        Button _rummageButton;
         Text _campObjectiveText;
         Image _campObjectiveBg;
         GameObject _campObjectiveChip;
@@ -615,13 +616,13 @@ namespace ProjectZx.UI
         GameObject BuildEquipmentPanel(Transform parent)
         {
             var panel = CreateDialogPanel(parent, "EquipmentPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
-            CreateText(panel.transform, "Treasure Chest", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
-            CreateText(panel.transform, "One ring, necklace, cape, and helm. Scroll to see every piece.", 18, TextAnchor.MiddleCenter, new Vector2(0, 268), new Vector2(760, 32));
-            _equipmentStatusText = CreateText(panel.transform, "", 16, TextAnchor.MiddleCenter, new Vector2(0, 228), new Vector2(760, 48));
+            CreateText(panel.transform, "Treasure Chest", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 330), new Vector2(700, 40));
+            CreateText(panel.transform, "One of each slot. Pieces in a set add a second bonus.", 18, TextAnchor.MiddleCenter, new Vector2(0, 292), new Vector2(760, 28));
+            _equipmentStatusText = CreateText(panel.transform, "", 16, TextAnchor.UpperCenter, new Vector2(0, 214), new Vector2(760, 96));
 
             // Same scroll treatment as the shop so extra rows stay inside the frame.
-            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -28f), new Vector2(752f, 420f), 420f);
-            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -28f), 420f);
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -48f), new Vector2(752f, 340f), 340f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -48f), 340f);
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 
@@ -685,9 +686,39 @@ namespace ProjectZx.UI
 
             _equipmentButtons.AddRange(catalogButtons);
 
-            CreateButton(panel.transform, "Close", new Vector2(0, HubLayout.FooterCenterY), () => panel.SetActive(false), large: true);
+            _rummageButton = CreateButton(
+                panel.transform,
+                "Rummage",
+                new Vector2(-190f, HubLayout.FooterCenterY),
+                RummageChest,
+                large: true,
+                size: new Vector2(250f, 72f));
+            CreateButton(panel.transform, "Close", new Vector2(190f, HubLayout.FooterCenterY), () => panel.SetActive(false), large: true, size: new Vector2(220f, 72f));
             panel.SetActive(false);
             return panel;
+        }
+
+        void RummageChest()
+        {
+            var id = EquipmentCatalog.RollRummage();
+            if (id == EquipmentId.None)
+            {
+                ShowCampQuestToast("No common or rare pieces left. Relics still drop from bosses.");
+                return;
+            }
+
+            var cost = EquipmentCatalog.RummageCost;
+            if (!GameSave.TrySpendGold(cost))
+            {
+                ShowCampQuestToast($"Rummage costs {cost:N0} gold.");
+                return;
+            }
+
+            GameSave.UnlockEquipment(id);
+            var def = EquipmentCatalog.Get(id);
+            ShowCampQuestToast($"Rummaged {def.DisplayName} — {def.Description}");
+            RefreshGold();
+            RefreshEquipmentPanel();
         }
 
         static Transform CreateEquipSection(Transform parent, string title)
@@ -775,9 +806,19 @@ namespace ProjectZx.UI
                 var helm = EquipmentCatalog.Get(GameSave.EquippedHelm);
                 string Line(EquipmentDef def, string empty)
                     => def.Id == EquipmentId.None ? empty : $"{def.DisplayName} ({def.Description})";
+                EquipmentCatalog.CountOwned(out var common, out var rare, out var relic);
                 _equipmentStatusText.text =
                     $"Equipped  ·  {Line(ring, "No ring")}  ·  {Line(neck, "No necklace")}\n"
-                    + $"{Line(cape, "No cape")}  ·  {Line(helm, "No helm")}";
+                    + $"{Line(cape, "No cape")}  ·  {Line(helm, "No helm")}\n"
+                    + $"Owned {common + rare + relic}/{EquipmentCatalog.All.Length}  ·  {common} common  ·  {rare} rare  ·  {relic} relic\n"
+                    + EquipmentCatalog.GetActiveSetLine();
+            }
+
+            if (_rummageButton != null)
+            {
+                var rummageLabel = _rummageButton.GetComponentInChildren<Text>();
+                if (rummageLabel != null)
+                    rummageLabel.text = $"Rummage\n{EquipmentCatalog.RummageCost:N0} gold";
             }
 
             // Button order: No Ring/Necklace/Cape/Helm, then catalog All in order.
@@ -820,21 +861,59 @@ namespace ProjectZx.UI
 
             var label = button.GetComponentInChildren<Text>();
             if (label == null) return;
+            var icon = EnsureEquipIcon(button);
 
             if (id == EquipmentId.None)
             {
                 label.text = baseLabel;
+                label.rectTransform.anchoredPosition = Vector2.zero;
+                label.rectTransform.sizeDelta = new Vector2(150f, 72f);
+                if (icon != null) icon.enabled = false;
                 return;
             }
 
             var def = EquipmentCatalog.Get(id);
+            var rarity = EquipmentCatalog.RarityLabel(def.Rarity);
             if (!owned)
-                label.text = "???\nFind in survival";
+            {
+                label.text = $"???\n{rarity} · Find in survival";
+                if (icon != null) icon.enabled = false;
+            }
             else
+            {
                 label.text = equipped
-                    ? $"{def.DisplayName} ✓\n{def.Description}"
-                    : $"{def.DisplayName}\n{def.Description}";
+                    ? $"{def.DisplayName} ✓\n{rarity} · {def.Description}"
+                    : $"{def.DisplayName}\n{rarity} · {def.Description}";
+                if (icon != null)
+                {
+                    icon.sprite = EquipmentCatalog.GetIcon(id);
+                    icon.enabled = icon.sprite != null;
+                    icon.color = Color.white;
+                }
+            }
+
+            label.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            label.rectTransform.sizeDelta = new Vector2(140f, 72f);
             label.fontSize = 15;
+        }
+
+        static Image EnsureEquipIcon(Button button)
+        {
+            if (button == null) return null;
+            var existing = button.transform.Find("EquipIcon");
+            if (existing != null) return existing.GetComponent<Image>();
+            var go = new GameObject("EquipIcon");
+            go.transform.SetParent(button.transform, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(6f, 0f);
+            rect.sizeDelta = new Vector2(28f, 28f);
+            var image = go.AddComponent<Image>();
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return image;
         }
 
         static EquipmentId GetEquippedInSlot(EquipmentSlot slot) => slot switch
@@ -1511,6 +1590,7 @@ namespace ProjectZx.UI
                 $"Necklace: {EquipName(GameSave.EquippedNecklace)}\n" +
                 $"Cape: {EquipName(GameSave.EquippedCape)}\n" +
                 $"Helm: {EquipName(GameSave.EquippedHelm)}\n" +
+                $"Set: {EquipmentCatalog.GetActiveSetLine()}\n" +
                 $"Equip DR: {EquipmentCatalog.CombinedDamageReduction() * 100f:0}%   Equip Block: {EquipmentCatalog.CombinedBlockChance() * 100f:0}%\n" +
                 $"Spearman: {(GameSave.SpearmanUnlocked ? "Unlocked" : "Defeat the Emberwilds round 20 boss")}\n" +
                 $"Bowman: {(GameSave.BowmanUnlocked ? "Unlocked" : "Clear Warded Halls round 30")}\n" +

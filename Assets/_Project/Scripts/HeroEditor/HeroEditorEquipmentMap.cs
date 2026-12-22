@@ -13,9 +13,13 @@ namespace ProjectZx.HeroEditor
         public static string GetCapeSpriteId(EquipmentId id) => id switch
         {
             EquipmentId.WoolCape => "FantasyHeroes.Basic.Cape.CotttonCape [Paint]",
+            EquipmentId.RoadCape => "FantasyHeroes.Basic.Cape.OldCape [Paint]",
             EquipmentId.SentinelCape => "FantasyHeroes.Basic.Cape.HeroicCape [Paint]",
+            EquipmentId.GuardianCape => "FantasyHeroes.Basic.Cape.HeroicCape2 [Paint]",
+            EquipmentId.WandererCape => "FantasyHeroes.Basic.Cape.OldCape2 [Paint]",
             EquipmentId.IronweaveCape => "FantasyHeroes.Basic.Cape.RoyalCape [Paint]",
-            EquipmentId.GuardianCape => "FantasyHeroes.Basic.Cape.HeroicCape [Paint]",
+            EquipmentId.BatCape => "FantasyHeroes.Basic.Cape.BatCape [Paint]",
+            EquipmentId.VampireCape => "FantasyHeroes.Basic.Cape.VampireCape [Paint]",
             _ => null
         };
 
@@ -23,10 +27,13 @@ namespace ProjectZx.HeroEditor
         public static string GetHelmetSpriteId(EquipmentId id) => id switch
         {
             EquipmentId.LeatherHelm => "FantasyHeroes.Basic.Helmet.LeatherHelm",
+            EquipmentId.OutriderHelm => "FantasyHeroes.Basic.Helmet.HunterHelm [Paint]",
             EquipmentId.GuardHelm => "FantasyHeroes.Knights.Helmet.GuardHelm [Paint]",
             EquipmentId.IronHelm => "FantasyHeroes.Knights.Helmet.FalconIronHelm",
-            EquipmentId.OutriderHelm => "FantasyHeroes.Basic.Helmet.LeatherHelm",
-            EquipmentId.BastionHelm => "FantasyHeroes.Knights.Helmet.GuardHelm [Paint]",
+            EquipmentId.PathfinderHelm => "FantasyHeroes.Basic.Helmet.PathfinderHood",
+            EquipmentId.BastionHelm => "FantasyHeroes.Knights.Helmet.EliteKnightHelm",
+            EquipmentId.FireHood => "FantasyHeroes.Basic.Helmet.FireAdeptHood",
+            EquipmentId.GraveHood => "FantasyHeroes.Basic.Helmet.NecromancerHood",
             _ => null
         };
     }

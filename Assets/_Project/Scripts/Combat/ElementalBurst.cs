@@ -55,6 +55,8 @@ namespace ProjectZx.Combat
                         splashRadius);
                     if (source.RunThunderChain)
                         ChainFrom(source, target, 2);
+                    if (source.RunThunderAftershock)
+                        ThunderAftershock.Schedule(source, target);
                     return true;
                 default:
                     return false;
@@ -225,6 +227,9 @@ namespace ProjectZx.Combat
                         : HeroTalentCatalog.FireballSplash;
                     CombatDamage.Apply(_source, enemy, multiplier * _damageScale);
                 }
+
+                if (_source.RunFirePyre)
+                    PyrePatch.Spawn(pos, _source, HeroTalentCatalog.FireballSplashRadius * _radiusScale);
             }
 
             Destroy(gameObject);
@@ -312,6 +317,9 @@ namespace ProjectZx.Combat
         float _outLeft;
         bool _returning;
         bool _shatters;
+        float _hitScale = 1f;
+        float _chillDuration = HeroTalentCatalog.BoomerangChill;
+        float _shatterRadius = 1.35f;
         float _life = 2.6f;
         float _trailTimer;
         float _frameTimer;
@@ -346,12 +354,21 @@ namespace ProjectZx.Combat
             renderer.sortingOrder = 36;
             go.AddComponent<YSortRenderer>().Configure(12);
 
+            if (source.RunIceHoarfrost)
+            {
+                go.transform.localScale = Vector3.one * 1.32f;
+                renderer.color = new Color(0.72f, 0.94f, 1f);
+            }
+
             var shot = go.AddComponent<IceBoomerangShot>();
             shot._source = source;
             shot._renderer = renderer;
             shot._direction = dir;
             shot._outLeft = HeroTalentCatalog.BoomerangTravel;
             shot._shatters = source.RunIceShatter;
+            shot._hitScale = source.RunIceHoarfrost ? 1.2f : 1f;
+            shot._chillDuration = HeroTalentCatalog.BoomerangChill * (source.RunIceHoarfrost ? 1.8f : 1f);
+            shot._shatterRadius = source.RunIceHoarfrost ? 1.9f : 1.35f;
             shot.Aim();
         }
 
@@ -429,8 +446,8 @@ namespace ProjectZx.Combat
                 var torso = (Vector2)enemy.transform.position + Vector2.up * 0.28f;
                 if (Vector2.Distance(pos, torso) > HitRadius) continue;
                 _hit.Add(enemy);
-                CombatDamage.Apply(_source, enemy, HeroTalentCatalog.BoomerangDamage);
-                enemy.ApplyChill(HeroTalentCatalog.BoomerangChill);
+                CombatDamage.Apply(_source, enemy, HeroTalentCatalog.BoomerangDamage * _hitScale);
+                enemy.ApplyChill(_chillDuration);
                 if (_shatters)
                     ShatterAround(pos, enemy);
             }
@@ -444,10 +461,10 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || enemy == primary || !enemy.IsAlive || _hit.Contains(enemy)) continue;
-                if (Vector2.Distance(pos, enemy.transform.position) > 1.35f) continue;
+                if (Vector2.Distance(pos, enemy.transform.position) > _shatterRadius) continue;
                 _hit.Add(enemy);
-                CombatDamage.Apply(_source, enemy, HeroTalentCatalog.BoomerangDamage * 0.55f);
-                enemy.ApplyChill(HeroTalentCatalog.BoomerangChill);
+                CombatDamage.Apply(_source, enemy, HeroTalentCatalog.BoomerangDamage * 0.55f * _hitScale);
+                enemy.ApplyChill(_chillDuration);
             }
         }
     }
@@ -538,6 +555,112 @@ namespace ProjectZx.Combat
 
             if (_age >= Duration)
                 Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Pyre: a short burning patch left where a fireball bursts.</summary>
+    public class PyrePatch : MonoBehaviour
+    {
+        const float Duration = 1.6f;
+        const float TickInterval = 0.4f;
+
+        PlayerStats _source;
+        float _radius;
+        float _age;
+        float _tickIn;
+        SpriteRenderer _renderer;
+
+        public static void Spawn(Vector2 origin, PlayerStats source, float radius)
+        {
+            if (source == null) return;
+            var go = new GameObject("Pyre");
+            go.transform.position = origin;
+            var patch = go.AddComponent<PyrePatch>();
+            patch._source = source;
+            patch._radius = Mathf.Max(0.6f, radius);
+            patch._tickIn = TickInterval;
+        }
+
+        void Awake()
+        {
+            _renderer = gameObject.AddComponent<SpriteRenderer>();
+            _renderer.sprite = ArtLibrary.GetFireballFrame(2);
+            _renderer.sortingOrder = 18;
+            _renderer.color = new Color(1f, 0.45f, 0.12f, 0.72f);
+            transform.localScale = Vector3.one * 1.6f;
+        }
+
+        void Update()
+        {
+            _age += Time.deltaTime;
+            _tickIn -= Time.deltaTime;
+            if (_renderer != null)
+            {
+                var fade = 1f - Mathf.Clamp01(_age / Duration);
+                _renderer.color = new Color(1f, 0.42f + 0.2f * Mathf.Sin(_age * 14f), 0.1f, 0.35f + 0.4f * fade);
+                _renderer.sprite = ArtLibrary.GetFireballFrame(Mathf.FloorToInt(_age * 12f));
+                transform.localScale = Vector3.one * (_radius * (1.15f + 0.08f * Mathf.Sin(_age * 9f)));
+            }
+
+            if (_tickIn <= 0f)
+            {
+                _tickIn += TickInterval;
+                Tick();
+            }
+
+            if (_age >= Duration)
+                Destroy(gameObject);
+        }
+
+        void Tick()
+        {
+            if (_source == null || _source.IsDead) return;
+            var pos = (Vector2)transform.position;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+                if (Vector2.Distance(pos, enemy.transform.position) > _radius) continue;
+                CombatDamage.Apply(_source, enemy, HeroTalentCatalog.FireballDamage * 0.35f);
+            }
+        }
+    }
+
+    /// <summary>Aftershock: a second, smaller bolt on the same target. No chain and no splash.</summary>
+    public class ThunderAftershock : MonoBehaviour
+    {
+        const float Delay = 0.45f;
+
+        PlayerStats _source;
+        EnemyActor _target;
+        float _left = Delay;
+
+        public static void Schedule(PlayerStats source, EnemyActor target)
+        {
+            if (source == null || target == null) return;
+            var go = new GameObject("ThunderAftershock");
+            var shock = go.AddComponent<ThunderAftershock>();
+            shock._source = source;
+            shock._target = target;
+        }
+
+        void Update()
+        {
+            _left -= Time.deltaTime;
+            if (_left > 0f) return;
+            if (_source != null && !_source.IsDead && _target != null && _target.IsAlive)
+            {
+                LightningBoltProjectile.Spawn(
+                    _source.transform.position + Vector3.up * 0.55f,
+                    _target,
+                    _source,
+                    HeroTalentCatalog.ThunderDamage * 0.55f,
+                    0f,
+                    0f);
+            }
+
+            Destroy(gameObject);
         }
     }
 }

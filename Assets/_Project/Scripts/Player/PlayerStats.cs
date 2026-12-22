@@ -50,7 +50,13 @@ namespace ProjectZx.Player
         /// <summary>Thunder level-up: the bolt jumps twice.</summary>
         ThunderChain,
         /// <summary>Thunder level-up: wider, harder splash.</summary>
-        ThunderOverload
+        ThunderOverload,
+        /// <summary>Elementalist fire level-up: the blast leaves burning ground.</summary>
+        FirePyre,
+        /// <summary>Elementalist ice level-up: a longer, harder chill.</summary>
+        IceHoarfrost,
+        /// <summary>Elementalist thunder level-up: the bolt strikes again.</summary>
+        ThunderAftershock
     }
 
     public class PlayerStats : MonoBehaviour
@@ -160,6 +166,12 @@ namespace ProjectZx.Player
         public bool RunThunderChain { get; private set; }
         /// <summary>Level-up: thunder splash is wider and stronger.</summary>
         public bool RunThunderOverload { get; private set; }
+        /// <summary>Elementalist: fireball leaves a burning patch.</summary>
+        public bool RunFirePyre { get; private set; }
+        /// <summary>Elementalist: ice chill lasts longer and hits harder.</summary>
+        public bool RunIceHoarfrost { get; private set; }
+        /// <summary>Elementalist: thunder strikes the same target again.</summary>
+        public bool RunThunderAftershock { get; private set; }
 
         // --- Boss epic crystal talents (run-scoped) ---
         public int EpicOwnedMask { get; private set; }
@@ -262,6 +274,9 @@ namespace ProjectZx.Player
             RunIceShatter = false;
             RunThunderChain = false;
             RunThunderOverload = false;
+            RunFirePyre = false;
+            RunIceHoarfrost = false;
+            RunThunderAftershock = false;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -555,8 +570,16 @@ namespace ProjectZx.Player
             if (GameSave.ThickHideLevel > 0)
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * GameSave.ThickHideDamageTakenMultiplier));
 
-            // Additive DR from level-up Defense talent + equipment (cap 60% total reduction).
+            // Additive DR from level-up Defense talent + equipment (cap 60%, Paladin 80%).
+            // Adamantine adds after that cap so the talent ceiling does not erase it.
             var reduction = Mathf.Min(DefenseReductionCap, RunDamageTakenReduction + EquipmentCatalog.CombinedDamageReduction());
+            if (!IsCompanion)
+            {
+                var adamantine = WeaponCatalog.MasteryPostCapDamageReduction(GameSessionContext.SelectedClass);
+                if (adamantine > 0f)
+                    reduction = Mathf.Min(0.95f, reduction + adamantine);
+            }
+
             if (reduction > 0f)
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * (1f - reduction)));
 
@@ -794,6 +817,15 @@ namespace ProjectZx.Player
         public bool CanOfferIceShatter => OwnsElement(HeroTalentId.IceBoomerang) && !RunIceShatter;
         public bool CanOfferThunderChain => OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderChain;
         public bool CanOfferThunderOverload => OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderOverload;
+        public bool CanOfferFirePyre =>
+            GameSessionContext.SelectedClass == PlayerClass.Elementalist
+            && OwnsElement(HeroTalentId.Fireball) && !RunFirePyre;
+        public bool CanOfferIceHoarfrost =>
+            GameSessionContext.SelectedClass == PlayerClass.Elementalist
+            && OwnsElement(HeroTalentId.IceBoomerang) && !RunIceHoarfrost;
+        public bool CanOfferThunderAftershock =>
+            GameSessionContext.SelectedClass == PlayerClass.Elementalist
+            && OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderAftershock;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -852,6 +884,9 @@ namespace ProjectZx.Player
                 if (stats.CanOfferIceShatter) pool.Add(RunLevelChoice.IceShatter);
                 if (stats.CanOfferThunderChain) pool.Add(RunLevelChoice.ThunderChain);
                 if (stats.CanOfferThunderOverload) pool.Add(RunLevelChoice.ThunderOverload);
+                if (stats.CanOfferFirePyre) pool.Add(RunLevelChoice.FirePyre);
+                if (stats.CanOfferIceHoarfrost) pool.Add(RunLevelChoice.IceHoarfrost);
+                if (stats.CanOfferThunderAftershock) pool.Add(RunLevelChoice.ThunderAftershock);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -899,6 +934,9 @@ namespace ProjectZx.Player
                 RunLevelChoice.IceShatter => "Ice Shatter nearby",
                 RunLevelChoice.ThunderChain => "Chain Lightning x3",
                 RunLevelChoice.ThunderOverload => "Thunder: wider splash",
+                RunLevelChoice.FirePyre => "Pyre: burning ground",
+                RunLevelChoice.IceHoarfrost => "Hoarfrost: longer chill",
+                RunLevelChoice.ThunderAftershock => "Aftershock: second bolt",
                 _ => choice.ToString()
             };
         }
@@ -1025,6 +1063,18 @@ namespace ProjectZx.Player
                     if (!CanOfferThunderOverload) break;
                     RunThunderOverload = true;
                     break;
+                case RunLevelChoice.FirePyre:
+                    if (!CanOfferFirePyre) break;
+                    RunFirePyre = true;
+                    break;
+                case RunLevelChoice.IceHoarfrost:
+                    if (!CanOfferIceHoarfrost) break;
+                    RunIceHoarfrost = true;
+                    break;
+                case RunLevelChoice.ThunderAftershock:
+                    if (!CanOfferThunderAftershock) break;
+                    RunThunderAftershock = true;
+                    break;
             }
 
             PendingLevelUpChoices--;
@@ -1112,6 +1162,8 @@ namespace ProjectZx.Player
             if (!SurvivalMode || IsDead || amount <= 0 || _goldBanked) return;
             // GameSave.GoldFindMultiplier already includes equipped jewelry.
             var mult = GameSave.GoldFindMultiplier * RunGoldFindMultiplier;
+            if (!IsCompanion)
+                mult *= WeaponCatalog.MasteryGoldFindMultiplier(GameSessionContext.SelectedClass);
             RunGold += Mathf.Max(1, Mathf.RoundToInt(amount * mult));
         }
 
@@ -1155,6 +1207,9 @@ namespace ProjectZx.Player
             if (RunIceShatter) sb.AppendLine("Ice Shatter");
             if (RunThunderChain) sb.AppendLine("Chain Lightning");
             if (RunThunderOverload) sb.AppendLine("Thunder Overload");
+            if (RunFirePyre) sb.AppendLine("Fire Pyre");
+            if (RunIceHoarfrost) sb.AppendLine("Hoarfrost");
+            if (RunThunderAftershock) sb.AppendLine("Thunder Aftershock");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1284,9 +1339,10 @@ namespace ProjectZx.Player
         public bool IsBerserkActive =>
             RunBerserkBonus > 0f && MaxHp > 0 && CurrentHp >= MaxHp * 0.9f;
 
-        /// <summary>Execute talent: bonus while the hero is under 25% HP (not enemy HP).</summary>
+        /// <summary>Execute: bonus while the hero is under 25% HP (not enemy HP).</summary>
         public bool IsExecuteActive =>
-            RunExecuteBonus > 0f && MaxHp > 0 && CurrentHp <= MaxHp * 0.25f;
+            MaxHp > 0 && CurrentHp <= MaxHp * 0.25f
+            && (RunExecuteBonus > 0f || (!IsCompanion && EquipmentCatalog.CombinedExecuteBonus() > 0f));
 
         public int RollDamage(EnemyActor target, float weaponMultiplier = 1f)
             => RollDamage(target, weaponMultiplier, out _);
@@ -1301,7 +1357,12 @@ namespace ProjectZx.Player
 
             // Execute uses the hero's HP ratio, not the target's.
             if (IsExecuteActive)
-                dmg *= 1f + RunExecuteBonus;
+            {
+                var execute = RunExecuteBonus;
+                if (!IsCompanion)
+                    execute += EquipmentCatalog.CombinedExecuteBonus();
+                dmg *= 1f + execute;
+            }
 
             if (IsStandFirmActive)
                 dmg *= Mathf.Pow(StandFirmDamageMultiplier, RunStandFirmStacks);
@@ -1312,12 +1373,27 @@ namespace ProjectZx.Player
             if (GameSave.ShatteringUnlocked && target != null && target.IsChilled)
                 dmg *= ShatteringDamageMultiplier;
 
+            if (target != null && target.IsChilled && !IsCompanion)
+            {
+                var chillBonus = WeaponCatalog.MasteryChillDamageBonus(GameSessionContext.SelectedClass)
+                    + EquipmentCatalog.CombinedChillDamageBonus();
+                if (chillBonus > 0f)
+                    dmg *= 1f + chillBonus;
+            }
+
             if (target != null)
             {
                 if (target.IsBoss)
                 {
-                    if (RunBossDamageBonus > 0f)
-                        dmg *= 1f + RunBossDamageBonus;
+                    var bossBonus = RunBossDamageBonus;
+                    if (!IsCompanion)
+                    {
+                        bossBonus += WeaponCatalog.MasteryBossDamageBonus(GameSessionContext.SelectedClass);
+                        bossBonus += EquipmentCatalog.CombinedBossDamageBonus();
+                    }
+
+                    if (bossBonus > 0f)
+                        dmg *= 1f + bossBonus;
                     if (RunEpicBossDamageBonus > 0f)
                         dmg *= 1f + RunEpicBossDamageBonus;
                 }
@@ -1332,9 +1408,18 @@ namespace ProjectZx.Player
                     dmg *= 1f + RunExecutionEdgeBonus;
             }
 
-            if (RunCritChance > 0f && UnityEngine.Random.value < RunCritChance)
+            var critChance = RunCritChance;
+            var critMultiplier = RunCritMultiplier;
+            if (!IsCompanion)
             {
-                dmg *= RunCritMultiplier;
+                critChance += WeaponCatalog.MasteryCritChance(GameSessionContext.SelectedClass);
+                critChance += EquipmentCatalog.CombinedCritChance();
+                critMultiplier *= 1f + EquipmentCatalog.CombinedCritDamageAdd();
+            }
+
+            if (critChance > 0f && UnityEngine.Random.value < Mathf.Min(1f, critChance))
+            {
+                dmg *= critMultiplier;
                 isCrit = true;
             }
 
@@ -1345,8 +1430,15 @@ namespace ProjectZx.Player
         {
             if (damageDealt <= 0) return;
             var heal = 0;
-            if (RunLifesteal > 0f)
-                heal += Mathf.Max(1, Mathf.RoundToInt(damageDealt * RunLifesteal));
+            var lifesteal = RunLifesteal;
+            if (!IsCompanion)
+            {
+                lifesteal += WeaponCatalog.MasteryLifesteal(GameSessionContext.SelectedClass);
+                lifesteal += EquipmentCatalog.CombinedLifesteal();
+            }
+
+            if (lifesteal > 0f)
+                heal += Mathf.Max(1, Mathf.RoundToInt(damageDealt * lifesteal));
             if (!IsCompanion && HeroTalentController.LifestealBonus > 0f)
                 heal += Mathf.RoundToInt(damageDealt * HeroTalentController.LifestealBonus);
             if (heal <= 0) return;
@@ -1359,7 +1451,7 @@ namespace ProjectZx.Player
             IsCompanion && CompanionLeader != null ? CompanionLeader : this;
 
         public float EffectiveLootRangeMultiplier =>
-            RunLootRangeMultiplier * GameSave.LootRangeMultiplier;
+            RunLootRangeMultiplier * GameSave.LootRangeMultiplier * EquipmentCatalog.CombinedLootRangeMultiplier();
 
         public void CaptureSnapshot(out SurvivalRunSnapshot snapshot)
         {
@@ -1400,6 +1492,9 @@ namespace ProjectZx.Player
                 RunIceShatter = RunIceShatter,
                 RunThunderChain = RunThunderChain,
                 RunThunderOverload = RunThunderOverload,
+                RunFirePyre = RunFirePyre,
+                RunIceHoarfrost = RunIceHoarfrost,
+                RunThunderAftershock = RunThunderAftershock,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1466,6 +1561,9 @@ namespace ProjectZx.Player
             RunIceShatter = snapshot.RunIceShatter;
             RunThunderChain = snapshot.RunThunderChain;
             RunThunderOverload = snapshot.RunThunderOverload;
+            RunFirePyre = snapshot.RunFirePyre;
+            RunIceHoarfrost = snapshot.RunIceHoarfrost;
+            RunThunderAftershock = snapshot.RunThunderAftershock;
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

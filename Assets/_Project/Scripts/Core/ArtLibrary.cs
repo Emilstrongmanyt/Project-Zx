@@ -129,6 +129,20 @@ namespace ProjectZx.Core
             _leatherHelm = null;
             _guardHelm = null;
             _ironHelm = null;
+            _bronzeBand = null;
+            _silverSignet = null;
+            _eyeRing = null;
+            _royalLoop = null;
+            _goldChain = null;
+            _warBeads = null;
+            _focusPendant = null;
+            _roadCape = null;
+            _wandererCape = null;
+            _batCape = null;
+            _vampireCape = null;
+            _pathfinderHelm = null;
+            _fireHood = null;
+            _graveHood = null;
             _staff = null;
             _treasureChest = null;
             _gateway = null;
@@ -217,6 +231,20 @@ namespace ProjectZx.Core
         static Sprite _leatherHelm;
         static Sprite _guardHelm;
         static Sprite _ironHelm;
+        static Sprite _bronzeBand;
+        static Sprite _silverSignet;
+        static Sprite _eyeRing;
+        static Sprite _royalLoop;
+        static Sprite _goldChain;
+        static Sprite _warBeads;
+        static Sprite _focusPendant;
+        static Sprite _roadCape;
+        static Sprite _wandererCape;
+        static Sprite _batCape;
+        static Sprite _vampireCape;
+        static Sprite _pathfinderHelm;
+        static Sprite _fireHood;
+        static Sprite _graveHood;
         static Sprite _staff;
         static Sprite _treasureChest;
         static Sprite _gateway;
@@ -491,7 +519,9 @@ namespace ProjectZx.Core
             ?? TryLoadSprite(Admurin + "ironweave_cape", TilePixelsPerUnit)
             ?? Sparkles;
         public static Sprite GuardianCape => _guardianCape ??=
-            TryLoadSprite(Admurin + "guardian_cape", TilePixelsPerUnit) ?? Sparkles;
+            TryLoadSprite(HeroEditorItems + "guardian_cape", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "guardian_cape", TilePixelsPerUnit)
+            ?? Sparkles;
         /// <summary>Ember Ring UI icon. Missing art uses a warm tint of the prism ring, never the loot crystal.</summary>
         public static Sprite EmberRing => _emberRing ??=
             TryLoadSprite(Admurin + "ember_ring", TilePixelsPerUnit)
@@ -509,12 +539,14 @@ namespace ProjectZx.Core
             ?? Sparkles;
         /// <summary>Outrider Helm UI icon (generated tint when sheet missing).</summary>
         public static Sprite OutriderHelm => _outriderHelm ??=
-            TryLoadSprite(HeroEditorItems + "outrider_helm", TilePixelsPerUnit)
+            TryLoadSprite(HeroEditorItems + "hunter_helm", TilePixelsPerUnit)
+            ?? TryLoadSprite(HeroEditorItems + "outrider_helm", TilePixelsPerUnit)
             ?? TryLoadSprite(Admurin + "outrider_helm", TilePixelsPerUnit)
             ?? CreateHelmIconSprite(new Color(0.42f, 0.55f, 0.38f));
         /// <summary>Bastion Helm UI icon (generated tint when sheet missing).</summary>
         public static Sprite BastionHelm => _bastionHelm ??=
-            TryLoadSprite(HeroEditorItems + "bastion_helm", TilePixelsPerUnit)
+            TryLoadSprite(HeroEditorItems + "elite_knight_helm", TilePixelsPerUnit)
+            ?? TryLoadSprite(HeroEditorItems + "bastion_helm", TilePixelsPerUnit)
             ?? TryLoadSprite(Admurin + "bastion_helm", TilePixelsPerUnit)
             ?? CreateHelmIconSprite(new Color(0.38f, 0.48f, 0.72f));
         /// <summary>Leather Helm UI icon (HeroEditor LeatherHelm).</summary>
@@ -532,6 +564,33 @@ namespace ProjectZx.Core
             TryLoadSprite(HeroEditorItems + "falcon_iron_helm", TilePixelsPerUnit)
             ?? TryLoadSprite(Admurin + "iron_helm", TilePixelsPerUnit)
             ?? CreateHelmIconSprite(new Color(0.62f, 0.64f, 0.7f));
+        public static Sprite BronzeBand => _bronzeBand ??=
+            TryLoadSprite(HeroEditorItems + "bronze_ring", TilePixelsPerUnit) ?? PrismRing;
+        public static Sprite SilverSignet => _silverSignet ??=
+            TryLoadSprite(HeroEditorItems + "silver_signet", TilePixelsPerUnit) ?? PrismRing;
+        public static Sprite EyeRing => _eyeRing ??=
+            TryLoadSprite(HeroEditorItems + "eye_ring", TilePixelsPerUnit) ?? PrismRing;
+        public static Sprite RoyalLoop => _royalLoop ??=
+            TryLoadSprite(HeroEditorItems + "royal_loop", TilePixelsPerUnit)
+            ?? TintSprite(PrismRing, new Color(1f, 0.84f, 0.35f))
+            ?? PrismRing;
+        public static Sprite GoldChain => _goldChain ??= CreatePendantSprite(0);
+        public static Sprite WarBeads => _warBeads ??= CreatePendantSprite(1);
+        public static Sprite FocusPendant => _focusPendant ??= CreatePendantSprite(2);
+        public static Sprite RoadCape => _roadCape ??=
+            TryLoadSprite(HeroEditorItems + "road_cape", TilePixelsPerUnit) ?? WoolCape;
+        public static Sprite WandererCape => _wandererCape ??=
+            TryLoadSprite(HeroEditorItems + "wanderer_cape", TilePixelsPerUnit) ?? SentinelCape;
+        public static Sprite BatCape => _batCape ??=
+            TryLoadSprite(HeroEditorItems + "bat_cape", TilePixelsPerUnit) ?? IronweaveCape;
+        public static Sprite VampireCape => _vampireCape ??=
+            TryLoadSprite(HeroEditorItems + "vampire_cape", TilePixelsPerUnit) ?? SentinelCape;
+        public static Sprite PathfinderHelm => _pathfinderHelm ??=
+            TryLoadSprite(HeroEditorItems + "pathfinder_hood", TilePixelsPerUnit) ?? LeatherHelm;
+        public static Sprite FireHood => _fireHood ??=
+            TryLoadSprite(HeroEditorItems + "fire_hood", TilePixelsPerUnit) ?? GuardHelm;
+        public static Sprite GraveHood => _graveHood ??=
+            TryLoadSprite(HeroEditorItems + "grave_hood", TilePixelsPerUnit) ?? GuardHelm;
         /// <summary>Camp equipment chest — Layer Lab gold lucky-box when present.</summary>
         public static Sprite TreasureChest => _treasureChest ??= LoadOrCreateTreasureChest();
         public static Sprite Gateway => _gateway ??= LoadOrCreateGateway();
@@ -3069,6 +3128,83 @@ namespace ProjectZx.Core
             var ppu = source.pixelsPerUnit > 1f ? source.pixelsPerUnit : TilePixelsPerUnit;
             var sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), ppu);
             sprite.name = source.name + "Tint";
+            return sprite;
+        }
+
+        /// <summary>0 gold medallion, 1 bead strand, 2 focus diamond. Shapes differ, not just tint.</summary>
+        static Sprite CreatePendantSprite(int style)
+        {
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                tex.SetPixel(x, y, clear);
+
+            void Set(int x, int y, Color c)
+            {
+                if (x >= 0 && x < size && y >= 0 && y < size) tex.SetPixel(x, y, c);
+            }
+
+            void Disc(int cx, int cy, int radius, Color fill, Color edge)
+            {
+                var r2 = radius * radius;
+                for (var y = cy - radius; y <= cy + radius; y++)
+                for (var x = cx - radius; x <= cx + radius; x++)
+                {
+                    var d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    if (d > r2) continue;
+                    Set(x, y, d > (radius - 1) * (radius - 1) ? edge : fill);
+                }
+            }
+
+            if (style == 1)
+            {
+                var cord = new Color(0.35f, 0.22f, 0.12f, 1f);
+                for (var x = 4; x <= 27; x++) Set(x, 22, cord);
+                Disc(6, 16, 3, new Color(0.72f, 0.18f, 0.16f), new Color(0.35f, 0.08f, 0.08f));
+                Disc(12, 14, 3, new Color(0.85f, 0.62f, 0.18f), new Color(0.4f, 0.28f, 0.08f));
+                Disc(18, 16, 4, new Color(0.2f, 0.45f, 0.28f), new Color(0.08f, 0.22f, 0.12f));
+                Disc(24, 14, 3, new Color(0.25f, 0.35f, 0.72f), new Color(0.1f, 0.14f, 0.35f));
+            }
+            else if (style == 2)
+            {
+                var cord = new Color(0.15f, 0.16f, 0.22f, 1f);
+                for (var y = 26; y >= 16; y--) Set(16, y, cord);
+                var crystal = new Color(0.45f, 0.85f, 1f, 1f);
+                var edge = new Color(0.12f, 0.28f, 0.55f, 1f);
+                for (var y = 4; y <= 18; y++)
+                {
+                    var span = y < 11 ? y - 3 : 18 - y;
+                    for (var x = 16 - span; x <= 16 + span; x++)
+                        Set(x, y, span <= 1 || x == 16 - span || x == 16 + span ? edge : crystal);
+                }
+
+                Set(16, 12, new Color(0.08f, 0.1f, 0.18f));
+                Set(15, 12, new Color(0.08f, 0.1f, 0.18f));
+                Set(17, 11, Color.white);
+            }
+            else
+            {
+                var link = new Color(0.72f, 0.58f, 0.22f, 1f);
+                for (var y = 28; y >= 16; y -= 4)
+                {
+                    Set(15, y, link); Set(16, y, link); Set(17, y, link);
+                    Set(14, y - 1, link); Set(18, y - 1, link);
+                    Set(15, y - 2, link); Set(16, y - 2, link); Set(17, y - 2, link);
+                }
+
+                Disc(16, 10, 6, new Color(1f, 0.82f, 0.28f), new Color(0.55f, 0.38f, 0.08f));
+                Disc(16, 10, 2, new Color(1f, 0.95f, 0.7f), new Color(1f, 0.95f, 0.7f));
+            }
+
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), TilePixelsPerUnit);
+            sprite.name = style switch { 1 => "WarBeads", 2 => "FocusPendant", _ => "GoldChain" };
             return sprite;
         }
 

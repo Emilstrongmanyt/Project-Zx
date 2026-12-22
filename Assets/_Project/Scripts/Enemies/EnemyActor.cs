@@ -45,8 +45,9 @@ namespace ProjectZx.Enemies
         const float MapLootDropChance = 0.005f;
         /// <summary>Very rare ring/necklace/cape/helm drops for the camp treasure chest.</summary>
         // ~half prior rates so jewelry/capes stay rare.
-        const float EquipmentDropChance = 0.000875f;
-        const float BossEquipmentDropChance = 0.05f;
+        const float EquipmentDropChance = 0.0015f;
+        const float EliteEquipmentDropChance = 0.025f;
+        const float BossEquipmentDropChance = 0.12f;
         /// <summary>Outside survival regular zombies: −25% HP and move speed.</summary>
         const float OutsideZombieStatScale = 0.75f;
         /// <summary>All enemies on Inside Survival map: −15% move speed.</summary>
@@ -1784,12 +1785,14 @@ namespace ProjectZx.Enemies
             if (Random.value < MapLootDropChance)
                 GameFactory.CreatePickup(pos + Vector2.down * 0.3f, PickupType.MapLoot, 1);
 
-            // Very low chance for equipment (rings / necklaces / capes / helms) for the camp chest.
-            // Owned/discovered items are excluded from the roll pool and never re-drop.
-            var equipmentChance = IsBoss ? BossEquipmentDropChance : EquipmentDropChance;
+            // Trash drops commons. Elites can drop rares. Bosses can drop relics.
+            // Owned pieces are excluded. An empty rarity pool falls back to any unowned piece.
+            var equipmentChance = IsBoss
+                ? BossEquipmentDropChance
+                : IsElite ? EliteEquipmentDropChance : EquipmentDropChance;
             if (Random.value < equipmentChance)
             {
-                var equipId = EquipmentCatalog.RollRandomDrop();
+                var equipId = EquipmentCatalog.RollDrop(IsBoss, IsElite);
                 if (equipId != EquipmentId.None)
                     GameFactory.CreateEquipmentPickup(pos + Vector2.up * 0.45f + Vector2.left * 0.15f, equipId);
             }

@@ -21,7 +21,7 @@ namespace ProjectZx.Core
         Fateful = 10,
         /// <summary>Shipped art set; reserved for a future intermediate unlock.</summary>
         Altair = 11,
-        /// <summary>Shipped art set; reserved for a future intermediate unlock.</summary>
+        /// <summary>Endless Front round 50. Same damage and attack speed as Gold.</summary>
         Angelic = 12
     }
 
@@ -36,7 +36,10 @@ namespace ProjectZx.Core
         public const int SteelUnlockUnlimitedRound = 20;
         public const int GoldUnlockKills = 50000;
 
-        /// <summary>Order players should chase. Gold sits between Silver and Cobalt; Altair is a quest relic, not a step.</summary>
+        /// <summary>
+        /// Order players should chase. Angelic is the Endless Front step after Silver.
+        /// Gold is a side path at the same power. Altair is a quest relic, not a step.
+        /// </summary>
         static readonly WeaponMaterialTier[] ProgressionLadder =
         {
             WeaponMaterialTier.Wooden,
@@ -44,6 +47,7 @@ namespace ProjectZx.Core
             WeaponMaterialTier.Steel,
             WeaponMaterialTier.Copper,
             WeaponMaterialTier.Silver,
+            WeaponMaterialTier.Angelic,
             WeaponMaterialTier.Gold,
             WeaponMaterialTier.Cobalt,
             WeaponMaterialTier.Platinum,
@@ -103,8 +107,8 @@ namespace ProjectZx.Core
 
         public static bool IsTierUnlocked(PlayerClass playerClass, WeaponMaterialTier tier)
         {
-            if (tier == WeaponMaterialTier.Angelic)
-                return false;
+            if (playerClass == PlayerClass.Elementalist)
+                return tier == WeaponMaterialTier.Wooden;
             if (tier == WeaponMaterialTier.Altair)
                 return GameSave.AltairUnlocked;
 
@@ -146,25 +150,71 @@ namespace ProjectZx.Core
             playerClass != PlayerClass.Elementalist
             && GetEquippedTier(playerClass) == WeaponMaterialTier.Fateful;
 
-        /// <summary>True if any class has unlocked at least this tier (achievements / UI).</summary>
+        /// <summary>True if any weapon class has this exact material unlocked.</summary>
         public static bool AnyClassHasTier(WeaponMaterialTier tier)
         {
             foreach (PlayerClass c in System.Enum.GetValues(typeof(PlayerClass)))
             {
-                if (TierIndex(GetUnlockedTier(c)) >= TierIndex(tier))
+                if (c == PlayerClass.Elementalist) continue;
+                if (IsTierUnlocked(c, tier))
                     return true;
             }
 
             return false;
         }
 
-        /// <summary>Power rank for damage/AS (Altair/Angelic reserved sets do not inflate equipped power).</summary>
+        /// <summary>Power rank for damage and attack speed. Angelic matches Gold. Altair matches Fateful.</summary>
         public static int TierIndex(WeaponMaterialTier tier)
         {
-            if (tier == WeaponMaterialTier.Altair || tier == WeaponMaterialTier.Angelic)
+            if (tier == WeaponMaterialTier.Altair)
                 return (int)WeaponMaterialTier.Fateful;
+            if (tier == WeaponMaterialTier.Angelic)
+                return (int)WeaponMaterialTier.Gold;
             return (int)tier;
         }
+
+        static bool MasteryUnlocked(PlayerClass playerClass, WeaponMaterialTier tier) =>
+            playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, tier);
+
+        /// <summary>Iron +8% boss damage. Angelic replaces it with +14%. Kept once unlocked.</summary>
+        public static float MasteryBossDamageBonus(PlayerClass playerClass)
+        {
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Angelic)) return 0.14f;
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Iron)) return 0.08f;
+            return 0f;
+        }
+
+        /// <summary>Steel +4% crit chance. Silver replaces it with +6%.</summary>
+        public static float MasteryCritChance(PlayerClass playerClass)
+        {
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Silver)) return 0.06f;
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Steel)) return 0.04f;
+            return 0f;
+        }
+
+        /// <summary>Copper +2% lifesteal. Platinum replaces it with +4%.</summary>
+        public static float MasteryLifesteal(PlayerClass playerClass)
+        {
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Platinum)) return 0.04f;
+            if (MasteryUnlocked(playerClass, WeaponMaterialTier.Copper)) return 0.02f;
+            return 0f;
+        }
+
+        /// <summary>Gold's +25% gold found stays on the class after a stronger weapon is equipped.</summary>
+        public static float MasteryGoldFindMultiplier(PlayerClass playerClass) =>
+            MasteryUnlocked(playerClass, WeaponMaterialTier.Gold) ? 1.25f : 1f;
+
+        /// <summary>Cobalt: +12% damage against chilled enemies.</summary>
+        public static float MasteryChillDamageBonus(PlayerClass playerClass) =>
+            MasteryUnlocked(playerClass, WeaponMaterialTier.Cobalt) ? 0.12f : 0f;
+
+        /// <summary>Adamantine: 5% damage reduction applied after the talent and armor cap.</summary>
+        public static float MasteryPostCapDamageReduction(PlayerClass playerClass) =>
+            MasteryUnlocked(playerClass, WeaponMaterialTier.Adamantine) ? 0.05f : 0f;
+
+        /// <summary>Crimson ignites hits unless Flame Enchant is already burning them.</summary>
+        public static bool MasteryIgnites(PlayerClass playerClass) =>
+            MasteryUnlocked(playerClass, WeaponMaterialTier.Crimson);
 
         public static string GetTierName(WeaponMaterialTier tier) => tier switch
         {
@@ -185,20 +235,36 @@ namespace ProjectZx.Core
 
         public static string GetPerkSummary(WeaponMaterialTier tier)
         {
-            if (tier == WeaponMaterialTier.Wooden) return "Base weapons";
+            if (tier == WeaponMaterialTier.Wooden) return "Base weapons. No quality yet.";
             if (tier == WeaponMaterialTier.Altair)
             {
                 var dmgA = RoundPct(DamageMultiplier(tier) - 1f);
                 var aspdA = RoundPct(AttackSpeedMultiplier(tier) - 1f);
-                return $"Ash Crown relic — Fateful power (+{dmgA}% dmg, +{aspdA}% AS), Altair look";
+                return $"Ash Crown relic — Fateful power (+{dmgA}% dmg, +{aspdA}% AS), Altair look. No splash. Earlier qualities stay.";
             }
 
             var dmg = RoundPct(DamageMultiplier(tier) - 1f);
             var aspd = RoundPct(AttackSpeedMultiplier(tier) - 1f);
             // Combat AOE is HasAoeSplash only when equipped == Fateful (not Altair/Angelic).
-            var aoe = tier == WeaponMaterialTier.Fateful ? ", AOE splash" : "";
-            return $"+{dmg}% damage, +{aspd}% attack speed{aoe}";
+            var aoe = tier == WeaponMaterialTier.Fateful ? ", AOE splash while equipped" : "";
+            return $"+{dmg}% damage, +{aspd}% attack speed{aoe}. {QualityLine(tier)} Earlier qualities stay.";
         }
+
+        static string QualityLine(WeaponMaterialTier tier) => tier switch
+        {
+            WeaponMaterialTier.Iron => "Quality: +8% boss damage.",
+            WeaponMaterialTier.Steel => "Quality: +4% crit chance.",
+            WeaponMaterialTier.Copper => "Quality: +2% lifesteal.",
+            WeaponMaterialTier.Silver => "Quality: +6% crit chance (replaces Steel).",
+            WeaponMaterialTier.Angelic => "Quality: +14% boss damage (replaces Iron).",
+            WeaponMaterialTier.Gold => "Quality: +25% gold found.",
+            WeaponMaterialTier.Cobalt => "Quality: +12% damage vs chilled.",
+            WeaponMaterialTier.Platinum => "Quality: +4% lifesteal (replaces Copper).",
+            WeaponMaterialTier.Adamantine => "Quality: 5% damage reduction after other defense.",
+            WeaponMaterialTier.Crimson => "Quality: hits ignite.",
+            WeaponMaterialTier.Fateful => "Quality: splash only while Fateful is equipped.",
+            _ => "Quality: none."
+        };
 
         static int RoundPct(float fraction) =>
             (int)System.Math.Round(fraction * 100f);
@@ -296,10 +362,12 @@ namespace ProjectZx.Core
                 }
             }
 
+            if (playerClass == PlayerClass.Elementalist) return null;
             Consider(20, $"{weapon} Steel unlocked! (+40% damage, +5% attack speed)");
             Consider(30, $"{weapon} Copper unlocked!");
             Consider(40, $"{weapon} Silver unlocked!");
-            // Gold is kill-based (not Unlimited R50).
+            Consider(50, $"{weapon} Angelic unlocked! (+100% damage, +12.5% attack speed)");
+            // Gold is kill-based, at the same power as Angelic.
             Consider(60, $"{weapon} Cobalt unlocked!");
             Consider(70, $"{weapon} Platinum unlocked!");
             Consider(80, $"{weapon} Adamantine unlocked!");
@@ -311,6 +379,7 @@ namespace ProjectZx.Core
         public static string TryNotifyDungeonIronUnlock(
             PlayerClass playerClass, int previousBest, int newBest)
         {
+            if (playerClass == PlayerClass.Elementalist) return null;
             if (previousBest < IronUnlockDungeonRound && newBest >= IronUnlockDungeonRound)
                 return $"{GetClassDisplayName(playerClass)} Iron unlocked! (+20% damage, +2.5% attack speed)";
             return null;
@@ -318,8 +387,9 @@ namespace ProjectZx.Core
 
         public static string TryNotifyGoldUnlock(PlayerClass playerClass, int previousKills, int newKills)
         {
+            if (playerClass == PlayerClass.Elementalist) return null;
             if (previousKills < GoldUnlockKills && newKills >= GoldUnlockKills)
-                return $"{GetClassDisplayName(playerClass)} Gold unlocked! ({GoldUnlockKills:N0} kills with this weapon)";
+                return $"{GetClassDisplayName(playerClass)} Gold unlocked! (+25% gold found, kept on stronger weapons)";
             return null;
         }
 
@@ -329,6 +399,7 @@ namespace ProjectZx.Core
             WeaponMaterialTier.Steel => SteelUnlockUnlimitedRound,
             WeaponMaterialTier.Copper => 30,
             WeaponMaterialTier.Silver => 40,
+            WeaponMaterialTier.Angelic => 50,
             WeaponMaterialTier.Cobalt => 60,
             WeaponMaterialTier.Platinum => 70,
             WeaponMaterialTier.Adamantine => 80,
@@ -349,12 +420,17 @@ namespace ProjectZx.Core
         /// </summary>
         public static bool TryGetNextTier(PlayerClass playerClass, out WeaponMaterialTier tier)
         {
+            if (playerClass == PlayerClass.Elementalist)
+            {
+                tier = WeaponMaterialTier.Wooden;
+                return false;
+            }
+
             GameSave.EnsureWeaponProgressMigrated();
-            var highestIndex = TierIndex(GetUnlockedTier(playerClass));
             for (var i = 0; i < ProgressionLadder.Length; i++)
             {
                 var step = ProgressionLadder[i];
-                if (TierIndex(step) <= highestIndex) continue;
+                if (step == WeaponMaterialTier.Gold) continue;
                 if (IsTierUnlocked(playerClass, step)) continue;
                 tier = step;
                 return true;
@@ -409,16 +485,28 @@ namespace ProjectZx.Core
         static WeaponMaterialTier? GetStepAfter(WeaponMaterialTier tier)
         {
             var index = System.Array.IndexOf(ProgressionLadder, tier);
-            if (index < 0 || index + 1 >= ProgressionLadder.Length) return null;
-            return ProgressionLadder[index + 1];
+            for (var i = index + 1; i < ProgressionLadder.Length; i++)
+            {
+                if (ProgressionLadder[i] == WeaponMaterialTier.Gold) continue;
+                return ProgressionLadder[i];
+            }
+
+            return null;
         }
 
         static string GetSkippedGoldNote(PlayerClass playerClass)
         {
-            if (IsGoldUnlocked(playerClass)) return null;
-            if (TierIndex(GetUnlockedTier(playerClass)) <= TierIndex(WeaponMaterialTier.Gold)) return null;
+            if (playerClass == PlayerClass.Elementalist || IsGoldUnlocked(playerClass)) return null;
+            if (!IsTierUnlocked(playerClass, WeaponMaterialTier.Silver)
+                && !IsTierUnlocked(playerClass, WeaponMaterialTier.Angelic))
+                return null;
+
             var kills = GameSave.GetWeaponKillCount(playerClass);
-            return $"Gold is still open ({kills:N0} / {GoldUnlockKills:N0} kills with this class). Stronger materials are already unlocked.";
+            var progress = $"{kills:N0} / {GoldUnlockKills:N0}";
+            if (TierIndex(GetUnlockedTier(playerClass)) <= TierIndex(WeaponMaterialTier.Gold))
+                return $"Gold is a side path ({progress} kills) at Angelic power, and keeps +25% gold found.";
+
+            return $"Gold is still open ({progress} kills). It matches Angelic power and keeps +25% gold found.";
         }
 
         static string ShortRequirement(WeaponMaterialTier tier)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectZx.Core
@@ -62,6 +63,7 @@ namespace ProjectZx.Core
         const string DungeonHighestRoundKey = "zx_dungeon_highest_round";
         const string CryptHighestRoundKey = "zx_crypt_highest_round";
         const string OwnedEquipmentKey = "zx_owned_equipment";
+        const string OwnedEquipmentListKey = "zx_owned_equipment_list";
         const string EquippedRingKey = "zx_equipped_ring";
         const string EquippedNecklaceKey = "zx_equipped_necklace";
         const string EquippedCapeKey = "zx_equipped_cape";
@@ -940,19 +942,62 @@ namespace ProjectZx.Core
             }
         }
 
+        static HashSet<int> _ownedEquipment;
+        static bool _ownedEquipmentReady;
+
+        static void EnsureOwnedEquipment()
+        {
+            if (_ownedEquipmentReady) return;
+            _ownedEquipment = new HashSet<int>();
+            var list = PlayerPrefs.GetString(OwnedEquipmentListKey, string.Empty);
+            if (!string.IsNullOrEmpty(list))
+            {
+                var parts = list.Split(',');
+                for (var i = 0; i < parts.Length; i++)
+                {
+                    if (int.TryParse(parts[i], out var parsed) && parsed > 0)
+                        _ownedEquipment.Add(parsed);
+                }
+            }
+
+            // The old save is a 32-bit mask. Bits above 30 alias, so only 1–30 are migrated.
+            var mask = PlayerPrefs.GetInt(OwnedEquipmentKey, 0);
+            var migrated = false;
+            for (var bit = 1; bit <= 30; bit++)
+            {
+                if ((mask & (1 << bit)) == 0) continue;
+                if (_ownedEquipment.Add(bit))
+                    migrated = true;
+            }
+
+            _ownedEquipmentReady = true;
+            if (migrated || (mask != 0 && string.IsNullOrEmpty(list)))
+                SaveOwnedEquipment();
+        }
+
+        static void SaveOwnedEquipment()
+        {
+            if (_ownedEquipment == null) return;
+            var ids = new List<int>(_ownedEquipment);
+            ids.Sort();
+            var text = ids.Count == 0 ? string.Empty : string.Join(",", ids);
+            PlayerPrefs.SetString(OwnedEquipmentListKey, text);
+            PlayerPrefs.Save();
+        }
+
         public static bool OwnsEquipment(EquipmentId id)
         {
             if (id == EquipmentId.None || !EquipmentCatalog.IsValid(id)) return false;
-            return (PlayerPrefs.GetInt(OwnedEquipmentKey, 0) & (1 << (int)id)) != 0;
+            EnsureOwnedEquipment();
+            return _ownedEquipment.Contains((int)id);
         }
 
         public static bool UnlockEquipment(EquipmentId id)
         {
             if (id == EquipmentId.None || !EquipmentCatalog.IsValid(id)) return false;
-            if (OwnsEquipment(id)) return false;
-            var mask = PlayerPrefs.GetInt(OwnedEquipmentKey, 0) | (1 << (int)id);
-            PlayerPrefs.SetInt(OwnedEquipmentKey, mask);
-            PlayerPrefs.Save();
+            EnsureOwnedEquipment();
+            if (!_ownedEquipment.Add((int)id)) return false;
+            SaveOwnedEquipment();
             return true;
         }
 

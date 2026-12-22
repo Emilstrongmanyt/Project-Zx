@@ -24,8 +24,8 @@ namespace ProjectZx.World
         public const float CampScale = 0.58f;
         public const float QuestScale = 0.68f;
         public const float KnightScale = 0.78f;
-        /// <summary>Chibi idle frames are 300px. This keeps Elowen near the other camp NPCs.</summary>
-        public const float ElowenScale = 0.36f;
+        /// <summary>Same 300px frames and pixels-per-unit as the other camp NPCs.</summary>
+        public const float ElowenScale = CampScale;
         public const float IdleFps = 8f;
 
         static readonly Sprite[][] Cache = new Sprite[11][];

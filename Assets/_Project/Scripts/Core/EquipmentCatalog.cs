@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +10,13 @@ namespace ProjectZx.Core
         Necklace,
         Cape,
         Helm
+    }
+
+    public enum EquipmentRarity
+    {
+        Common,
+        Rare,
+        Relic
     }
 
     public enum EquipmentId
@@ -24,7 +32,7 @@ namespace ProjectZx.Core
         SkullNecklace = 4,
         /// <summary>Admurin nimble ring — +move speed.</summary>
         NimbleRing = 5,
-        /// <summary>Admurin protector necklace — +max HP.</summary>
+        /// <summary>Admurin protector necklace — +lifesteal.</summary>
         ProtectorNecklace = 6,
         /// <summary>HeroEditor Cotton Cape — damage reduction. Save id kept as WoolCape.</summary>
         WoolCape = 7,
@@ -34,28 +42,43 @@ namespace ProjectZx.Core
         IronweaveCape = 9,
         /// <summary>HeroEditor Leather Helm — damage.</summary>
         LeatherHelm = 10,
-        /// <summary>HeroEditor Guard Helm — block chance (cape-tier defense).</summary>
+        /// <summary>HeroEditor Guard Helm — block chance.</summary>
         GuardHelm = 11,
         /// <summary>HeroEditor Falcon Iron Helm — attack speed.</summary>
         IronHelm = 12,
-        /// <summary>Admurin guardian cape — attack speed.</summary>
+        /// <summary>HeroEditor Heroic Cape 2 — attack speed.</summary>
         GuardianCape = 13,
-        /// <summary>Ember-forged ring — damage.</summary>
+        /// <summary>Ember-forged ring — crit damage.</summary>
         EmberRing = 14,
-        /// <summary>Tide-carved necklace — max HP.</summary>
+        /// <summary>Tide-carved necklace — move speed.</summary>
         TideNecklace = 15,
-        /// <summary>Ash-charm amulet — attack speed.</summary>
+        /// <summary>Ash-charm amulet — ignite.</summary>
         AshAmulet = 16,
-        /// <summary>Scout outrider helm — light damage reduction.</summary>
+        /// <summary>Hunter helm — light damage reduction.</summary>
         OutriderHelm = 17,
-        /// <summary>Camp bastion helm — block chance.</summary>
-        BastionHelm = 18
+        /// <summary>Elite knight helm — boss damage.</summary>
+        BastionHelm = 18,
+        BronzeBand = 19,
+        SilverSignet = 20,
+        EyeRing = 21,
+        RoyalLoop = 22,
+        GoldChain = 23,
+        WarBeads = 24,
+        FocusPendant = 25,
+        RoadCape = 26,
+        WandererCape = 27,
+        BatCape = 28,
+        VampireCape = 29,
+        PathfinderHelm = 30,
+        FireHood = 31,
+        GraveHood = 32
     }
 
     public readonly struct EquipmentDef
     {
         public readonly EquipmentId Id;
         public readonly EquipmentSlot Slot;
+        public readonly EquipmentRarity Rarity;
         public readonly string DisplayName;
         public readonly string Description;
         public readonly float DamageMultiplier;
@@ -67,22 +90,41 @@ namespace ProjectZx.Core
         /// <summary>Chance 0–1 to fully block an incoming hit.</summary>
         public readonly float BlockChance;
         public readonly int BonusMaxHp;
+        public readonly float CritChance;
+        /// <summary>Added to the crit multiplier as a fraction (0.20 = +20% crit damage).</summary>
+        public readonly float CritDamageAdd;
+        public readonly float Lifesteal;
+        public readonly float LootRangeMultiplier;
+        public readonly float BossDamage;
+        public readonly float ExecuteBonus;
+        public readonly float ChillDamage;
+        public readonly bool Ignites;
 
         public EquipmentDef(
             EquipmentId id,
             EquipmentSlot slot,
             string displayName,
             string description,
+            EquipmentRarity rarity = EquipmentRarity.Common,
             float damageMultiplier = 1f,
             float goldFindMultiplier = 1f,
             float attackSpeedMultiplier = 1f,
             float moveSpeedMultiplier = 1f,
             float damageReduction = 0f,
             float blockChance = 0f,
-            int bonusMaxHp = 0)
+            int bonusMaxHp = 0,
+            float critChance = 0f,
+            float critDamageAdd = 0f,
+            float lifesteal = 0f,
+            float lootRangeMultiplier = 1f,
+            float bossDamage = 0f,
+            float executeBonus = 0f,
+            float chillDamage = 0f,
+            bool ignites = false)
         {
             Id = id;
             Slot = slot;
+            Rarity = rarity;
             DisplayName = displayName;
             Description = description;
             DamageMultiplier = damageMultiplier;
@@ -92,6 +134,14 @@ namespace ProjectZx.Core
             DamageReduction = damageReduction;
             BlockChance = blockChance;
             BonusMaxHp = bonusMaxHp;
+            CritChance = critChance;
+            CritDamageAdd = critDamageAdd;
+            Lifesteal = lifesteal;
+            LootRangeMultiplier = lootRangeMultiplier <= 0f ? 1f : lootRangeMultiplier;
+            BossDamage = bossDamage;
+            ExecuteBonus = executeBonus;
+            ChillDamage = chillDamage;
+            Ignites = ignites;
         }
     }
 
@@ -100,41 +150,72 @@ namespace ProjectZx.Core
         public static readonly EquipmentDef[] All =
         {
             new(EquipmentId.FortuneRing, EquipmentSlot.Ring, "Fortune Ring",
-                "+15% gold from kills", goldFindMultiplier: 1.15f),
+                "+15% gold from kills", EquipmentRarity.Common, goldFindMultiplier: 1.15f),
             new(EquipmentId.PrismRing, EquipmentSlot.Ring, "Prism Ring",
-                "+8% damage", damageMultiplier: 1.08f),
+                "+8% damage", EquipmentRarity.Common, damageMultiplier: 1.08f),
             new(EquipmentId.NimbleRing, EquipmentSlot.Ring, "Nimble Ring",
-                "+10% move speed", moveSpeedMultiplier: 1.1f),
-            new(EquipmentId.JadeNecklace, EquipmentSlot.Necklace, "Jade Necklace",
-                "+20 Max HP", bonusMaxHp: 20),
-            new(EquipmentId.SkullNecklace, EquipmentSlot.Necklace, "Skull Necklace",
-                "+10% attack speed", attackSpeedMultiplier: 1.1f),
-            new(EquipmentId.ProtectorNecklace, EquipmentSlot.Necklace, "Protector Necklace",
-                "+40 Max HP", bonusMaxHp: 40),
-            new(EquipmentId.WoolCape, EquipmentSlot.Cape, "Cotton Cape",
-                "−8% damage taken", damageReduction: 0.08f),
-            new(EquipmentId.SentinelCape, EquipmentSlot.Cape, "Heroic Cape",
-                "+12% block chance", blockChance: 0.12f),
-            new(EquipmentId.IronweaveCape, EquipmentSlot.Cape, "Royal Cape",
-                "+10% damage", damageMultiplier: 1.10f),
-            new(EquipmentId.LeatherHelm, EquipmentSlot.Helm, "Leather Helm",
-                "+8% damage", damageMultiplier: 1.08f),
-            new(EquipmentId.GuardHelm, EquipmentSlot.Helm, "Guard Helm",
-                "+12% block chance", blockChance: 0.12f),
-            new(EquipmentId.IronHelm, EquipmentSlot.Helm, "Falcon Iron Helm",
-                "+12% attack speed", attackSpeedMultiplier: 1.12f),
-            new(EquipmentId.GuardianCape, EquipmentSlot.Cape, "Guardian Cape",
-                "+10% attack speed", attackSpeedMultiplier: 1.10f),
+                "+10% move speed", EquipmentRarity.Common, moveSpeedMultiplier: 1.1f),
+            new(EquipmentId.BronzeBand, EquipmentSlot.Ring, "Bronze Band",
+                "+15% loot range", EquipmentRarity.Common, lootRangeMultiplier: 1.15f),
+            new(EquipmentId.SilverSignet, EquipmentSlot.Ring, "Silver Signet",
+                "+6% crit chance", EquipmentRarity.Rare, critChance: 0.06f),
+            new(EquipmentId.EyeRing, EquipmentSlot.Ring, "Eye Ring",
+                "+12% boss damage", EquipmentRarity.Rare, bossDamage: 0.12f),
             new(EquipmentId.EmberRing, EquipmentSlot.Ring, "Ember Ring",
-                "+12% damage", damageMultiplier: 1.12f),
+                "+20% crit damage", EquipmentRarity.Relic, critDamageAdd: 0.20f),
+            new(EquipmentId.RoyalLoop, EquipmentSlot.Ring, "Royal Loop",
+                "−6% damage taken", EquipmentRarity.Relic, damageReduction: 0.06f),
+
+            new(EquipmentId.JadeNecklace, EquipmentSlot.Necklace, "Jade Necklace",
+                "+25 Max HP", EquipmentRarity.Common, bonusMaxHp: 25),
+            new(EquipmentId.SkullNecklace, EquipmentSlot.Necklace, "Skull Necklace",
+                "+10% attack speed", EquipmentRarity.Rare, attackSpeedMultiplier: 1.1f),
             new(EquipmentId.TideNecklace, EquipmentSlot.Necklace, "Tide Necklace",
-                "+30 Max HP", bonusMaxHp: 30),
+                "+8% move speed", EquipmentRarity.Rare, moveSpeedMultiplier: 1.08f),
+            new(EquipmentId.GoldChain, EquipmentSlot.Necklace, "Gold Chain",
+                "+18% gold from kills", EquipmentRarity.Rare, goldFindMultiplier: 1.18f),
+            new(EquipmentId.ProtectorNecklace, EquipmentSlot.Necklace, "Protector Necklace",
+                "+4% lifesteal", EquipmentRarity.Relic, lifesteal: 0.04f),
             new(EquipmentId.AshAmulet, EquipmentSlot.Necklace, "Ash Amulet",
-                "+12% attack speed", attackSpeedMultiplier: 1.12f),
+                "Hits ignite", EquipmentRarity.Relic, ignites: true),
+            new(EquipmentId.WarBeads, EquipmentSlot.Necklace, "War Beads",
+                "+18% damage vs chilled", EquipmentRarity.Relic, chillDamage: 0.18f),
+            new(EquipmentId.FocusPendant, EquipmentSlot.Necklace, "Focus Pendant",
+                "+8% damage under 25% HP", EquipmentRarity.Relic, executeBonus: 0.08f),
+
+            new(EquipmentId.WoolCape, EquipmentSlot.Cape, "Cotton Cape",
+                "−8% damage taken", EquipmentRarity.Common, damageReduction: 0.08f),
+            new(EquipmentId.RoadCape, EquipmentSlot.Cape, "Road Cape",
+                "+30 Max HP", EquipmentRarity.Common, bonusMaxHp: 30),
+            new(EquipmentId.SentinelCape, EquipmentSlot.Cape, "Heroic Cape",
+                "+12% block chance", EquipmentRarity.Rare, blockChance: 0.12f),
+            new(EquipmentId.GuardianCape, EquipmentSlot.Cape, "Guardian Cape",
+                "+10% attack speed", EquipmentRarity.Rare, attackSpeedMultiplier: 1.10f),
+            new(EquipmentId.WandererCape, EquipmentSlot.Cape, "Wanderer Cape",
+                "+12% move speed", EquipmentRarity.Rare, moveSpeedMultiplier: 1.12f),
+            new(EquipmentId.IronweaveCape, EquipmentSlot.Cape, "Royal Cape",
+                "+12% damage", EquipmentRarity.Relic, damageMultiplier: 1.12f),
+            new(EquipmentId.BatCape, EquipmentSlot.Cape, "Bat Cape",
+                "+20% loot range", EquipmentRarity.Relic, lootRangeMultiplier: 1.20f),
+            new(EquipmentId.VampireCape, EquipmentSlot.Cape, "Vampire Cape",
+                "+5% lifesteal", EquipmentRarity.Relic, lifesteal: 0.05f),
+
+            new(EquipmentId.LeatherHelm, EquipmentSlot.Helm, "Leather Helm",
+                "+8% damage", EquipmentRarity.Common, damageMultiplier: 1.08f),
             new(EquipmentId.OutriderHelm, EquipmentSlot.Helm, "Outrider Helm",
-                "−10% damage taken", damageReduction: 0.10f),
+                "−10% damage taken", EquipmentRarity.Common, damageReduction: 0.10f),
+            new(EquipmentId.GuardHelm, EquipmentSlot.Helm, "Guard Helm",
+                "+12% block chance", EquipmentRarity.Rare, blockChance: 0.12f),
+            new(EquipmentId.IronHelm, EquipmentSlot.Helm, "Falcon Iron Helm",
+                "+12% attack speed", EquipmentRarity.Rare, attackSpeedMultiplier: 1.12f),
+            new(EquipmentId.PathfinderHelm, EquipmentSlot.Helm, "Pathfinder Hood",
+                "+10% move speed", EquipmentRarity.Rare, moveSpeedMultiplier: 1.10f),
             new(EquipmentId.BastionHelm, EquipmentSlot.Helm, "Bastion Helm",
-                "+10% block chance", blockChance: 0.10f)
+                "+15% boss damage", EquipmentRarity.Relic, bossDamage: 0.15f),
+            new(EquipmentId.FireHood, EquipmentSlot.Helm, "Fire Hood",
+                "+8% crit chance", EquipmentRarity.Relic, critChance: 0.08f),
+            new(EquipmentId.GraveHood, EquipmentSlot.Helm, "Grave Hood",
+                "+25% crit damage", EquipmentRarity.Relic, critDamageAdd: 0.25f)
         };
 
         public static EquipmentDef Get(EquipmentId id)
@@ -149,6 +230,13 @@ namespace ProjectZx.Core
 
         public static bool IsValid(EquipmentId id) => id != EquipmentId.None && Get(id).Id == id;
 
+        public static string RarityLabel(EquipmentRarity rarity) => rarity switch
+        {
+            EquipmentRarity.Rare => "Rare",
+            EquipmentRarity.Relic => "Relic",
+            _ => "Common"
+        };
+
         public static Sprite GetIcon(EquipmentId id)
         {
             return id switch
@@ -156,51 +244,151 @@ namespace ProjectZx.Core
                 EquipmentId.FortuneRing => ArtLibrary.FortuneRing,
                 EquipmentId.PrismRing => ArtLibrary.PrismRing,
                 EquipmentId.NimbleRing => ArtLibrary.NimbleRing,
+                EquipmentId.BronzeBand => ArtLibrary.BronzeBand,
+                EquipmentId.SilverSignet => ArtLibrary.SilverSignet,
+                EquipmentId.EyeRing => ArtLibrary.EyeRing,
+                EquipmentId.EmberRing => ArtLibrary.EmberRing,
+                EquipmentId.RoyalLoop => ArtLibrary.RoyalLoop,
                 EquipmentId.JadeNecklace => ArtLibrary.Necklace,
                 EquipmentId.SkullNecklace => ArtLibrary.SkullNecklace,
+                EquipmentId.TideNecklace => ArtLibrary.TideNecklace,
+                EquipmentId.GoldChain => ArtLibrary.GoldChain,
                 EquipmentId.ProtectorNecklace => ArtLibrary.ProtectorNecklace,
+                EquipmentId.AshAmulet => ArtLibrary.AshAmulet,
+                EquipmentId.WarBeads => ArtLibrary.WarBeads,
+                EquipmentId.FocusPendant => ArtLibrary.FocusPendant,
                 EquipmentId.WoolCape => ArtLibrary.WoolCape,
+                EquipmentId.RoadCape => ArtLibrary.RoadCape,
                 EquipmentId.SentinelCape => ArtLibrary.SentinelCape,
+                EquipmentId.GuardianCape => ArtLibrary.GuardianCape,
+                EquipmentId.WandererCape => ArtLibrary.WandererCape,
                 EquipmentId.IronweaveCape => ArtLibrary.IronweaveCape,
+                EquipmentId.BatCape => ArtLibrary.BatCape,
+                EquipmentId.VampireCape => ArtLibrary.VampireCape,
                 EquipmentId.LeatherHelm => ArtLibrary.LeatherHelm,
+                EquipmentId.OutriderHelm => ArtLibrary.OutriderHelm,
                 EquipmentId.GuardHelm => ArtLibrary.GuardHelm,
                 EquipmentId.IronHelm => ArtLibrary.IronHelm,
-                EquipmentId.GuardianCape => ArtLibrary.GuardianCape,
-                EquipmentId.EmberRing => ArtLibrary.EmberRing,
-                EquipmentId.TideNecklace => ArtLibrary.TideNecklace,
-                EquipmentId.AshAmulet => ArtLibrary.AshAmulet,
-                EquipmentId.OutriderHelm => ArtLibrary.OutriderHelm,
+                EquipmentId.PathfinderHelm => ArtLibrary.PathfinderHelm,
                 EquipmentId.BastionHelm => ArtLibrary.BastionHelm,
+                EquipmentId.FireHood => ArtLibrary.FireHood,
+                EquipmentId.GraveHood => ArtLibrary.GraveHood,
                 _ => null
             };
         }
 
-        /// <summary>
-        /// Random equipment drop, excluding items the player already owns/discovered.
-        /// Returns <see cref="EquipmentId.None"/> when every item is already owned.
-        /// </summary>
-        public static EquipmentId RollRandomDrop()
-        {
-            var pool = new List<EquipmentId>(All.Length);
-            for (var i = 0; i < All.Length; i++)
-            {
-                var id = All[i].Id;
-                if (!GameSave.OwnsEquipment(id))
-                    pool.Add(id);
-            }
+        /// <summary>Any unowned piece. Used when a rarity pool is empty.</summary>
+        public static EquipmentId RollRandomDrop() =>
+            RollWeighted(_ => 1);
 
-            if (pool.Count == 0) return EquipmentId.None;
-            return pool[Random.Range(0, pool.Count)];
+        /// <summary>Trash drops commons. Elites add rares. Bosses can drop relics.</summary>
+        public static EquipmentId RollDrop(bool boss, bool elite)
+        {
+            var rolled = RollWeighted(rarity =>
+            {
+                if (boss)
+                    return rarity switch
+                    {
+                        EquipmentRarity.Common => 2,
+                        EquipmentRarity.Rare => 3,
+                        EquipmentRarity.Relic => 2,
+                        _ => 0
+                    };
+                if (elite)
+                    return rarity == EquipmentRarity.Relic ? 0 : rarity == EquipmentRarity.Rare ? 2 : 3;
+                return rarity == EquipmentRarity.Common ? 1 : 0;
+            });
+            return rolled != EquipmentId.None ? rolled : RollRandomDrop();
         }
 
-        static void ForEachEquipped(System.Action<EquipmentDef> apply)
+        /// <summary>Chest rummage: unowned common (weight 4) or rare (weight 2). Never a relic.</summary>
+        public static EquipmentId RollRummage() =>
+            RollWeighted(rarity => rarity switch
+            {
+                EquipmentRarity.Common => 4,
+                EquipmentRarity.Rare => 2,
+                _ => 0
+            });
+
+        public static int RummageCost => 500 + OwnedCount() * 400;
+
+        public static int OwnedCount()
+        {
+            var count = 0;
+            for (var i = 0; i < All.Length; i++)
+            {
+                if (GameSave.OwnsEquipment(All[i].Id))
+                    count++;
+            }
+
+            return count;
+        }
+
+        public static void CountOwned(out int common, out int rare, out int relic)
+        {
+            common = rare = relic = 0;
+            for (var i = 0; i < All.Length; i++)
+            {
+                if (!GameSave.OwnsEquipment(All[i].Id)) continue;
+                switch (All[i].Rarity)
+                {
+                    case EquipmentRarity.Rare: rare++; break;
+                    case EquipmentRarity.Relic: relic++; break;
+                    default: common++; break;
+                }
+            }
+        }
+
+        /// <summary>Names the small sets currently worn. Empty pieces do not count.</summary>
+        public static string GetActiveSetLine()
+        {
+            var parts = new List<string>(4);
+            if (Wearing(EquipmentId.WoolCape) && Wearing(EquipmentId.OutriderHelm))
+                parts.Add("Bulwark +3% DR");
+            var warpath = PieceCount(EquipmentId.PrismRing, EquipmentId.IronweaveCape, EquipmentId.LeatherHelm);
+            if (warpath >= 3) parts.Add("Warpath +8% damage");
+            else if (warpath == 2) parts.Add("Warpath +4% damage");
+            if (Wearing(EquipmentId.FortuneRing) && Wearing(EquipmentId.GoldChain))
+                parts.Add("Fortune +10% gold");
+            if (Wearing(EquipmentId.VampireCape) && Wearing(EquipmentId.GraveHood))
+                parts.Add("Night +4% lifesteal");
+            if (Wearing(EquipmentId.NimbleRing) && Wearing(EquipmentId.WandererCape))
+                parts.Add("Swift +4% move");
+            return parts.Count == 0 ? "No set bonus" : string.Join(" · ", parts);
+        }
+
+        static EquipmentId RollWeighted(Func<EquipmentRarity, int> weightFor)
+        {
+            var total = 0;
+            for (var i = 0; i < All.Length; i++)
+            {
+                if (GameSave.OwnsEquipment(All[i].Id)) continue;
+                var weight = weightFor(All[i].Rarity);
+                if (weight > 0) total += weight;
+            }
+
+            if (total <= 0) return EquipmentId.None;
+            var roll = UnityEngine.Random.Range(0, total);
+            for (var i = 0; i < All.Length; i++)
+            {
+                if (GameSave.OwnsEquipment(All[i].Id)) continue;
+                var weight = weightFor(All[i].Rarity);
+                if (weight <= 0) continue;
+                if (roll < weight) return All[i].Id;
+                roll -= weight;
+            }
+
+            return EquipmentId.None;
+        }
+
+        static void ForEachEquipped(Action<EquipmentDef> apply)
         {
             ApplyOne(GameSave.EquippedRing, apply);
             ApplyOne(GameSave.EquippedNecklace, apply);
             ApplyOne(GameSave.EquippedCape, apply);
             ApplyOne(GameSave.EquippedHelm, apply);
 
-            static void ApplyOne(EquipmentId id, System.Action<EquipmentDef> action)
+            static void ApplyOne(EquipmentId id, Action<EquipmentDef> action)
             {
                 var def = Get(id);
                 if (def.Id != EquipmentId.None)
@@ -208,10 +396,30 @@ namespace ProjectZx.Core
             }
         }
 
+        static bool Wearing(EquipmentId id) =>
+            GameSave.EquippedRing == id
+            || GameSave.EquippedNecklace == id
+            || GameSave.EquippedCape == id
+            || GameSave.EquippedHelm == id;
+
+        static int PieceCount(params EquipmentId[] ids)
+        {
+            var count = 0;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                if (Wearing(ids[i])) count++;
+            }
+
+            return count;
+        }
+
         public static float CombinedDamageMultiplier()
         {
             var m = 1f;
             ForEachEquipped(d => m *= d.DamageMultiplier);
+            var warpath = PieceCount(EquipmentId.PrismRing, EquipmentId.IronweaveCape, EquipmentId.LeatherHelm);
+            if (warpath >= 3) m *= 1.08f;
+            else if (warpath == 2) m *= 1.04f;
             return m;
         }
 
@@ -219,6 +427,8 @@ namespace ProjectZx.Core
         {
             var m = 1f;
             ForEachEquipped(d => m *= d.GoldFindMultiplier);
+            if (Wearing(EquipmentId.FortuneRing) && Wearing(EquipmentId.GoldChain))
+                m *= 1.10f;
             return m;
         }
 
@@ -233,14 +443,18 @@ namespace ProjectZx.Core
         {
             var m = 1f;
             ForEachEquipped(d => m *= d.MoveSpeedMultiplier);
+            if (Wearing(EquipmentId.NimbleRing) && Wearing(EquipmentId.WandererCape))
+                m *= 1.04f;
             return m;
         }
 
-        /// <summary>Sum of equipped additive damage reduction (capped elsewhere at combat time).</summary>
+        /// <summary>Sum of equipped additive damage reduction, including Bulwark.</summary>
         public static float CombinedDamageReduction()
         {
             var r = 0f;
             ForEachEquipped(d => r += d.DamageReduction);
+            if (Wearing(EquipmentId.WoolCape) && Wearing(EquipmentId.OutriderHelm))
+                r += 0.03f;
             return r;
         }
 
@@ -257,6 +471,64 @@ namespace ProjectZx.Core
             var hp = 0;
             ForEachEquipped(d => hp += d.BonusMaxHp);
             return hp;
+        }
+
+        public static float CombinedCritChance()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.CritChance);
+            return c;
+        }
+
+        public static float CombinedCritDamageAdd()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.CritDamageAdd);
+            return c;
+        }
+
+        public static float CombinedLifesteal()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.Lifesteal);
+            if (Wearing(EquipmentId.VampireCape) && Wearing(EquipmentId.GraveHood))
+                c += 0.04f;
+            return c;
+        }
+
+        public static float CombinedLootRangeMultiplier()
+        {
+            var m = 1f;
+            ForEachEquipped(d => m *= d.LootRangeMultiplier);
+            return m;
+        }
+
+        public static float CombinedBossDamageBonus()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.BossDamage);
+            return c;
+        }
+
+        public static float CombinedExecuteBonus()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.ExecuteBonus);
+            return c;
+        }
+
+        public static float CombinedChillDamageBonus()
+        {
+            var c = 0f;
+            ForEachEquipped(d => c += d.ChillDamage);
+            return c;
+        }
+
+        public static bool CombinedIgnites()
+        {
+            var ignites = false;
+            ForEachEquipped(d => ignites |= d.Ignites);
+            return ignites;
         }
     }
 }

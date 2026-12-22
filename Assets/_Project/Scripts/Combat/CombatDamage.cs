@@ -28,8 +28,13 @@ namespace ProjectZx.Combat
                 target.ApplyChill(1f);
 
             // Flame Enchant: ignite for +40% of hit damage over 3s (1 tick/sec). Refreshes on new hits.
+            // Crimson quality and the Ash Amulet use the same burn, at about 30% of the hit, and never stack with it.
             if (GameSave.FlameEnchantUnlocked && damage > 0)
                 target.ApplyIgnite(damage);
+            else if (damage > 0
+                && !attacker.IsCompanion
+                && (WeaponCatalog.MasteryIgnites(GameSessionContext.SelectedClass) || EquipmentCatalog.CombinedIgnites()))
+                target.ApplyIgnite(Mathf.RoundToInt(damage * 0.75f));
 
             // Bloodletting epic: 20% of hit as bleed over 2s.
             if (attacker.RunBloodletting && damage > 0)
