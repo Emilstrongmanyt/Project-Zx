@@ -547,7 +547,7 @@ namespace ProjectZx.UI
 
             var title = CreateText(go.transform, def.Title, 30, TextAnchor.UpperLeft, new Vector2(20f, -12f), new Vector2(680f, 40f));
             title.alignment = TextAnchor.UpperLeft;
-            var desc = CreateText(go.transform, EquipmentCatalog.Describe(def), 24, TextAnchor.UpperLeft, new Vector2(20f, -50f), new Vector2(680f, 36f));
+            var desc = CreateText(go.transform, def.Description, 24, TextAnchor.UpperLeft, new Vector2(20f, -50f), new Vector2(680f, 36f));
             desc.alignment = TextAnchor.UpperLeft;
             desc.color = new Color(0.88f, 0.9f, 0.95f);
             go.AddComponent<AchievementHoldProgress>().Bind(def.Id, desc);
