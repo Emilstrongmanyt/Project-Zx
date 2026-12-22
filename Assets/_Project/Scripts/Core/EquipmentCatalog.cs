@@ -392,8 +392,62 @@ namespace ProjectZx.Core
             {
                 var def = Get(id);
                 if (def.Id != EquipmentId.None)
-                    action(def);
+                    action(ApplyQuestBoost(def));
             }
+        }
+
+        public const float QuestGearBonusScale = 1.10f;
+
+        public static bool HasQuestGearBoost(EquipmentId id) => id switch
+        {
+            EquipmentId.RoadCape => GameSave.QuestMirasWardrobeCompleted,
+            EquipmentId.WandererCape => GameSave.QuestNessasLongBrewCompleted,
+            EquipmentId.SilverSignet => GameSave.QuestGarricksEdgeCompleted,
+            EquipmentId.PathfinderHelm => GameSave.QuestTovesDepthsCompleted,
+            EquipmentId.BatCape => GameSave.QuestBrensLongWatchCompleted,
+            _ => false
+        };
+
+        public static string Describe(EquipmentDef def)
+        {
+            if (def.Id == EquipmentId.None || !HasQuestGearBoost(def.Id))
+                return def.Description;
+            return def.Description + " (+10% quest)";
+        }
+
+        static float ScaleBonusMultiplier(float value) =>
+            value <= 1f ? value : 1f + (value - 1f) * QuestGearBonusScale;
+
+        static float ScaleAdditive(float value) =>
+            value <= 0f ? value : value * QuestGearBonusScale;
+
+        static int ScaleHp(int value) =>
+            value <= 0 ? value : Mathf.RoundToInt(value * QuestGearBonusScale);
+
+        static EquipmentDef ApplyQuestBoost(EquipmentDef def)
+        {
+            if (!HasQuestGearBoost(def.Id)) return def;
+            return new EquipmentDef(
+                def.Id,
+                def.Slot,
+                def.DisplayName,
+                def.Description,
+                def.Rarity,
+                ScaleBonusMultiplier(def.DamageMultiplier),
+                ScaleBonusMultiplier(def.GoldFindMultiplier),
+                ScaleBonusMultiplier(def.AttackSpeedMultiplier),
+                ScaleBonusMultiplier(def.MoveSpeedMultiplier),
+                ScaleAdditive(def.DamageReduction),
+                ScaleAdditive(def.BlockChance),
+                ScaleHp(def.BonusMaxHp),
+                ScaleAdditive(def.CritChance),
+                ScaleAdditive(def.CritDamageAdd),
+                ScaleAdditive(def.Lifesteal),
+                ScaleBonusMultiplier(def.LootRangeMultiplier),
+                ScaleAdditive(def.BossDamage),
+                ScaleAdditive(def.ExecuteBonus),
+                ScaleAdditive(def.ChillDamage),
+                def.Ignites);
         }
 
         static bool Wearing(EquipmentId id) =>

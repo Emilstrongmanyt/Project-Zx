@@ -467,6 +467,7 @@ namespace ProjectZx.Core
                     ?? LoadWeaponSprite("Spear", new Vector2(0.1f, 0.5f), 4.125f),
                 PlayerClass.Bowman => LoadWeaponSprite(resourcePath, new Vector2(0.35f, 0.5f), 2.1375f, flipHorizontal: true),
                 PlayerClass.Magician => LoadWeaponSprite(resourcePath, new Vector2(0.12f, 0.5f), 3.525f),
+                PlayerClass.Necromancer => LoadWeaponSprite(resourcePath, new Vector2(0.12f, 0.5f), 3.525f),
                 PlayerClass.Samurai => LoadWeaponSprite(resourcePath, new Vector2(0.1f, 0.5f), 3.75f)
                     ?? LoadWeaponSprite("Sword", new Vector2(0.1f, 0.5f), 3.75f),
                 _ => LoadWeaponSprite(resourcePath, new Vector2(0.12f, 0.5f), 3.6f)
@@ -482,6 +483,7 @@ namespace ProjectZx.Core
             PlayerClass.Spearman => CreateSpearSprite(),
             PlayerClass.Bowman => LoadOrCreateBow(),
             PlayerClass.Magician => CreateSpearSprite(),
+            PlayerClass.Necromancer => CreateSpearSprite(),
             PlayerClass.Samurai => CreateKatanaSprite(),
             _ => LoadOrCreateBat()
         };
@@ -862,6 +864,21 @@ namespace ProjectZx.Core
             }
 
             return list.ToArray();
+        }
+
+        static readonly Dictionary<string, Sprite> CampSupplySprites = new();
+
+        /// <summary>Cainos crate and barrel art for the camp outfitter, instead of the procedural stall.</summary>
+        public static Sprite CampSupplySprite(string resourceName)
+        {
+            if (string.IsNullOrEmpty(resourceName)) return null;
+            if (CampSupplySprites.TryGetValue(resourceName, out var cached) && cached != null)
+                return cached;
+
+            var sprite = LoadFloorTileSprite("Props/Cainos/" + resourceName);
+            if (sprite != null)
+                CampSupplySprites[resourceName] = sprite;
+            return sprite;
         }
 
         static Sprite SpriteFromFloorTexture(Texture2D texture, string spriteName)

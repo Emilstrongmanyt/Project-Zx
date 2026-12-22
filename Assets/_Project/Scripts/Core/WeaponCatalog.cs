@@ -328,6 +328,7 @@ namespace ProjectZx.Core
                 PlayerClass.Spearman => "weapon_spear",
                 PlayerClass.Bowman => "weapon_bow",
                 PlayerClass.Magician => "weapon_staff",
+                PlayerClass.Necromancer => "weapon_staff",
                 PlayerClass.Samurai => "weapon_katana",
                 _ => "weapon_bat"
             };
@@ -354,6 +355,7 @@ namespace ProjectZx.Core
             PlayerClass.Samurai => "Samurai",
             PlayerClass.Paladin => "Paladin",
             PlayerClass.Elementalist => "Elementalist",
+            PlayerClass.Necromancer => "Necromancer",
             _ => "Batter"
         };
 

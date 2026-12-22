@@ -465,6 +465,8 @@ namespace ProjectZx.UI
                 return MedievalNpcLibrary.Cast.Garrick;
             if (id == QuestId.TovesChart || id == QuestId.TovesDepths)
                 return MedievalNpcLibrary.Cast.Tove;
+            if (id == QuestId.VespersPrice)
+                return MedievalNpcLibrary.Cast.Lyra;
             return MedievalNpcLibrary.Cast.Thalor;
         }
 
@@ -545,7 +547,7 @@ namespace ProjectZx.UI
 
             var title = CreateText(go.transform, def.Title, 30, TextAnchor.UpperLeft, new Vector2(20f, -12f), new Vector2(680f, 40f));
             title.alignment = TextAnchor.UpperLeft;
-            var desc = CreateText(go.transform, def.Description, 24, TextAnchor.UpperLeft, new Vector2(20f, -50f), new Vector2(680f, 36f));
+            var desc = CreateText(go.transform, EquipmentCatalog.Describe(def), 24, TextAnchor.UpperLeft, new Vector2(20f, -50f), new Vector2(680f, 36f));
             desc.alignment = TextAnchor.UpperLeft;
             desc.color = new Color(0.88f, 0.9f, 0.95f);
             go.AddComponent<AchievementHoldProgress>().Bind(def.Id, desc);
@@ -735,7 +737,7 @@ namespace ProjectZx.UI
 
             GameSave.UnlockEquipment(id);
             var def = EquipmentCatalog.Get(id);
-            ShowCampQuestToast($"Rummaged {def.DisplayName} — {def.Description}");
+            ShowCampQuestToast($"Rummaged {def.DisplayName} — {EquipmentCatalog.Describe(def)}");
             RefreshGold();
             RefreshEquipmentPanel();
         }
@@ -824,7 +826,7 @@ namespace ProjectZx.UI
                 var cape = EquipmentCatalog.Get(GameSave.EquippedCape);
                 var helm = EquipmentCatalog.Get(GameSave.EquippedHelm);
                 string Line(EquipmentDef def, string empty)
-                    => def.Id == EquipmentId.None ? empty : $"{def.DisplayName} ({def.Description})";
+                    => def.Id == EquipmentId.None ? empty : $"{def.DisplayName} ({EquipmentCatalog.Describe(def)})";
                 EquipmentCatalog.CountOwned(out var common, out var rare, out var relic);
                 _equipmentStatusText.text =
                     $"Equipped  ·  {Line(ring, "No ring")}  ·  {Line(neck, "No necklace")}\n"
@@ -901,8 +903,8 @@ namespace ProjectZx.UI
             else
             {
                 label.text = equipped
-                    ? $"{def.DisplayName} ✓\n{rarity} · {def.Description}"
-                    : $"{def.DisplayName}\n{rarity} · {def.Description}";
+                    ? $"{def.DisplayName} ✓\n{rarity} · {EquipmentCatalog.Describe(def)}"
+                    : $"{def.DisplayName}\n{rarity} · {EquipmentCatalog.Describe(def)}";
                 if (icon != null)
                 {
                     icon.sprite = EquipmentCatalog.GetIcon(id);
@@ -1067,10 +1069,10 @@ namespace ProjectZx.UI
             _questAcceptButton = CreateButton(panel.transform, "Accept", new Vector2(-130f, -175f), AcceptFocusedQuest);
             _questTurnInButton = CreateButton(panel.transform, "Turn In", new Vector2(130f, -175f), TurnInFocusedQuest);
             _questNextButton = CreateButton(panel.transform, "Next Task", new Vector2(390f, -175f), CycleQuestFocus);
-            _questMapsButton = CreateButton(panel.transform, "Maps", new Vector2(-130f, -250f), OpenMapSelectFromQuest);
+            _questMapsButton = CreateButton(panel.transform, "Maps", new Vector2(-160f, -250f), OpenMapSelectFromQuest, large: true);
             _questAcceptLabel = _questAcceptButton.GetComponentInChildren<Text>();
             _questTurnInLabel = _questTurnInButton.GetComponentInChildren<Text>();
-            CreateButton(panel.transform, "Close", new Vector2(130f, -250f), () => panel.SetActive(false), large: true);
+            CreateButton(panel.transform, "Close", new Vector2(160f, -250f), () => panel.SetActive(false), large: true);
 
             panel.SetActive(false);
             return panel;
@@ -1161,6 +1163,12 @@ namespace ProjectZx.UI
         public void OpenBrenQuestGiver()
         {
             OpenQuestGiverWithPool(QuestCatalog.BrenQuestIds, QuestId.BrensWatch);
+        }
+
+        /// <summary>Vesper — 450,000 gold for the Necromancer.</summary>
+        public void OpenVesper()
+        {
+            OpenQuestGiverWithPool(QuestCatalog.VesperQuestIds, QuestId.VespersPrice);
         }
 
         void OpenMapSelectFromQuest()
@@ -1286,6 +1294,8 @@ namespace ProjectZx.UI
                     QuestProgress.Available => $"Available  ·  Reward: {rewardSuffix}",
                     QuestProgress.Active => def.Id == QuestId.EmberTithe
                         ? QuestCatalog.EmberTitheProgressLine()
+                        : def.Id == QuestId.VespersPrice
+                            ? QuestCatalog.VespersPriceProgressLine()
                         : string.IsNullOrEmpty(def.ActiveStatusHint)
                             ? "In progress"
                             : def.ActiveStatusHint,
@@ -1471,16 +1481,20 @@ namespace ProjectZx.UI
             {
                 ShowCampQuestToast("Elementalist unlocked — choose it in Build Loadout. No weapon; all three elements.");
             }
+            else if (questId == QuestId.VespersPrice && GameSave.NecromancerUnlocked)
+            {
+                ShowCampQuestToast("Necromancer unlocked — choose it in Build Loadout. Curses linger, and every 10 kills raises a minion.");
+            }
             else if (questId == QuestId.MirasWardrobe)
-                ShowCampQuestToast("Road Cape is in the treasure chest.");
+                ShowCampQuestToast("+10% to Road Cape while you wear it.");
             else if (questId == QuestId.NessasLongBrew)
-                ShowCampQuestToast("Wanderer Cape is in the treasure chest.");
+                ShowCampQuestToast("+10% to Wanderer Cape while you wear it.");
             else if (questId == QuestId.GarricksEdge)
-                ShowCampQuestToast("Silver Signet is in the treasure chest.");
+                ShowCampQuestToast("+10% to Silver Signet while you wear it.");
             else if (questId == QuestId.TovesDepths)
-                ShowCampQuestToast("Pathfinder Hood is in the treasure chest.");
+                ShowCampQuestToast("+10% to Pathfinder Hood while you wear it.");
             else if (questId == QuestId.BrensLongWatch)
-                ShowCampQuestToast("Bat Cape is in the treasure chest.");
+                ShowCampQuestToast("+10% to Bat Cape while you wear it.");
         }
 
 
@@ -1585,6 +1599,8 @@ namespace ProjectZx.UI
                 ? "No weapon attack"
                 : AttackModeCatalog.GetLabel(attackMode, selected);
             var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
+            if (selected == PlayerClass.Necromancer)
+                weaponBlock += "\nCurse: Storm Burst range, damage over 8 seconds. A minion every 10 kills for 30 seconds (max 40).";
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
@@ -1621,7 +1637,8 @@ namespace ProjectZx.UI
                 $"Samurai: {(GameSave.SamuraiUnlocked ? "Unlocked" : "Defeat the Ironvault round 40 boss")}\n" +
                 $"Magician: {(GameSave.MagicianUnlocked ? "Unlocked" : "Reach Endless Front round 80")}\n" +
                 $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n" +
-                $"Elementalist: {(GameSave.ElementalistUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.ElementalistUnlockGold:N0} gold to Thalor")}\n\n" +
+                $"Elementalist: {(GameSave.ElementalistUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.ElementalistUnlockGold:N0} gold to Thalor")}\n" +
+                $"Necromancer: {(GameSave.NecromancerUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.NecromancerUnlockGold:N0} gold to Vesper")}\n\n" +
                 "LIFETIME RECORDS\n" +
                 $"Zombie Kills: {GameSave.LifetimeZombieKills}\n" +
                 $"Boss Kills: {GameSave.LifetimeBossKills}\n" +

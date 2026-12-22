@@ -600,6 +600,9 @@ namespace ProjectZx.Core
                     break;
                 case PlayerClass.Elementalist:
                     break;
+                case PlayerClass.Necromancer:
+                    go.AddComponent<NecromancerCombat>();
+                    break;
                 default:
                     go.AddComponent<PlayerCombat>();
                     break;

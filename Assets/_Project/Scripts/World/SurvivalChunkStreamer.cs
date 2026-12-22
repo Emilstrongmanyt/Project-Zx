@@ -624,6 +624,7 @@ namespace ProjectZx.World
             ShiftAll<DungeonKnightEncounter>(delta);
             ShiftAll<ArrowProjectile>(delta);
             ShiftAll<LightningBoltProjectile>(delta);
+            ShiftAll<NecromancerMinion>(delta);
             ShiftAll<BossFireProjectile>(delta);
             ShiftAll<EnemyRangedProjectile>(delta);
             ShiftAll<WorldSparkle>(delta);

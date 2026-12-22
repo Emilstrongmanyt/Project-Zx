@@ -95,6 +95,7 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(1.2f, 0.6f), 2.4f);
             GameFactory.ReserveClearing(new Vector2(0f, 1.4f), 2.8f);
             GameFactory.ReserveClearing(new Vector2(-3.15f, 0.72f), 1.8f);
+            GameFactory.ReserveClearing(new Vector2(-3.6f, -5.6f), 1.8f);
             GameFactory.ReserveClearing(new Vector2(3.45f, -2.72f), 1.4f);
             GameFactory.ReserveClearing(new Vector2(-5.6f, -1.4f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(-3.2f, 3.5f), 2.2f);
@@ -118,13 +119,9 @@ namespace ProjectZx.Core
                 new Vector3(-2.1f, 1.1f),
                 () => hub.OpenMira(),
                 MedievalNpcLibrary.CampScale);
-            var stall = GameFactory.CreateSprite(
-                "MiraShopStall",
-                CampLandmarkSprites.Stall,
-                new Vector3(-3.15f, 0.72f),
-                1.35f,
-                4);
-            stall.AddComponent<YSortRenderer>().Configure(2);
+            PlaceCampSupply("MiraCrate", "prop_01_TX_Props_Crate", new Vector3(-3.25f, 0.48f), 1.45f);
+            PlaceCampSupply("MiraCrateSmall", "prop_03_TX_Props_Crate_Small", new Vector3(-3.72f, 1.05f), 1.2f);
+            PlaceCampSupply("MiraBarrel", "prop_05_TX_Props_Barrel", new Vector3(-2.72f, 0.18f), 1.35f);
             MedievalNpcLibrary.Create(
                 "CaptainBren",
                 MedievalNpcLibrary.Cast.Bren,
@@ -217,16 +214,30 @@ namespace ProjectZx.Core
                     () => hub.OpenLyraQuestGiver(),
                     MedievalNpcLibrary.QuestScale);
             }
+            MedievalNpcLibrary.Create(
+                "Vesper",
+                MedievalNpcLibrary.Cast.Lyra,
+                new Vector3(-3.6f, -5.6f),
+                () => hub.OpenVesper(),
+                MedievalNpcLibrary.CampScale);
             // Layer Lab stage frame + trophy composite (readable world prop).
             GameFactory.CreateNpc("AchievementBoard", ArtLibrary.AchievementKeeper, new Vector3(0f, 2.8f), () => hub.OpenAchievements(), 0.55f);
             // Layer Lab gold lucky-box chest.
-            GameFactory.CreateNpc("TreasureChest", ArtLibrary.TreasureChest, new Vector3(-6.4f, -0.6f), () => hub.OpenEquipmentChest(), 0.42f);
+            GameFactory.CreateNpc("TreasureChest", ArtLibrary.TreasureChest, new Vector3(-6.4f, -0.6f), () => hub.OpenEquipmentChest(), 0.336f);
 
             var campfireNpc = campfire.AddComponent<NpcInteractable>();
             campfireNpc.Initialize(() => hub.OpenCampfireTravel());
 
             MovementJoystick.EnsureExists();
             CampTipController.EnsureExists();
+        }
+
+        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale)
+        {
+            var sprite = ArtLibrary.CampSupplySprite(resourceName);
+            if (sprite == null) return;
+            var prop = GameFactory.CreateSprite(name, sprite, position, scale, 4);
+            prop.AddComponent<YSortRenderer>().Configure(2);
         }
 
         static void BuildSurvival(SurvivalMapKind mapKind)

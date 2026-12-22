@@ -39,6 +39,7 @@ namespace ProjectZx.HeroEditor
                 PlayerClass.Spearman => new WeaponVisual(SpearId(tier), false, true, paint),
                 PlayerClass.Bowman => new WeaponVisual(BowId(tier), true, false, null),
                 PlayerClass.Magician => new WeaponVisual(WandId(tier), false, false, paint),
+                PlayerClass.Necromancer => new WeaponVisual(WandId(tier), false, false, NecroticStaffPaint(tier)),
                 PlayerClass.Samurai => new WeaponVisual(KatanaId(tier), false, false, paint),
                 PlayerClass.Paladin => new WeaponVisual(MaceId(tier), false, false, paint, ShieldIdForTier(tier)),
                 PlayerClass.Elementalist => new WeaponVisual(string.Empty, false, false),
@@ -104,6 +105,12 @@ namespace ProjectZx.HeroEditor
             <= WeaponMaterialTier.Platinum => "FantasyHeroes.Basic.MeleeWeapon1H.BishopWand",
             _ => "FantasyHeroes.Basic.MeleeWeapon1H.WarlockWand"
         };
+
+        static Color NecroticStaffPaint(WeaponMaterialTier tier)
+        {
+            var tierPaint = PaintForTier(tier) ?? Color.white;
+            return Color.Lerp(new Color(0.38f, 0.16f, 0.48f), tierPaint, 0.28f);
+        }
 
         static Color? PaintForTier(WeaponMaterialTier tier) => tier switch
         {

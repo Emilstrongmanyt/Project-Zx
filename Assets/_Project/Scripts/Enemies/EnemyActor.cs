@@ -168,6 +168,9 @@ namespace ProjectZx.Enemies
         int _bleedTicksRemaining;
         float _bleedTickTimer;
         int _bleedDamageRemaining;
+        int _curseTicksRemaining;
+        float _curseTickTimer;
+        int _curseDamageRemaining;
 
         readonly List<RaycastHit2D> _castHits = new();
         const float BodyAnimFrameSeconds = 0.1f;
@@ -553,6 +556,20 @@ namespace ProjectZx.Enemies
                 _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
         }
 
+        /// <summary>
+        /// Necromancer curse. Total damage was rolled once. Eight ticks, one per second.
+        /// A new cast refreshes the pool and keeps the current tick timer so damage is not delayed.
+        /// </summary>
+        public void ApplyCurse(int totalDamage)
+        {
+            if (!IsAlive || totalDamage <= 0) return;
+            _curseDamageRemaining = totalDamage;
+            _curseTicksRemaining = 8;
+            if (_curseTickTimer <= 0f)
+                _curseTickTimer = 1f;
+            RefreshStatusTint();
+        }
+
         /// <summary>Hero talent freeze. Stops bosses and flying enemies, unlike Frost Tip chill.</summary>
         public void ApplyHardFreeze(float duration)
         {
@@ -697,13 +714,7 @@ namespace ProjectZx.Enemies
         {
             if (_renderer == null || IsHardFrozen) return;
             if (IsChilled) return;
-            if (_bleedTicksRemaining > 0)
-            {
-                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
-                return;
-            }
-
-            _renderer.color = _baseColor;
+            RefreshStatusTint();
         }
 
         void SetupFireBreathFx()
@@ -1162,6 +1173,7 @@ namespace ProjectZx.Enemies
             UpdateHardFreeze();
             UpdateIgnite();
             UpdateBleed();
+            UpdateCurse();
             UpdateBossBPhase();
             _contactCooldown -= Time.deltaTime;
             _fireBreathCooldown -= Time.deltaTime;
@@ -1255,8 +1267,7 @@ namespace ProjectZx.Enemies
             _chillTimer -= Time.deltaTime;
             if (_chillTimer > 0f) return;
             _chillTimer = 0f;
-            if (_renderer != null && !IsHardFrozen)
-                _renderer.color = _baseColor;
+            RefreshStatusTint();
         }
 
         void UpdateHardFreeze()
@@ -1268,15 +1279,7 @@ namespace ProjectZx.Enemies
             if (_hardFreezeTimer > 0f) return;
 
             _hardFreezeTimer = 0f;
-            if (_renderer == null) return;
-            if (IsChilled)
-                _renderer.color = new Color(0.55f, 0.82f, 1f, 1f);
-            else if (_bleedTicksRemaining > 0)
-                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
-            else if (_igniteTicksRemaining > 0)
-                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.32f, 0.28f, 1f), 0.25f);
-            else
-                _renderer.color = _baseColor;
+            RefreshStatusTint();
         }
 
         void UpdateSprint()
@@ -1576,6 +1579,24 @@ namespace ProjectZx.Enemies
             if (_hp <= 0) Die();
         }
 
+        /// <summary>Minion swing. A killing blow is credited before the normal death.</summary>
+        public void TakeMinionDamage(int amount, bool isCrit = false)
+        {
+            if (!IsAlive || amount <= 0) return;
+            if (SpecialRole == EnemySpecialRole.Bulwark && PlayerIsInFront())
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.45f));
+            DpsTracker.Record(amount);
+            ShowHitSprite();
+            FloatingDamageNumber.Spawn(transform.position, amount, isHeroHit: false, isCrit: isCrit);
+            _hp -= amount;
+            UpdateBossBPhase();
+            if (_hp <= 0)
+            {
+                NecromancerRoster.NotifyKill(this);
+                Die();
+            }
+        }
+
         void TakeBurnDamage(int amount)
         {
             if (!IsAlive || amount <= 0) return;
@@ -1625,8 +1646,7 @@ namespace ProjectZx.Enemies
         {
             if (_bleedTicksRemaining <= 0)
             {
-                if (_renderer != null && _chillTimer <= 0f && !IsHardFrozen)
-                    _renderer.color = _baseColor;
+                RefreshStatusTint();
                 return;
             }
 
@@ -1641,8 +1661,72 @@ namespace ProjectZx.Enemies
             _bleedDamageRemaining = Mathf.Max(0, _bleedDamageRemaining - tickDamage);
             _bleedTicksRemaining--;
             TakeBleedDamage(tickDamage);
-            if (_bleedTicksRemaining <= 0 && _renderer != null && _chillTimer <= 0f && !IsHardFrozen)
-                _renderer.color = _baseColor;
+            if (_bleedTicksRemaining <= 0)
+                RefreshStatusTint();
+        }
+
+        void UpdateCurse()
+        {
+            if (_curseTicksRemaining <= 0) return;
+
+            _curseTickTimer -= Time.deltaTime;
+            if (_curseTickTimer > 0f) return;
+
+            _curseTickTimer = 1f;
+            var ticksLeft = _curseTicksRemaining;
+            var tickDamage = ticksLeft <= 1
+                ? _curseDamageRemaining
+                : Mathf.Max(1, _curseDamageRemaining / ticksLeft);
+            _curseDamageRemaining = Mathf.Max(0, _curseDamageRemaining - tickDamage);
+            _curseTicksRemaining--;
+            TakeCurseDamage(tickDamage);
+            if (_curseTicksRemaining <= 0)
+                RefreshStatusTint();
+        }
+
+        void TakeCurseDamage(int amount)
+        {
+            if (!IsAlive || amount <= 0) return;
+            DpsTracker.Record(amount);
+            ShowHitSprite();
+            FloatingDamageNumber.Spawn(transform.position, amount, isHeroHit: false, isCrit: false);
+            _hp -= amount;
+            UpdateBossBPhase();
+            if (_hp <= 0)
+            {
+                NecromancerRoster.NotifyKill(this);
+                Die();
+            }
+        }
+
+        void RefreshStatusTint()
+        {
+            if (_renderer == null || IsHardFrozen) return;
+            if (IsChilled)
+            {
+                _renderer.color = new Color(0.55f, 0.82f, 1f, 1f);
+                return;
+            }
+
+            if (_bleedTicksRemaining > 0)
+            {
+                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.45f, 1f), 0.5f);
+                return;
+            }
+
+            if (_igniteTicksRemaining > 0)
+            {
+                _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.32f, 0.28f, 1f), 0.25f);
+                return;
+            }
+
+            if (_curseTicksRemaining > 0)
+            {
+                _renderer.color = Color.Lerp(_baseColor, new Color(0.62f, 0.28f, 0.95f, 1f), 0.55f);
+                return;
+            }
+
+            _renderer.color = _baseColor;
         }
 
         void UpdateBossBPhase()

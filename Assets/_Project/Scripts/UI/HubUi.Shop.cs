@@ -28,6 +28,7 @@ namespace ProjectZx.UI
             public Button MagicianButton;
             public Button PaladinButton;
             public Button ElementalistButton;
+            public Button NecromancerButton;
         }
 
         ClassPickerRefs _loadoutClassPicker;
@@ -208,7 +209,7 @@ namespace ProjectZx.UI
 
             var classBlock = CreateStack(body, 8f, 760f);
             CreateLayoutText(classBlock, "Choose Class", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 88f, TextAnchor.MiddleCenter);
+            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 112f, TextAnchor.MiddleCenter);
 
             var classGrid = CreateStack(body, 12f, 764f);
             var batterRow = CreatePairRow(classGrid, 764f, 88f);
@@ -224,7 +225,8 @@ namespace ProjectZx.UI
                 SamuraiButton = CreateClassButton(spearmanRow, "Samurai", () => SelectClass(PlayerClass.Samurai)),
                 MagicianButton = CreateClassButton(bowmanRow, "Magician", () => SelectClass(PlayerClass.Magician)),
                 PaladinButton = CreateClassButton(bowmanRow, "Paladin", () => SelectClass(PlayerClass.Paladin)),
-                ElementalistButton = CreateClassButton(elementalistRow, "Elementalist", () => SelectClass(PlayerClass.Elementalist))
+                ElementalistButton = CreateClassButton(elementalistRow, "Elementalist", () => SelectClass(PlayerClass.Elementalist)),
+                NecromancerButton = CreateClassButton(elementalistRow, "Necromancer", () => SelectClass(PlayerClass.Necromancer))
             };
 
             var technique = CreateStack(body, 12f, 760f);
@@ -273,6 +275,7 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Magician && !GameSave.MagicianUnlocked) return;
             if (playerClass == PlayerClass.Paladin && !GameSave.PaladinUnlocked) return;
             if (playerClass == PlayerClass.Elementalist && !GameSave.ElementalistUnlocked) return;
+            if (playerClass == PlayerClass.Necromancer && !GameSave.NecromancerUnlocked) return;
             GameSave.SelectedClass = playerClass;
             RefreshLoadoutPanel();
             CampHeroManager.Instance?.RefreshAppearance();
@@ -563,6 +566,7 @@ namespace ProjectZx.UI
                 PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Slow casts.",
                 PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
                 PlayerClass.Elementalist => "Elementalist — no weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
+                PlayerClass.Necromancer => "Necromancer — staff curses in Storm Burst range over 8 seconds. Every 10 kills raises a minion for 30 seconds (max 40).",
                 _ => "Batter — close bat and a full 360° whirlwind. No extra defense or range."
             };
         }
@@ -577,6 +581,7 @@ namespace ProjectZx.UI
                 PlayerClass.Magician => "Magician",
                 PlayerClass.Paladin => "Paladin",
                 PlayerClass.Elementalist => "Elementalist",
+                PlayerClass.Necromancer => "Necromancer",
                 _ => "Batter"
             };
         }
@@ -598,6 +603,11 @@ namespace ProjectZx.UI
                 PlayerClass.Elementalist,
                 GameSave.ElementalistUnlocked,
                 "Elementalist\n300,000 gold to Thalor");
+            RefreshClassButton(
+                picker.NecromancerButton,
+                PlayerClass.Necromancer,
+                GameSave.NecromancerUnlocked,
+                "Necromancer\n450,000 gold to Vesper");
         }
 
         static void RefreshClassButton(Button button, PlayerClass playerClass, bool unlocked, string lockedLabel)
@@ -801,7 +811,7 @@ namespace ProjectZx.UI
                     var meleeCap = StatCaps.ScaleAttackRangeMultiplier(PlayerClass.Batter, fullCap);
                     return
                         "Each rank: +5% permanent attack range.\n\n" +
-                        "Bowman, Magician, and Elementalist use the full bonus. Elementalist spends it on spell range.\n" +
+                        "Bowman, Magician, Elementalist, and Necromancer use the full bonus. Elementalist spends it on spell range.\n" +
                         "Bat, spear, katana, and mace keep one quarter of every range bonus, including level-up picks.\n\n" +
                         $"Full multiplier: x{full:0.##}  ·  Cap x{fullCap:0.#}\n" +
                         $"Melee multiplier: x{melee:0.##}  ·  Cap x{meleeCap:0.##}\n" +

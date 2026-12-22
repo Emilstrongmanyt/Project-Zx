@@ -54,6 +54,7 @@ namespace ProjectZx.Core
         const string AttackModeMagicianKey = "zx_attack_magician";
         const string AttackModeSamuraiKey = "zx_attack_samurai";
         const string AttackModePaladinKey = "zx_attack_paladin";
+        const string AttackModeNecromancerKey = "zx_attack_necromancer";
         const string ZombieKillsKey = "zx_lifetime_zombie_kills";
         const string BossKillsKey = "zx_lifetime_boss_kills";
         const string DeathsKey = "zx_lifetime_deaths";
@@ -1235,6 +1236,7 @@ namespace ProjectZx.Core
             if (playerClass == PlayerClass.Samurai && !SamuraiUnlocked) return PlayerClass.Batter;
             if (playerClass == PlayerClass.Paladin && !PaladinUnlocked) return PlayerClass.Batter;
             if (playerClass == PlayerClass.Elementalist && !ElementalistUnlocked) return PlayerClass.Batter;
+            if (playerClass == PlayerClass.Necromancer && !NecromancerUnlocked) return PlayerClass.Batter;
             return playerClass;
         }
 
@@ -1265,6 +1267,7 @@ namespace ProjectZx.Core
                 PlayerClass.Magician => AttackModeMagicianKey,
                 PlayerClass.Samurai => AttackModeSamuraiKey,
                 PlayerClass.Paladin => AttackModePaladinKey,
+                PlayerClass.Necromancer => AttackModeNecromancerKey,
                 _ => AttackModeBatterKey
             };
         }
@@ -1310,6 +1313,15 @@ namespace ProjectZx.Core
                 PlayerPrefs.SetInt(ElementalistUnlockedKey, value ? 1 : 0);
                 PlayerPrefs.Save();
             }
+        }
+
+        /// <summary>Gold turned in to Vesper to unlock Necromancer.</summary>
+        public const int NecromancerUnlockGold = 450000;
+
+        public static bool NecromancerUnlocked
+        {
+            get => ReadFlag("zx_necromancer_unlocked");
+            set => WriteFlag("zx_necromancer_unlocked", value);
         }
 
         public static int LifetimeDeaths
@@ -1834,6 +1846,18 @@ namespace ProjectZx.Core
         {
             get => ReadFlag("zx_quest_bren_long_completed");
             set => WriteFlag("zx_quest_bren_long_completed", value);
+        }
+
+        public static bool QuestVespersPriceAccepted
+        {
+            get => ReadFlag("zx_quest_vesper_price_accepted");
+            set => WriteFlag("zx_quest_vesper_price_accepted", value);
+        }
+
+        public static bool QuestVespersPriceCompleted
+        {
+            get => ReadFlag("zx_quest_vesper_price_completed");
+            set => WriteFlag("zx_quest_vesper_price_completed", value);
         }
 
         static bool ReadFlag(string key) => PlayerPrefs.GetInt(key, 0) == 1;

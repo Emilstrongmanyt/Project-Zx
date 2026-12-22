@@ -1,4 +1,5 @@
 using System.Collections;
+using ProjectZx.Combat;
 using ProjectZx.Core;
 using ProjectZx.Enemies;
 using ProjectZx.Player;
@@ -42,6 +43,7 @@ namespace ProjectZx.Waves
         public void Begin(Transform player, GameHud hud, SurvivalMapKind mapKind)
         {
             EnemyRegistry.Clear();
+            NecromancerRoster.Reset();
             LootPickup.InvalidatePlayerCache();
             _player = player;
             _hud = hud;

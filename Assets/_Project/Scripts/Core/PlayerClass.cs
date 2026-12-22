@@ -9,6 +9,8 @@ namespace ProjectZx.Core
         Samurai = 4,
         Paladin = 5,
         /// <summary>No weapon attack. Casts fireball, ice boomerang, and thunder together.</summary>
-        Elementalist = 6
+        Elementalist = 6,
+        /// <summary>Staff curses in Storm Burst range. Every 10 kills raises a minion.</summary>
+        Necromancer = 7
     }
 }
