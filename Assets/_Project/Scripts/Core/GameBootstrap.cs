@@ -101,6 +101,7 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(-3.2f, 3.5f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(5.6f, 3.8f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(6.4f, 0.2f), 2.2f);
+            ReserveCampProgression();
 
             GameFactory.ScatterArenaObstacles(
                 ArenaBounds.CampWidth - ArenaBounds.WaterMargin * 2f,
@@ -224,6 +225,7 @@ namespace ProjectZx.Core
             GameFactory.CreateNpc("AchievementBoard", ArtLibrary.AchievementKeeper, new Vector3(0f, 2.8f), () => hub.OpenAchievements(), 0.55f);
             // Layer Lab gold lucky-box chest.
             GameFactory.CreateNpc("TreasureChest", ArtLibrary.TreasureChest, new Vector3(-6.4f, -0.6f), () => hub.OpenEquipmentChest(), 0.336f);
+            PlaceCampProgression();
 
             var campfireNpc = campfire.AddComponent<NpcInteractable>();
             campfireNpc.Initialize(() => hub.OpenCampfireTravel());
@@ -238,6 +240,105 @@ namespace ProjectZx.Core
             if (sprite == null) return;
             var prop = GameFactory.CreateSprite(name, sprite, position, scale, 4);
             prop.AddComponent<YSortRenderer>().Configure(2);
+        }
+
+        /// <summary>
+        /// Keep trees off the structures that appear as each survival map unlocks.
+        /// </summary>
+        static void ReserveCampProgression()
+        {
+            if (!GameSave.InsideMapUnlocked) return;
+
+            GameFactory.ReserveClearing(new Vector2(0f, -8.85f), 1.9f);
+            GameFactory.ReserveClearing(new Vector2(-10.6f, 0.2f), 2.15f);
+            GameFactory.ReserveClearing(new Vector2(5.9f, -6.2f), 1.2f);
+
+            if (!GameSave.DungeonMapUnlocked) return;
+            GameFactory.ReserveClearing(new Vector2(0f, 8.75f), 2.35f);
+            GameFactory.ReserveClearing(new Vector2(-5.15f, -7.75f), 1.4f);
+            GameFactory.ReserveClearing(new Vector2(3.65f, -7.35f), 1.4f);
+            GameFactory.ReserveClearing(new Vector2(-6.5f, -8.6f), 1.55f);
+            GameFactory.ReserveClearing(new Vector2(6.5f, -8.6f), 1.55f);
+
+            if (!GameSave.CryptMapUnlocked) return;
+            GameFactory.ReserveClearing(new Vector2(-9.15f, 7.45f), 2.6f);
+            GameFactory.ReserveClearing(new Vector2(-3.6f, 10.65f), 2f);
+            GameFactory.ReserveClearing(new Vector2(0f, 10.65f), 2f);
+            GameFactory.ReserveClearing(new Vector2(3.6f, 10.65f), 2f);
+
+            if (!GameSave.UnlimitedMapUnlocked) return;
+            GameFactory.ReserveClearing(new Vector2(-4.8f, -8.6f), 3f);
+            GameFactory.ReserveClearing(new Vector2(4.8f, -8.6f), 3f);
+        }
+
+        /// <summary>
+        /// Each newly unlocked map adds a layer to the camp.
+        /// Halls raise a gate and a well, Ironvault adds the stone yard,
+        /// the Ossuary walls that yard in, and the Endless Front turns the
+        /// south gate into a keep.
+        /// </summary>
+        static void PlaceCampProgression()
+        {
+            if (!GameSave.InsideMapUnlocked) return;
+
+            PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f);
+            PlaceCampSupply("CampWell", "prop_18_TX_Props_Well", new Vector3(-10.6f, 0.35f), 2.15f);
+            PlaceCampSupply("CampPotA", "prop_08_TX_Props_Pot_A", new Vector3(-9.7f, -0.55f), 1.25f);
+            PlaceCampSupply("CampPotB", "prop_09_TX_Props_Pot_B", new Vector3(-11.45f, -0.15f), 1.2f);
+            PlaceCampSupply("CampRoadSign", "prop_06_TX_Props_Road_Sign_E", new Vector3(5.9f, -6.2f), 1.85f);
+
+            if (!GameSave.DungeonMapUnlocked) return;
+
+            PlaceCampSupply("CampStatue", "prop_11_TX_Props_Statue", new Vector3(0f, 8.75f), 2.2f);
+            PlaceCampSupply("CampLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-1.75f, 8.05f), 1.75f);
+            PlaceCampSupply("CampLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(1.75f, 8.05f), 1.75f);
+            PlaceCampSupply("CampBenchWest", "rock_12_TX_Props_Stone_Bench_W", new Vector3(-5.15f, -7.75f), 1.65f);
+            PlaceCampSupply("CampBenchEast", "rock_13_TX_Props_Stone_Bench_E", new Vector3(3.65f, -7.35f), 1.65f);
+            PlaceCampSupply("CampPillarWest", "rock_21_TX_Props_Pillar", new Vector3(-6.35f, -8.6f), 2.15f);
+            PlaceCampSupply("CampPillarEast", "rock_21_TX_Props_Pillar", new Vector3(6.35f, -8.6f), 2.15f);
+            PlaceCampSupply("CampYardLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-6.7f, -7.35f), 1.6f);
+            PlaceCampSupply("CampYardLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(4.55f, -7.25f), 1.6f);
+
+            if (!GameSave.CryptMapUnlocked) return;
+
+            PlaceCampSupply("CampAltar", "prop_12_TX_Props_Altar", new Vector3(-9.15f, 7.15f), 1.45f);
+            PlaceCampSupply("CampRuneWest", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-11.05f, 6.85f), 2.15f);
+            PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f);
+            PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f);
+            PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f);
+
+            if (!GameSave.UnlimitedMapUnlocked) return;
+
+            PlaceCampBrickRun("CampKeepWallWest", -8.72f, -7.7f, -1.75f, 1.48f, 3.5f);
+            PlaceCampBrickRun("CampKeepWallEast", -8.72f, 1.75f, 7.7f, 1.48f, 3.5f);
+            PlaceCampBrickRun("CampKeepBackWest", -8.08f, -7.7f, -1.75f, 1.48f, 3.5f);
+            PlaceCampBrickRun("CampKeepBackEast", -8.08f, 1.75f, 7.7f, 1.48f, 3.5f);
+            PlaceCampSupply("CampJambWest", "rock_21_TX_Props_Pillar", new Vector3(-2.05f, -8.35f), 2.3f);
+            PlaceCampSupply("CampJambEast", "rock_21_TX_Props_Pillar", new Vector3(2.05f, -8.35f), 2.3f);
+            PlaceCampSupply("CampTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-7.15f, -8.25f), 2.4f);
+            PlaceCampSupply("CampTowerEast", "rock_21_TX_Props_Pillar", new Vector3(7.15f, -8.25f), 2.4f);
+            PlaceCampSupply("CampTowerLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-7.85f, -7.55f), 1.55f);
+            PlaceCampSupply("CampTowerLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(7.85f, -7.55f), 1.55f);
+            PlaceCampSupply("CampNorthTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-4.9f, 10.55f), 2.45f);
+            PlaceCampSupply("CampNorthTowerEast", "rock_21_TX_Props_Pillar", new Vector3(4.9f, 10.55f), 2.45f);
+        }
+
+        static void PlaceCampBrickRun(string name, float y, float startX, float endX, float spacing, float scale)
+        {
+            if (spacing < 0.2f) return;
+            if (endX < startX)
+            {
+                var swap = startX;
+                startX = endX;
+                endX = swap;
+            }
+
+            var count = 0;
+            for (var x = startX; x <= endX + 0.02f; x += spacing)
+            {
+                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale);
+                count++;
+            }
         }
 
         static void BuildSurvival(SurvivalMapKind mapKind)

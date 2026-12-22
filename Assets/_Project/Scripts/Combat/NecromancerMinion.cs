@@ -89,7 +89,8 @@ namespace ProjectZx.Combat
             _renderer = gameObject.AddComponent<SpriteRenderer>();
             _renderer.sprite = body.sprite;
             _renderer.flipX = body.flipX;
-            _renderer.color = new Color(0.55f, 0.78f, 0.58f, 0.94f);
+            // Slight green wash so a raised minion stays distinct from the living horde.
+            _renderer.color = new Color(0.64f, 1f, 0.68f, 1f);
             _renderer.sortingOrder = 6;
             gameObject.AddComponent<YSortRenderer>().Configure(2);
 
