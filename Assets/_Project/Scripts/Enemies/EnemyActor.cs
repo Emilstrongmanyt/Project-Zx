@@ -1597,7 +1597,7 @@ namespace ProjectZx.Enemies
             if (_hp <= 0) Die();
         }
 
-        /// <summary>Minion swing. A killing blow is credited before the normal death.</summary>
+        /// <summary>Minion swing. Death credit happens in <see cref="Die"/>.</summary>
         public void TakeMinionDamage(int amount, bool isCrit = false)
         {
             if (!IsAlive || amount <= 0) return;
@@ -1609,10 +1609,7 @@ namespace ProjectZx.Enemies
             _hp -= amount;
             UpdateBossBPhase();
             if (_hp <= 0)
-            {
-                NecromancerRoster.NotifyKill(this);
                 Die();
-            }
         }
 
         void TakeBurnDamage(int amount)
@@ -1711,10 +1708,7 @@ namespace ProjectZx.Enemies
             _hp -= amount;
             UpdateBossBPhase();
             if (_hp <= 0)
-            {
-                NecromancerRoster.NotifyKill(this);
                 Die();
-            }
         }
 
         void RefreshStatusTint()
@@ -1960,6 +1954,8 @@ namespace ProjectZx.Enemies
                 ArenaVictoryGate.Spawn(pos + Vector2.up * 0.5f);
             }
 
+            // Every death counts, including shadowbolts. The body is still intact here.
+            NecromancerRoster.NotifyKill(this);
             Destroy(gameObject);
         }
     }

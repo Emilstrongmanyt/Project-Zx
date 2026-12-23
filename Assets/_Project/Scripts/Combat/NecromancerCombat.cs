@@ -197,7 +197,7 @@ namespace ProjectZx.Combat
 
             var go = new GameObject("ShadowBolt");
             go.transform.position = origin + dir * 0.28f;
-            go.transform.localScale = Vector3.one * 0.78f;
+            go.transform.localScale = Vector3.one * 0.546f;
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = ArtLibrary.GetFireballFrame(0);
             renderer.color = Tint;
@@ -337,14 +337,14 @@ namespace ProjectZx.Combat
             _renderer.sprite = ArtLibrary.GetFireballFrame(2);
             _renderer.color = new Color(0.55f, 0.22f, 0.9f, 0.85f);
             _renderer.sortingOrder = 30;
-            transform.localScale = Vector3.one * 0.55f;
+            transform.localScale = Vector3.one * 0.385f;
         }
 
         void Update()
         {
             _age += Time.deltaTime;
             var u = Mathf.Clamp01(_age / Duration);
-            transform.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.35f, u);
+            transform.localScale = Vector3.one * Mathf.Lerp(0.385f, 0.945f, u);
             if (_renderer != null)
             {
                 var color = _renderer.color;

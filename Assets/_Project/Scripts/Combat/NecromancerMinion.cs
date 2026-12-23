@@ -31,9 +31,10 @@ namespace ProjectZx.Combat
             if (GameSessionContext.SelectedClass != PlayerClass.Necromancer) return;
             if (victim == null) return;
 
+            if (victim.IsBoss) return;
+
             _kills++;
-            if (_kills % KillsPerMinion != 0) return;
-            if (victim.IsBoss || _alive >= MaxMinions) return;
+            if (_kills % KillsPerMinion != 0 || _alive >= MaxMinions) return;
             if (NecromancerMinion.TrySpawn(victim))
                 _alive++;
         }

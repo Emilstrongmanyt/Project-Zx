@@ -234,12 +234,26 @@ namespace ProjectZx.Core
             CampTipController.EnsureExists();
         }
 
-        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale)
+        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale, bool solid = false)
         {
             var sprite = ArtLibrary.CampSupplySprite(resourceName);
             if (sprite == null) return;
             var prop = GameFactory.CreateSprite(name, sprite, position, scale, 4);
             prop.AddComponent<YSortRenderer>().Configure(2);
+            if (solid)
+                AddStructureCollider(prop, sprite);
+        }
+
+        /// <summary>
+        /// Footprint at the base of a building so the hero stops on the art instead of walking through it.
+        /// </summary>
+        static void AddStructureCollider(GameObject prop, Sprite sprite)
+        {
+            var box = prop.AddComponent<BoxCollider2D>();
+            var bounds = sprite.bounds;
+            var height = Mathf.Max(0.28f, bounds.size.y * 0.7f);
+            box.size = new Vector2(Mathf.Max(0.32f, bounds.size.x * 0.92f), height);
+            box.offset = new Vector2(bounds.center.x, bounds.min.y + height * 0.5f);
         }
 
         /// <summary>
@@ -281,29 +295,29 @@ namespace ProjectZx.Core
         {
             if (!GameSave.InsideMapUnlocked) return;
 
-            PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f);
-            PlaceCampSupply("CampWell", "prop_18_TX_Props_Well", new Vector3(-10.6f, 0.35f), 2.15f);
+            PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f, true);
+            PlaceCampSupply("CampWell", "prop_18_TX_Props_Well", new Vector3(-10.6f, 0.35f), 2.15f, true);
             PlaceCampSupply("CampPotA", "prop_08_TX_Props_Pot_A", new Vector3(-9.7f, -0.55f), 1.25f);
             PlaceCampSupply("CampPotB", "prop_09_TX_Props_Pot_B", new Vector3(-11.45f, -0.15f), 1.2f);
             PlaceCampSupply("CampRoadSign", "prop_06_TX_Props_Road_Sign_E", new Vector3(5.9f, -6.2f), 1.85f);
 
             if (!GameSave.DungeonMapUnlocked) return;
 
-            PlaceCampSupply("CampStatue", "prop_11_TX_Props_Statue", new Vector3(0f, 8.75f), 2.2f);
+            PlaceCampSupply("CampStatue", "prop_11_TX_Props_Statue", new Vector3(0f, 8.75f), 2.2f, true);
             PlaceCampSupply("CampLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-1.75f, 8.05f), 1.75f);
             PlaceCampSupply("CampLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(1.75f, 8.05f), 1.75f);
             PlaceCampSupply("CampBenchWest", "rock_12_TX_Props_Stone_Bench_W", new Vector3(-5.15f, -7.75f), 1.65f);
             PlaceCampSupply("CampBenchEast", "rock_13_TX_Props_Stone_Bench_E", new Vector3(3.65f, -7.35f), 1.65f);
-            PlaceCampSupply("CampPillarWest", "rock_21_TX_Props_Pillar", new Vector3(-6.35f, -8.6f), 2.15f);
-            PlaceCampSupply("CampPillarEast", "rock_21_TX_Props_Pillar", new Vector3(6.35f, -8.6f), 2.15f);
+            PlaceCampSupply("CampPillarWest", "rock_21_TX_Props_Pillar", new Vector3(-6.35f, -8.6f), 2.15f, true);
+            PlaceCampSupply("CampPillarEast", "rock_21_TX_Props_Pillar", new Vector3(6.35f, -8.6f), 2.15f, true);
             PlaceCampSupply("CampYardLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-6.7f, -7.35f), 1.6f);
             PlaceCampSupply("CampYardLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(4.55f, -7.25f), 1.6f);
 
             if (!GameSave.CryptMapUnlocked) return;
 
-            PlaceCampSupply("CampAltar", "prop_12_TX_Props_Altar", new Vector3(-9.15f, 7.15f), 1.45f);
-            PlaceCampSupply("CampRuneWest", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-11.05f, 6.85f), 2.15f);
-            PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f);
+            PlaceCampSupply("CampAltar", "prop_12_TX_Props_Altar", new Vector3(-9.15f, 7.15f), 1.45f, true);
+            PlaceCampSupply("CampRuneWest", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-11.05f, 6.85f), 2.15f, true);
+            PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f, true);
             PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f);
             PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f);
 
@@ -313,14 +327,14 @@ namespace ProjectZx.Core
             PlaceCampBrickRun("CampKeepWallEast", -8.72f, 1.75f, 7.7f, 1.48f, 3.5f);
             PlaceCampBrickRun("CampKeepBackWest", -8.08f, -7.7f, -1.75f, 1.48f, 3.5f);
             PlaceCampBrickRun("CampKeepBackEast", -8.08f, 1.75f, 7.7f, 1.48f, 3.5f);
-            PlaceCampSupply("CampJambWest", "rock_21_TX_Props_Pillar", new Vector3(-2.05f, -8.35f), 2.3f);
-            PlaceCampSupply("CampJambEast", "rock_21_TX_Props_Pillar", new Vector3(2.05f, -8.35f), 2.3f);
-            PlaceCampSupply("CampTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-7.15f, -8.25f), 2.4f);
-            PlaceCampSupply("CampTowerEast", "rock_21_TX_Props_Pillar", new Vector3(7.15f, -8.25f), 2.4f);
+            PlaceCampSupply("CampJambWest", "rock_21_TX_Props_Pillar", new Vector3(-2.05f, -8.35f), 2.3f, true);
+            PlaceCampSupply("CampJambEast", "rock_21_TX_Props_Pillar", new Vector3(2.05f, -8.35f), 2.3f, true);
+            PlaceCampSupply("CampTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-7.15f, -8.25f), 2.4f, true);
+            PlaceCampSupply("CampTowerEast", "rock_21_TX_Props_Pillar", new Vector3(7.15f, -8.25f), 2.4f, true);
             PlaceCampSupply("CampTowerLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-7.85f, -7.55f), 1.55f);
             PlaceCampSupply("CampTowerLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(7.85f, -7.55f), 1.55f);
-            PlaceCampSupply("CampNorthTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-4.9f, 10.55f), 2.45f);
-            PlaceCampSupply("CampNorthTowerEast", "rock_21_TX_Props_Pillar", new Vector3(4.9f, 10.55f), 2.45f);
+            PlaceCampSupply("CampNorthTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-4.9f, 10.55f), 2.45f, true);
+            PlaceCampSupply("CampNorthTowerEast", "rock_21_TX_Props_Pillar", new Vector3(4.9f, 10.55f), 2.45f, true);
         }
 
         static void PlaceCampBrickRun(string name, float y, float startX, float endX, float spacing, float scale)
@@ -336,7 +350,7 @@ namespace ProjectZx.Core
             var count = 0;
             for (var x = startX; x <= endX + 0.02f; x += spacing)
             {
-                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale);
+                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale, true);
                 count++;
             }
         }
