@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.Enemies;
 using ProjectZx.Player;
+using ProjectZx.UI;
 using ProjectZx.World;
 using UnityEngine;
 
@@ -446,9 +447,21 @@ namespace ProjectZx.Combat
         public static bool TryAbsorbHit(Vector2 point, float radius, int damage)
         {
             if (!IsActive || damage <= 0) return false;
-            if (Vector2.Distance(point, Active.transform.position) > radius) return false;
+            var reach = Mathf.Max(radius, Active.BodyRadius);
+            if (Vector2.Distance(point, Active.transform.position) > reach) return false;
             Active.TakeHit(damage);
             return true;
+        }
+
+        public float BodyRadius
+        {
+            get
+            {
+                var extent = _renderer != null && _renderer.sprite != null
+                    ? _renderer.sprite.bounds.extents.x * Mathf.Abs(transform.lossyScale.x)
+                    : 1.2f;
+                return Mathf.Clamp(extent * 0.42f, 1.15f, 2.2f);
+            }
         }
 
         public void TakeHit(int amount)
@@ -456,6 +469,7 @@ namespace ProjectZx.Combat
             if (!IsLiving || amount <= 0) return;
             _hp -= amount;
             HitFlash.FlashSprite(gameObject);
+            FloatingDamageNumber.Spawn(transform.position + Vector3.up * 0.8f, amount, isHeroHit: false);
             RefreshBar();
             if (_hp > 0) return;
             Destroy(gameObject);
@@ -479,6 +493,7 @@ namespace ProjectZx.Combat
             _renderer.sprite = _stand[0];
             _renderer.color = Tint;
             _renderer.sortingOrder = 8;
+            gameObject.AddComponent<HitFlash>().SetBaseColor(Tint);
             gameObject.AddComponent<YSortRenderer>().Configure(4);
 
             var stats = GameObject.FindGameObjectWithTag("Player")?.GetComponent<PlayerStats>();
@@ -497,12 +512,16 @@ namespace ProjectZx.Combat
         {
             var root = new GameObject("BossHp");
             root.transform.SetParent(transform, false);
-            root.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+            var parent = transform.localScale;
+            var invX = Mathf.Abs(parent.x) > 0.001f ? 1f / parent.x : 1f;
+            var invY = Mathf.Abs(parent.y) > 0.001f ? 1f / parent.y : 1f;
+            var top = _renderer != null && _renderer.sprite != null ? _renderer.sprite.bounds.max.y : 0.7f;
+            root.transform.localPosition = new Vector3(0f, top + 0.22f * invY, 0f);
+            root.transform.localScale = new Vector3(1.55f * invX, 0.16f * invY, 1f);
             var back = root.AddComponent<SpriteRenderer>();
             back.sprite = BarSprite();
             back.color = new Color(0.08f, 0.1f, 0.08f, 0.9f);
             back.sortingOrder = 40;
-            root.transform.localScale = new Vector3(1.4f, 0.14f, 1f);
 
             var fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(root.transform, false);

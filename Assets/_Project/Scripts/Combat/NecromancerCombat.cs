@@ -280,8 +280,11 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || enemy == direct || !enemy.IsAlive || AlreadyHit(enemy)) continue;
-                if (Vector2.Distance(pos, enemy.transform.position) > SplashRadius) continue;
-                Remember(enemy);
+                var to = (Vector2)enemy.transform.position - pos;
+                if (to.sqrMagnitude > SplashRadius * SplashRadius) continue;
+                // Leave the enemy straight ahead for the next pierce impact.
+                var along = Vector2.Dot(to, _dir);
+                if (along > 0.2f && (to - _dir * along).sqrMagnitude < 0.2f) continue;
                 CombatDamage.Apply(_source, enemy, SplashDamage * _damageScale);
             }
         }

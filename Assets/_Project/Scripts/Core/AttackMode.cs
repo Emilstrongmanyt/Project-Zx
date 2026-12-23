@@ -74,7 +74,7 @@ namespace ProjectZx.Core
                 AttackMode.PiercingShot =>
                     "Arrow pierces up to 5 enemies (full damage on first, 50% on each after).",
                 AttackMode.StormBurst =>
-                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus. Every hit has a 20% chance to chain.",
+                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus. Each bolt has a 20% chance to chain once.",
                 AttackMode.Standard when playerClass == PlayerClass.Bowman =>
                     "Single focused arrow shot (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Spearman =>

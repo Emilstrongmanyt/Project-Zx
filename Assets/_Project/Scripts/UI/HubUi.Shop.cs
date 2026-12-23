@@ -563,7 +563,7 @@ namespace ProjectZx.UI
                 PlayerClass.Spearman => "Spearman — long reach and a hard jab. Sweep is 240°, not a full spin.",
                 PlayerClass.Bowman => "Bowman — longest range and high crit. Weak once a pack reaches you.",
                 PlayerClass.Samurai => "Samurai — close multi-hit crits. Each swing hits softer until a crit lands.",
-                PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Every hit has a 20% chance to chain. Slow casts.",
+                PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Each bolt has a 20% chance to chain. Slow casts.",
                 PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
                 PlayerClass.Elementalist => "Elementalist — no weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
                 PlayerClass.Necromancer => "Necromancer — shadowbolt every 1.5s. Every 5 kills raises a minion for 30 seconds (max 20). The 20th summon is a grave champion for 60 seconds.",

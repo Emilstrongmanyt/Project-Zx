@@ -1242,7 +1242,10 @@ namespace ProjectZx.Enemies
 
             if (_contactCooldown > 0f) return;
             var threat = ThreatPoint;
-            if (ArenaBounds.ToroidalDistance(transform.position, threat) > _contactRange) return;
+            var reach = _contactRange;
+            if (IsTauntedByGraveChampion)
+                reach = Mathf.Max(_contactRange, NecromancerBossMinion.Active.BodyRadius);
+            if (ArenaBounds.ToroidalDistance(transform.position, threat) > reach) return;
 
             if (IsTauntedByGraveChampion)
             {
@@ -1440,7 +1443,10 @@ namespace ProjectZx.Enemies
         {
             if ((_player == null && !IsTauntedByGraveChampion) || _fireBreathing) return false;
             var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
-            return dist <= _contactRange * 1.25f;
+            var reach = _contactRange * 1.25f;
+            if (IsTauntedByGraveChampion)
+                reach = Mathf.Max(reach, NecromancerBossMinion.Active.BodyRadius);
+            return dist <= reach;
         }
 
         /// <summary>Map-final boss wind-up while breathing / about to breathe — not the whole engage range.</summary>
@@ -1601,6 +1607,7 @@ namespace ProjectZx.Enemies
 
         void HexThePlayer()
         {
+            if (IsTauntedByGraveChampion) return;
             if (_player == null) return;
             if (Vector2.Distance(transform.position, _player.position) > 8f) return;
             var stats = _player.GetComponent<PlayerStats>();
