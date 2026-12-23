@@ -9,12 +9,13 @@ namespace ProjectZx.Combat
 {
     /// <summary>
     /// Run-only kill counter for Necromancer kills.
-    /// Every 5th kill raises one non-boss corpse, up to 40 living minions.
+    /// Every 5th kill raises one non-boss corpse, up to 20 living minions.
+    /// The summon that fills the 20th slot is a grave champion.
     /// </summary>
     public static class NecromancerRoster
     {
         public const int KillsPerMinion = 5;
-        public const int MaxMinions = 40;
+        public const int MaxMinions = 20;
         public const float MinionLifetime = 30f;
 
         static int _kills;
@@ -35,7 +36,13 @@ namespace ProjectZx.Combat
 
             _kills++;
             if (_kills % KillsPerMinion != 0 || _alive >= MaxMinions) return;
-            if (NecromancerMinion.TrySpawn(victim))
+
+            // The 20th living summon is a grave champion instead of another corpse.
+            var spawnBoss = !NecromancerBossMinion.IsActive && _alive + 1 >= MaxMinions;
+            var spawned = spawnBoss
+                ? NecromancerBossMinion.TrySpawn(victim) || NecromancerMinion.TrySpawn(victim)
+                : NecromancerMinion.TrySpawn(victim);
+            if (spawned)
                 _alive++;
         }
 
@@ -375,6 +382,299 @@ namespace ProjectZx.Combat
                 var player = GameObject.FindGameObjectWithTag("Player");
                 if (player != null)
                     _player = player.transform;
+            }
+
+            if (_player == null) return null;
+            _stats = _player.GetComponent<PlayerStats>();
+            return _stats;
+        }
+    }
+
+    /// <summary>
+    /// The 20th summon. Tanks nearby enemies, hits hard, and lasts a minute.
+    /// </summary>
+    public class NecromancerBossMinion : MonoBehaviour
+    {
+        public const float TauntRadius = 7.5f;
+        const float Lifetime = 60f;
+        const float MoveSpeed = 2.35f;
+        const float AttackInterval = 0.72f;
+        const float ArcReach = 2.75f;
+        const float ArcHalfDegrees = 100f;
+        const float DamageMultiplier = 2.6f;
+        static readonly Color Tint = new Color(0.4f, 1f, 0.48f, 1f);
+
+        public static NecromancerBossMinion Active { get; private set; }
+
+        public static bool IsActive => Active != null && Active.IsLiving;
+
+        public bool IsLiving => _hp > 0 && _life > 0f;
+
+        SpriteRenderer _renderer;
+        Sprite[] _stand = System.Array.Empty<Sprite>();
+        Sprite[] _walk = System.Array.Empty<Sprite>();
+        Sprite[] _attack = System.Array.Empty<Sprite>();
+        bool _facesRight = true;
+        int _frame;
+        float _frameTimer = 0.1f;
+        float _life;
+        float _attackCooldown;
+        float _attackAnim;
+        bool _moving;
+        bool _counted;
+        int _hp;
+        int _maxHp;
+        Vector2 _facing = Vector2.right;
+        Transform _bar;
+        Transform _player;
+        PlayerStats _stats;
+
+        public static bool TrySpawn(EnemyActor corpse)
+        {
+            if (corpse == null || IsActive) return false;
+            var go = new GameObject("NecromancerBossMinion");
+            var boss = go.AddComponent<NecromancerBossMinion>();
+            if (!boss.Bind(corpse))
+            {
+                Destroy(go);
+                return false;
+            }
+
+            return true;
+        }
+
+        public static bool TryAbsorbHit(Vector2 point, float radius, int damage)
+        {
+            if (!IsActive || damage <= 0) return false;
+            if (Vector2.Distance(point, Active.transform.position) > radius) return false;
+            Active.TakeHit(damage);
+            return true;
+        }
+
+        public void TakeHit(int amount)
+        {
+            if (!IsLiving || amount <= 0) return;
+            _hp -= amount;
+            HitFlash.FlashSprite(gameObject);
+            RefreshBar();
+            if (_hp > 0) return;
+            Destroy(gameObject);
+        }
+
+        bool Bind(EnemyActor corpse)
+        {
+            var body = corpse.GetComponent<SpriteRenderer>();
+            corpse.CopyRaisedBody(out _stand, out _walk, out _attack, out _facesRight);
+            if ((_stand == null || _stand.Length == 0) && (body == null || body.sprite == null))
+                return false;
+            if (_stand == null || _stand.Length == 0)
+                _stand = new[] { body.sprite };
+            if (_walk == null || _walk.Length == 0) _walk = _stand;
+            if (_attack == null || _attack.Length == 0) _attack = _stand;
+
+            transform.position = corpse.transform.position;
+            transform.localScale = corpse.transform.localScale * 1.9f;
+
+            _renderer = gameObject.AddComponent<SpriteRenderer>();
+            _renderer.sprite = _stand[0];
+            _renderer.color = Tint;
+            _renderer.sortingOrder = 8;
+            gameObject.AddComponent<YSortRenderer>().Configure(4);
+
+            var stats = GameObject.FindGameObjectWithTag("Player")?.GetComponent<PlayerStats>();
+            _maxHp = Mathf.Max(6000, stats != null ? stats.MaxHp * 25 : 6000);
+            _hp = _maxHp;
+            BuildBar();
+
+            _life = Lifetime;
+            _attackCooldown = 0.35f;
+            _counted = true;
+            Active = this;
+            return true;
+        }
+
+        void BuildBar()
+        {
+            var root = new GameObject("BossHp");
+            root.transform.SetParent(transform, false);
+            root.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+            var back = root.AddComponent<SpriteRenderer>();
+            back.sprite = BarSprite();
+            back.color = new Color(0.08f, 0.1f, 0.08f, 0.9f);
+            back.sortingOrder = 40;
+            root.transform.localScale = new Vector3(1.4f, 0.14f, 1f);
+
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(root.transform, false);
+            fillGo.transform.localPosition = new Vector3(-0.5f, 0f, 0f);
+            var fill = fillGo.AddComponent<SpriteRenderer>();
+            fill.sprite = BarSprite();
+            fill.color = new Color(0.35f, 0.95f, 0.42f, 1f);
+            fill.sortingOrder = 41;
+            _bar = fillGo.transform;
+            RefreshBar();
+        }
+
+        void RefreshBar()
+        {
+            if (_bar == null || _maxHp <= 0) return;
+            var ratio = Mathf.Clamp01(_hp / (float)_maxHp);
+            _bar.localScale = new Vector3(ratio, 1f, 1f);
+            _bar.localPosition = new Vector3(-0.5f + ratio * 0.5f, 0f, 0f);
+        }
+
+        static Sprite _barSprite;
+
+        static Sprite BarSprite()
+        {
+            if (_barSprite != null) return _barSprite;
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            var pixels = new Color[16];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = Color.white;
+            tex.SetPixels(pixels);
+            tex.Apply();
+            _barSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+            return _barSprite;
+        }
+
+        void OnDestroy()
+        {
+            if (Active == this) Active = null;
+            if (!_counted) return;
+            _counted = false;
+            NecromancerRoster.NotifyDespawn();
+        }
+
+        void Update()
+        {
+            if (!IsLiving)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            _life -= Time.deltaTime;
+            _attackCooldown -= Time.deltaTime;
+            if (_life <= 0f)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (_attackAnim > 0f)
+            {
+                _attackAnim -= Time.deltaTime;
+                _moving = false;
+                Present();
+                return;
+            }
+
+            var target = FindClosestEnemy();
+            var pos = (Vector2)transform.position;
+            if (target == null)
+            {
+                _moving = false;
+                Present();
+                return;
+            }
+
+            var to = (Vector2)target.transform.position - pos;
+            var dist = to.magnitude;
+            if (dist > 0.05f) _facing = to / dist;
+            if (Mathf.Abs(_facing.x) > 0.04f)
+                Face(_facing.x > 0f);
+
+            if (dist > ArcReach * 0.72f)
+            {
+                var step = Mathf.Min(MoveSpeed * Time.deltaTime, dist);
+                transform.position += (Vector3)(_facing * step);
+                _moving = true;
+            }
+            else
+            {
+                _moving = false;
+                if (_attackCooldown <= 0f)
+                {
+                    _attackCooldown = AttackInterval;
+                    _attackAnim = 0.4f;
+                    _frame = 0;
+                    _frameTimer = 0.07f;
+                    StrikeArc();
+                }
+            }
+
+            Present();
+        }
+
+        void Present()
+        {
+            if (_renderer == null) return;
+            var frames = _attackAnim > 0f ? _attack : _moving ? _walk : _stand;
+            if (frames == null || frames.Length == 0) return;
+            _frameTimer -= Time.deltaTime;
+            if (_frameTimer <= 0f)
+            {
+                _frameTimer = _attackAnim > 0f ? 0.07f : 0.1f;
+                _frame = (_frame + 1) % frames.Length;
+            }
+
+            var sprite = frames[Mathf.Clamp(_frame, 0, frames.Length - 1)];
+            if (sprite != null) _renderer.sprite = sprite;
+        }
+
+        void Face(bool faceRight)
+        {
+            if (_renderer == null) return;
+            _renderer.flipX = _facesRight != faceRight;
+        }
+
+        void StrikeArc()
+        {
+            var origin = (Vector2)transform.position;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+                var to = (Vector2)enemy.transform.position - origin;
+                var dist = to.magnitude;
+                if (dist > ArcReach) continue;
+                if (dist >= 0.2f && Vector2.Angle(_facing, to) > ArcHalfDegrees) continue;
+                var stats = ResolveStats();
+                var crit = false;
+                var amount = stats != null ? stats.RollDamage(enemy, DamageMultiplier, out crit) : 4;
+                enemy.TakeMinionDamage(amount, crit);
+                HitFlash.FlashSprite(enemy.gameObject);
+            }
+        }
+
+        EnemyActor FindClosestEnemy()
+        {
+            EnemyActor best = null;
+            var bestDist = float.MaxValue;
+            var origin = (Vector2)transform.position;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+                var d = ((Vector2)enemy.transform.position - origin).sqrMagnitude;
+                if (d >= bestDist) continue;
+                bestDist = d;
+                best = enemy;
+            }
+
+            return best;
+        }
+
+        PlayerStats ResolveStats()
+        {
+            if (_stats != null && !_stats.IsDead) return _stats;
+            if (_player == null)
+            {
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player != null) _player = player.transform;
             }
 
             if (_player == null) return null;

@@ -66,7 +66,15 @@ namespace ProjectZx.Combat
             // Gentle spin so skulls read as thrown projectiles without flight-angle skew.
             transform.Rotate(0f, 0f, SpinDegreesPerSecond * Time.deltaTime);
 
-            if (_hit || _player == null) return;
+            if (_hit) return;
+            if (NecromancerBossMinion.TryAbsorbHit(transform.position, 1.25f, _damage))
+            {
+                _hit = true;
+                Destroy(gameObject);
+                return;
+            }
+
+            if (_player == null) return;
             if (Vector2.Distance(transform.position, _player.position) > HitRadius) return;
 
             var stats = _player.GetComponent<PlayerStats>();

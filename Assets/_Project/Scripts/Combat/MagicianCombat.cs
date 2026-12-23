@@ -129,10 +129,11 @@ namespace ProjectZx.Combat
                 {
                     var angle = i * Mathf.PI * 2f / StormBurstBolts;
                     var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    var rayRange = range + (stats != null && stats.RunMageChain ? 1.7f : 0f);
                     LightningBoltProjectile.SpawnRay(
                         origin,
                         dir,
-                        range,
+                        rayRange,
                         stats,
                         PrimaryDamageMultiplier,
                         alreadyHit);

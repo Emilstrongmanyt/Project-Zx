@@ -625,8 +625,11 @@ namespace ProjectZx.World
             ShiftAll<ArrowProjectile>(delta);
             ShiftAll<LightningBoltProjectile>(delta);
             ShiftAll<NecromancerMinion>(delta);
+            ShiftAll<NecromancerBossMinion>(delta);
             ShiftAll<ShadowBolt>(delta);
             ShiftAll<ShadowBurst>(delta);
+            ShiftAll<HolyLightBurst>(delta);
+            ShiftAll<MeleeAttackVfx>(delta);
             ShiftAll<BossFireProjectile>(delta);
             ShiftAll<EnemyRangedProjectile>(delta);
             ShiftAll<WorldSparkle>(delta);

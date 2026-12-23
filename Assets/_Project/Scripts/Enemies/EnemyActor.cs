@@ -370,6 +370,10 @@ namespace ProjectZx.Enemies
             {
                 _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * BossHpPressure(round)));
                 _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * BossAttackPressure(round)));
+                // Round 1 is about 2× health. Round 100 is about 8×. Damage climbs with it, slower.
+                var late = Mathf.Clamp01((round - 1) / 99f);
+                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * Mathf.Lerp(2f, 8f, late)));
+                _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * Mathf.Lerp(1.5f, 2.25f, late)));
             }
 
             _rb = GetComponent<Rigidbody2D>();
@@ -868,16 +872,31 @@ namespace ProjectZx.Enemies
             return new Vector2((nx - px) * sprite.bounds.size.x, (ny - py) * sprite.bounds.size.y);
         }
 
+        bool IsTauntedByGraveChampion =>
+            NecromancerBossMinion.IsActive
+            && Vector2.Distance(transform.position, NecromancerBossMinion.Active.transform.position)
+                <= NecromancerBossMinion.TauntRadius;
+
+        Vector3 ThreatPoint =>
+            IsTauntedByGraveChampion
+                ? NecromancerBossMinion.Active.transform.position
+                : _player != null ? _player.position : transform.position;
+
         bool IsPlayerInFireBreathCone(float maxRange)
         {
             if (_player == null) return false;
+            return IsPointInFireBreathCone(_player.position, maxRange);
+        }
+
+        bool IsPointInFireBreathCone(Vector3 point, float maxRange)
+        {
             // Measure from the breath mouth so side/back hits outside the stream do not damage.
             var mouthWorld = (Vector2)GetFireBreathMouthWorld();
-            var toPlayer = (Vector2)_player.position - mouthWorld;
-            var dist = toPlayer.magnitude;
+            var toPoint = (Vector2)point - mouthWorld;
+            var dist = toPoint.magnitude;
             if (dist > maxRange) return false;
             if (dist < 0.2f) return true;
-            return Vector2.Dot(toPlayer / dist, _fireBreathAim) >= FireBreathConeDot;
+            return Vector2.Dot(toPoint / dist, _fireBreathAim) >= FireBreathConeDot;
         }
 
         void FixedUpdate()
@@ -901,7 +920,7 @@ namespace ProjectZx.Enemies
             }
 
             // Toroidal delta so chase aims across the wrap seam instead of the long Euclidean way.
-            var toPlayer = ArenaBounds.ToroidalDelta(transform.position, _player.position);
+            var toPlayer = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
             if (toPlayer.sqrMagnitude < 0.0001f && _chargePhase != ChargePhase.Dash)
             {
                 _rb.linearVelocity = Vector2.zero;
@@ -921,8 +940,8 @@ namespace ProjectZx.Enemies
 
         void UpdateFacingTowardPlayer()
         {
-            if (_player == null) return;
-            var delta = ArenaBounds.ToroidalDelta(transform.position, _player.position);
+            if (_player == null && !IsTauntedByGraveChampion) return;
+            var delta = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
             UpdateFacingToward(transform.position + (Vector3)delta);
         }
 
@@ -1222,7 +1241,20 @@ namespace ProjectZx.Enemies
             }
 
             if (_contactCooldown > 0f) return;
-            if (ArenaBounds.ToroidalDistance(transform.position, _player.position) > _contactRange) return;
+            var threat = ThreatPoint;
+            if (ArenaBounds.ToroidalDistance(transform.position, threat) > _contactRange) return;
+
+            if (IsTauntedByGraveChampion)
+            {
+                var champion = NecromancerBossMinion.Active;
+                if (champion == null) return;
+                BeginMeleeAttackAnim();
+                champion.TakeHit(_attack);
+                HitFlash.FlashSprite(gameObject);
+                HitFlash.FlashSprite(champion.gameObject);
+                _contactCooldown = 0.8f;
+                return;
+            }
 
             var stats = ResolvePlayerStats();
             if (stats == null || stats.IsDead) return;
@@ -1319,7 +1351,7 @@ namespace ProjectZx.Enemies
 
             if (_sprintCooldown > 0f) return;
 
-            var dist = ArenaBounds.ToroidalDistance(transform.position, _player.position);
+            var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             if (dist < 2f || dist > 8.5f) return;
 
             _sprinting = true;
@@ -1406,16 +1438,16 @@ namespace ProjectZx.Enemies
         /// <summary>Near / in touch range — play attack loop (melee grunts, casters, Lord, golems).</summary>
         bool IsInMeleeAttackPoseRange()
         {
-            if (_player == null || _fireBreathing) return false;
-            var dist = ArenaBounds.ToroidalDistance(transform.position, _player.position);
+            if ((_player == null && !IsTauntedByGraveChampion) || _fireBreathing) return false;
+            var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             return dist <= _contactRange * 1.25f;
         }
 
         /// <summary>Map-final boss wind-up while breathing / about to breathe — not the whole engage range.</summary>
         bool IsInBossAttackPoseRange()
         {
-            if ((!IsRoundTwentyBoss && !IsRoundThirtyBoss) || _player == null || _fireBreathing) return false;
-            var dist = ArenaBounds.ToroidalDistance(transform.position, _player.position);
+            if ((!IsRoundTwentyBoss && !IsRoundThirtyBoss) || (_player == null && !IsTauntedByGraveChampion) || _fireBreathing) return false;
+            var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             if (dist <= _contactRange * 1.25f) return true;
             return dist <= FireBreathEngageRange && _fireBreathCooldown <= 0.35f;
         }
@@ -1431,7 +1463,7 @@ namespace ProjectZx.Enemies
 
         void UpdateFireBreath()
         {
-            var dist = ArenaBounds.ToroidalDistance(transform.position, _player.position);
+            var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             UpdateFacingTowardPlayer();
 
             if (_fireBreathing)
@@ -1448,19 +1480,32 @@ namespace ProjectZx.Enemies
                 if (_fireBreathRenderer != null && _fireBreathFx != null)
                 {
                     _fireBreathRenderer.sprite = ArtLibrary.GetFireBreathFrame(_fireAnimFrame);
-                    ApplyFireBreathToward(_player.position);
+                    ApplyFireBreathToward(ThreatPoint);
                 }
 
                 _fireBreathDamageTimer -= Time.deltaTime;
                 if (_fireBreathDamageTimer <= 0f)
                 {
                     _fireBreathDamageTimer = FireBreathTick;
-                    var stats = ResolvePlayerStats();
-                    if (stats != null && !stats.IsDead
-                        && IsPlayerInFireBreathCone(FireBreathDamageRange))
+                    var tickDamage = Mathf.RoundToInt(_attack * 0.55f);
+                    if (IsTauntedByGraveChampion)
                     {
-                        stats.TakeDamage(Mathf.RoundToInt(_attack * 0.55f), this);
-                        HitFlash.FlashSprite(_player.gameObject);
+                        var champion = NecromancerBossMinion.Active;
+                        if (champion != null && IsPointInFireBreathCone(champion.transform.position, FireBreathDamageRange))
+                        {
+                            champion.TakeHit(tickDamage);
+                            HitFlash.FlashSprite(champion.gameObject);
+                        }
+                    }
+                    else
+                    {
+                        var stats = ResolvePlayerStats();
+                        if (stats != null && !stats.IsDead
+                            && IsPlayerInFireBreathCone(FireBreathDamageRange))
+                        {
+                            stats.TakeDamage(tickDamage, this);
+                            HitFlash.FlashSprite(_player.gameObject);
+                        }
                     }
                 }
 
@@ -1489,7 +1534,9 @@ namespace ProjectZx.Enemies
             if (_fireBreathFx != null)
             {
                 _fireBreathFx.SetActive(true);
-                ApplyFireBreathToward(_player != null ? _player.position : transform.position + Vector3.left);
+                ApplyFireBreathToward(_player != null || IsTauntedByGraveChampion
+                    ? ThreatPoint
+                    : transform.position + Vector3.left);
                 if (_fireBreathRenderer != null)
                     _fireBreathRenderer.sprite = ArtLibrary.GetFireBreathFrame(0);
             }
@@ -1571,6 +1618,14 @@ namespace ProjectZx.Enemies
 
         void BurstOnDeath()
         {
+            if (IsTauntedByGraveChampion)
+            {
+                var champion = NecromancerBossMinion.Active;
+                if (champion != null && Vector2.Distance(transform.position, champion.transform.position) <= 1.8f)
+                    champion.TakeHit(Mathf.Max(1, _attack));
+                return;
+            }
+
             if (_player == null) return;
             if (Vector2.Distance(transform.position, _player.position) > 1.8f) return;
             var stats = _player.GetComponent<PlayerStats>();
@@ -1757,7 +1812,7 @@ namespace ProjectZx.Enemies
             if (_bossProjectileCooldown > 0f) return;
 
             _bossProjectileCooldown = BossProjectileInterval;
-            var aim = ArenaBounds.ToroidalDelta(transform.position, _player.position);
+            var aim = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
             if (aim.sqrMagnitude < 0.0001f)
                 aim = _renderer != null && _renderer.flipX ? Vector2.right : Vector2.left;
 
@@ -1776,7 +1831,7 @@ namespace ProjectZx.Enemies
             _rangedProjectileCooldown -= Time.deltaTime;
             if (_rangedProjectileCooldown > 0f) return;
 
-            var dist = ArenaBounds.ToroidalDistance(transform.position, _player.position);
+            var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             if (dist > RangedShootRange || dist < 0.6f) return;
 
             _rangedProjectileCooldown = RangedProjectileInterval + Random.Range(-0.25f, 0.35f);
@@ -1784,7 +1839,7 @@ namespace ProjectZx.Enemies
             _bodyAnimFrame = 0;
             _bodyAnimTimer = 0f;
 
-            var aim = ArenaBounds.ToroidalDelta(transform.position, _player.position);
+            var aim = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
             if (aim.sqrMagnitude < 0.0001f)
                 aim = _renderer != null && _renderer.flipX ? Vector2.right : Vector2.left;
 

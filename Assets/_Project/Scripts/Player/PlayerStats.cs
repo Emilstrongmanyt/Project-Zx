@@ -62,7 +62,9 @@ namespace ProjectZx.Player
         /// <summary>Necromancer: shadowbolt explodes for splash damage.</summary>
         ShadowBurst,
         /// <summary>Necromancer: shadowbolt hits two extra enemies.</summary>
-        ShadowPierce
+        ShadowPierce,
+        /// <summary>Magician: one extra lightning chain and one pierce.</summary>
+        MageChain
     }
 
     public class PlayerStats : MonoBehaviour
@@ -184,6 +186,8 @@ namespace ProjectZx.Player
         public bool RunShadowBurst { get; private set; }
         /// <summary>Necromancer: a shadowbolt hits two enemies after the first.</summary>
         public bool RunShadowPierce { get; private set; }
+        /// <summary>Magician: lightning chains one extra time and the focused bolt pierces.</summary>
+        public bool RunMageChain { get; private set; }
 
         // --- Boss epic crystal talents (run-scoped) ---
         public int EpicOwnedMask { get; private set; }
@@ -292,6 +296,7 @@ namespace ProjectZx.Player
             RunShadowVolley = false;
             RunShadowBurst = false;
             RunShadowPierce = false;
+            RunMageChain = false;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -524,7 +529,9 @@ namespace ProjectZx.Player
             if (!IsPaladin || incoming <= 0) return;
             var reflected = Mathf.Max(1, Mathf.RoundToInt(incoming * PaladinBlockReflectFraction));
             var target = source != null && source.IsAlive ? source : FindNearestLivingEnemy();
-            target?.TakeDamage(reflected);
+            if (target == null) return;
+            HolyLightBurst.Spawn(target.transform.position);
+            target.TakeDamage(reflected);
         }
 
         static EnemyActor FindNearestLivingEnemy()
@@ -847,6 +854,8 @@ namespace ProjectZx.Player
             GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowBurst;
         public bool CanOfferShadowPierce =>
             GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowPierce;
+        public bool CanOfferMageChain =>
+            GameSessionContext.SelectedClass == PlayerClass.Magician && !RunMageChain;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -911,6 +920,7 @@ namespace ProjectZx.Player
                 if (stats.CanOfferShadowVolley) pool.Add(RunLevelChoice.ShadowVolley);
                 if (stats.CanOfferShadowBurst) pool.Add(RunLevelChoice.ShadowBurst);
                 if (stats.CanOfferShadowPierce) pool.Add(RunLevelChoice.ShadowPierce);
+                if (stats.CanOfferMageChain) pool.Add(RunLevelChoice.MageChain);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -964,6 +974,7 @@ namespace ProjectZx.Player
                 RunLevelChoice.ShadowVolley => "3 Shadowbolts, -35% dmg",
                 RunLevelChoice.ShadowBurst => "Shadowbolt explodes",
                 RunLevelChoice.ShadowPierce => "Shadowbolt pierces 2",
+                RunLevelChoice.MageChain => "+1 Chain / Pierce",
                 _ => choice.ToString()
             };
         }
@@ -1114,6 +1125,10 @@ namespace ProjectZx.Player
                     if (!CanOfferShadowPierce) break;
                     RunShadowPierce = true;
                     break;
+                case RunLevelChoice.MageChain:
+                    if (!CanOfferMageChain) break;
+                    RunMageChain = true;
+                    break;
             }
 
             PendingLevelUpChoices--;
@@ -1252,6 +1267,7 @@ namespace ProjectZx.Player
             if (RunShadowVolley) sb.AppendLine("Shadow Volley");
             if (RunShadowBurst) sb.AppendLine("Shadow Burst");
             if (RunShadowPierce) sb.AppendLine("Shadow Pierce");
+            if (RunMageChain) sb.AppendLine("Chain +1 / Pierce");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1540,6 +1556,7 @@ namespace ProjectZx.Player
                 RunShadowVolley = RunShadowVolley,
                 RunShadowBurst = RunShadowBurst,
                 RunShadowPierce = RunShadowPierce,
+                RunMageChain = RunMageChain,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1612,6 +1629,7 @@ namespace ProjectZx.Player
             RunShadowVolley = snapshot.RunShadowVolley;
             RunShadowBurst = snapshot.RunShadowBurst;
             RunShadowPierce = snapshot.RunShadowPierce;
+            RunMageChain = snapshot.RunMageChain;
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

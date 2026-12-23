@@ -74,7 +74,7 @@ namespace ProjectZx.Core
                 AttackMode.PiercingShot =>
                     "Arrow pierces up to 5 enemies (full damage on first, 50% on each after).",
                 AttackMode.StormBurst =>
-                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus.",
+                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus. Every hit has a 20% chance to chain.",
                 AttackMode.Standard when playerClass == PlayerClass.Bowman =>
                     "Single focused arrow shot (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Spearman =>
@@ -82,7 +82,7 @@ namespace ProjectZx.Core
                 AttackMode.Standard when playerClass == PlayerClass.Samurai =>
                     "Double katana swipe — two 180° arc hits per attack (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Magician =>
-                    "Focused bolt with splash (+40% damage on the main target).",
+                    "Focused bolt with splash (+40% damage on the main target). 20% chance to chain. A level-up adds one chain and one pierce.",
                 AttackMode.Standard when playerClass == PlayerClass.Necromancer =>
                     "Shadowbolt every 1.5s. Level-up can fire three at -35% damage, make them explode, or let a bolt pierce.",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>

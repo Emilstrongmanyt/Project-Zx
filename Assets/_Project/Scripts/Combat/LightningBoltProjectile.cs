@@ -28,8 +28,12 @@ namespace ProjectZx.Combat
         float _splashMultiplier;
         float _splashRadius;
         bool _ray;
+        bool _allowPierce;
+        int _chainHops;
         Vector2 _direction;
         float _length;
+        bool _fromPoint;
+        Vector3 _from;
         HashSet<EnemyActor> _alreadyHit;
         float _age;
         float _frameTimer;
@@ -68,6 +72,8 @@ namespace ProjectZx.Combat
             bolt._primaryMultiplier = primaryMultiplier;
             bolt._splashMultiplier = splashMultiplier;
             bolt._splashRadius = splashRadius;
+            bolt._allowPierce = true;
+            bolt._chainHops = source.RunMageChain ? 2 : 1;
             bolt._renderer = sr;
             bolt._sort = sort;
             bolt.Aim(0.25f);
@@ -108,6 +114,7 @@ namespace ProjectZx.Combat
             bolt._direction = dir;
             bolt._length = Mathf.Max(0.2f, length);
             bolt._alreadyHit = alreadyHit;
+            bolt._chainHops = source.RunMageChain ? 2 : 1;
             bolt._renderer = sr;
             bolt._sort = sort;
             bolt.Aim(0.25f);
@@ -143,10 +150,13 @@ namespace ProjectZx.Combat
             }
             else
             {
-                origin = _caster != null
-                    ? _caster.position + new Vector3(0f, 0.36f, 0f)
-                    : _fallbackOrigin;
-                _fallbackOrigin = origin;
+                origin = _fromPoint
+                    ? _from
+                    : _caster != null
+                        ? _caster.position + new Vector3(0f, 0.36f, 0f)
+                        : _fallbackOrigin;
+                if (!_fromPoint)
+                    _fallbackOrigin = origin;
                 aim = origin + Vector3.right * 0.6f;
                 if (_target != null)
                     aim = _target.transform.position + Vector3.up * TorsoOffsetY;
@@ -178,7 +188,13 @@ namespace ProjectZx.Combat
             if (_ray)
                 HitAlongRay();
             else if (_source != null && _target != null)
+            {
+                var from = _target.transform.position;
                 CombatDamage.Apply(_source, _target, _primaryMultiplier);
+                if (_allowPierce && _source.RunMageChain)
+                    PiercePast(from);
+                MaybeChain(from, _target, _primaryMultiplier, _chainHops);
+            }
 
             if (!_ray)
             {
@@ -209,7 +225,84 @@ namespace ProjectZx.Combat
 
                 _alreadyHit?.Add(enemy);
                 CombatDamage.Apply(_source, enemy, _primaryMultiplier);
+                MaybeChain(enemy.transform.position, enemy, _primaryMultiplier, _chainHops);
             }
+        }
+
+        void PiercePast(Vector3 from)
+        {
+            if (_source == null || _target == null) return;
+            var dir = (Vector2)(_target.transform.position - from);
+            if (dir.sqrMagnitude < 0.04f)
+                dir = Vector2.right;
+            else
+                dir.Normalize();
+
+            EnemyActor best = null;
+            var bestAlong = 2.5f;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || enemy == _target || !enemy.IsAlive) continue;
+                var to = (Vector2)enemy.transform.position - (Vector2)_target.transform.position;
+                var along = Vector2.Dot(to, dir);
+                if (along < 0.35f || along > bestAlong) continue;
+                if ((to - dir * along).sqrMagnitude > 0.55f * 0.55f) continue;
+                bestAlong = along;
+                best = enemy;
+            }
+
+            if (best != null)
+                CombatDamage.Apply(_source, best, _primaryMultiplier * 0.65f);
+        }
+
+        void MaybeChain(Vector3 from, EnemyActor ignore, float multiplier, int hops)
+        {
+            if (_source == null || hops <= 0) return;
+            if (Random.value > 0.2f) return;
+
+            EnemyActor next = null;
+            var best = 3.5f * 3.5f;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || enemy == ignore || !enemy.IsAlive) continue;
+                var d = ((Vector2)enemy.transform.position - (Vector2)from).sqrMagnitude;
+                if (d > best) continue;
+                best = d;
+                next = enemy;
+            }
+
+            if (next == null) return;
+            SpawnChain(from + Vector3.up * TorsoOffsetY, next, _source, multiplier * 0.8f, hops - 1);
+        }
+
+        static void SpawnChain(Vector3 origin, EnemyActor target, PlayerStats source, float multiplier, int hopsLeft)
+        {
+            if (target == null || source == null) return;
+            var go = new GameObject("LightningChain");
+            go.transform.position = origin;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = ArtLibrary.GetLightningBoltFrame(0);
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(0.2f, BoltThickness);
+            sr.sortingOrder = 31;
+            var sort = go.AddComponent<YSortRenderer>();
+            sort.Configure(8);
+
+            var bolt = go.AddComponent<LightningBoltProjectile>();
+            bolt._fromPoint = true;
+            bolt._from = origin;
+            bolt._fallbackOrigin = origin;
+            bolt._target = target;
+            bolt._source = source;
+            bolt._primaryMultiplier = multiplier;
+            bolt._chainHops = hopsLeft;
+            bolt._renderer = sr;
+            bolt._sort = sort;
+            bolt.Aim(0.25f);
         }
 
         void Splash(Vector3 center)

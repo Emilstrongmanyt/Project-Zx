@@ -177,6 +177,8 @@ namespace ProjectZx.Combat
         float _damageScale = 1f;
         bool _explode;
         int _extraHits;
+        int _pierceBudget;
+        int _impacts;
         bool _spent;
         SpriteRenderer _renderer;
         EnemyActor[] _hit;
@@ -212,6 +214,7 @@ namespace ProjectZx.Combat
             bolt._damageScale = Mathf.Max(0.1f, damageScale);
             bolt._explode = explode;
             bolt._extraHits = Mathf.Max(0, extraHits);
+            bolt._pierceBudget = bolt._extraHits;
             bolt._hit = new EnemyActor[8];
             go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         }
@@ -252,21 +255,22 @@ namespace ProjectZx.Combat
             Remember(direct);
             CombatDamage.Apply(_source, direct, DirectDamage * _damageScale);
             HitFlash.FlashSprite(direct.gameObject);
-            if (_explode)
+            var pierceHit = _impacts > 0 && _pierceBudget > 0;
+            _impacts++;
+            if (_explode || pierceHit)
                 Splash(pos, direct);
+
+            if (_explode || pierceHit)
+                ShadowBurst.Spawn(pos);
 
             if (_extraHits <= 0)
             {
                 _spent = true;
-                if (_explode)
-                    ShadowBurst.Spawn(pos);
                 Destroy(gameObject);
                 return;
             }
 
             _extraHits--;
-            if (_explode)
-                ShadowBurst.Spawn(pos);
         }
 
         void Splash(Vector2 pos, EnemyActor direct)

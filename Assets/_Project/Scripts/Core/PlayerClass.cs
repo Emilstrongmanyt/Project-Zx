@@ -10,7 +10,7 @@ namespace ProjectZx.Core
         Paladin = 5,
         /// <summary>No weapon attack. Casts fireball, ice boomerang, and thunder together.</summary>
         Elementalist = 6,
-        /// <summary>Shadowbolt every 1.5s. Every 5 kills raises a minion.</summary>
+        /// <summary>Shadowbolt every 1.5s. Every 5 kills raises a minion, up to 20. The 20th is a grave champion.</summary>
         Necromancer = 7
     }
 }
