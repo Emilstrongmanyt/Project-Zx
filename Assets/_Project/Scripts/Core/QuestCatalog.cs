@@ -336,9 +336,9 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition VespersPrice = new(
             QuestId.VespersPrice,
             "Vesper's Price",
-            "The dead will answer a staff, if the price is paid. Bring 450,000 gold to this fire and I will open the Necromancer — curses in a short radius, and a raised corpse for every ten you finish.",
+            "The dead will answer a staff, if the price is paid. Bring 450,000 gold to this fire and I will open the Necromancer — shadowbolts from the staff, and a raised corpse for every five you finish.",
             "Gather 450,000 gold, then return it to me here. The price spends that gold and unlocks Necromancer in the loadout.",
-            "The price is paid. Necromancer is yours — choose it in Build Loadout. Your curses linger, and the dead walk for you.",
+            "The price is paid. Necromancer is yours — choose it in Build Loadout. Your shadowbolts fly, and the dead walk for you.",
             "Necromancer is open. The staff is in the loadout whenever you want the dead to listen.",
             "In progress  ·  Bring 450,000 gold to Vesper",
             0,

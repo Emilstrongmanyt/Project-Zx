@@ -566,7 +566,7 @@ namespace ProjectZx.UI
                 PlayerClass.Magician => "Magician — focused bolt with splash, or Storm Burst at 1/4 range. Slow casts.",
                 PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
                 PlayerClass.Elementalist => "Elementalist — no weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
-                PlayerClass.Necromancer => "Necromancer — staff curses in Storm Burst range over 8 seconds. Every 10 kills raises a minion for 30 seconds (max 40).",
+                PlayerClass.Necromancer => "Necromancer — shadowbolt every 1.5s. Every 5 kills raises a minion for 30 seconds (max 40).",
                 _ => "Batter — close bat and a full 360° whirlwind. No extra defense or range."
             };
         }

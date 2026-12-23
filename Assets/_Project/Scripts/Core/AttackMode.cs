@@ -84,7 +84,7 @@ namespace ProjectZx.Core
                 AttackMode.Standard when playerClass == PlayerClass.Magician =>
                     "Focused bolt with splash (+40% damage on the main target).",
                 AttackMode.Standard when playerClass == PlayerClass.Necromancer =>
-                    "Curse every enemy in Storm Burst range. The curse deals heavy damage over 8 seconds.",
+                    "Shadowbolt every 1.5s. Level-up can fire three at -35% damage, make them explode, or let a bolt pierce.",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
                     "Short mace swing, about 30% less damage than the bat. Blocked hits reflect 25%.",
                 AttackMode.Standard when playerClass == PlayerClass.Elementalist =>

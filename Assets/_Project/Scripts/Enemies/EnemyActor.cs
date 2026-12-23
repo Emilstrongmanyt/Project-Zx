@@ -692,6 +692,24 @@ namespace ProjectZx.Enemies
             _bodyAnimTimer = BodyAnimFrameSeconds;
         }
 
+        /// <summary>
+        /// Stand, walk, and attack sheets for a raised minion. Skips the corpse's current
+        /// frame, which is often a hit or death pose.
+        /// </summary>
+        public void CopyRaisedBody(
+            out Sprite[] standFrames,
+            out Sprite[] walkFrames,
+            out Sprite[] attackFrames,
+            out bool facesRightByDefault)
+        {
+            standFrames = _standFrames != null && _standFrames.Length > 0
+                ? _standFrames
+                : System.Array.Empty<Sprite>();
+            walkFrames = _walkFrames != null && _walkFrames.Length > 0 ? _walkFrames : standFrames;
+            attackFrames = _attackFrames != null && _attackFrames.Length > 0 ? _attackFrames : standFrames;
+            facesRightByDefault = _facesRightByDefault;
+        }
+
         void ApplyBossBPhaseSprites()
         {
             if (!IsRoundFortyBoss) return;

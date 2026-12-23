@@ -56,7 +56,13 @@ namespace ProjectZx.Player
         /// <summary>Elementalist ice level-up: a longer, harder chill.</summary>
         IceHoarfrost,
         /// <summary>Elementalist thunder level-up: the bolt strikes again.</summary>
-        ThunderAftershock
+        ThunderAftershock,
+        /// <summary>Necromancer: three shadowbolts, each at 65% damage.</summary>
+        ShadowVolley,
+        /// <summary>Necromancer: shadowbolt explodes for splash damage.</summary>
+        ShadowBurst,
+        /// <summary>Necromancer: shadowbolt hits two extra enemies.</summary>
+        ShadowPierce
     }
 
     public class PlayerStats : MonoBehaviour
@@ -172,6 +178,12 @@ namespace ProjectZx.Player
         public bool RunIceHoarfrost { get; private set; }
         /// <summary>Elementalist: thunder strikes the same target again.</summary>
         public bool RunThunderAftershock { get; private set; }
+        /// <summary>Necromancer: each cast fires three shadowbolts at 65% damage.</summary>
+        public bool RunShadowVolley { get; private set; }
+        /// <summary>Necromancer: shadowbolts explode on impact.</summary>
+        public bool RunShadowBurst { get; private set; }
+        /// <summary>Necromancer: a shadowbolt hits two enemies after the first.</summary>
+        public bool RunShadowPierce { get; private set; }
 
         // --- Boss epic crystal talents (run-scoped) ---
         public int EpicOwnedMask { get; private set; }
@@ -277,6 +289,9 @@ namespace ProjectZx.Player
             RunFirePyre = false;
             RunIceHoarfrost = false;
             RunThunderAftershock = false;
+            RunShadowVolley = false;
+            RunShadowBurst = false;
+            RunShadowPierce = false;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -826,6 +841,12 @@ namespace ProjectZx.Player
         public bool CanOfferThunderAftershock =>
             GameSessionContext.SelectedClass == PlayerClass.Elementalist
             && OwnsElement(HeroTalentId.ThunderStrike) && !RunThunderAftershock;
+        public bool CanOfferShadowVolley =>
+            GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowVolley;
+        public bool CanOfferShadowBurst =>
+            GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowBurst;
+        public bool CanOfferShadowPierce =>
+            GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowPierce;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -887,6 +908,9 @@ namespace ProjectZx.Player
                 if (stats.CanOfferFirePyre) pool.Add(RunLevelChoice.FirePyre);
                 if (stats.CanOfferIceHoarfrost) pool.Add(RunLevelChoice.IceHoarfrost);
                 if (stats.CanOfferThunderAftershock) pool.Add(RunLevelChoice.ThunderAftershock);
+                if (stats.CanOfferShadowVolley) pool.Add(RunLevelChoice.ShadowVolley);
+                if (stats.CanOfferShadowBurst) pool.Add(RunLevelChoice.ShadowBurst);
+                if (stats.CanOfferShadowPierce) pool.Add(RunLevelChoice.ShadowPierce);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -937,6 +961,9 @@ namespace ProjectZx.Player
                 RunLevelChoice.FirePyre => "Pyre: burning ground",
                 RunLevelChoice.IceHoarfrost => "Hoarfrost: longer chill",
                 RunLevelChoice.ThunderAftershock => "Aftershock: second bolt",
+                RunLevelChoice.ShadowVolley => "3 Shadowbolts, -35% dmg",
+                RunLevelChoice.ShadowBurst => "Shadowbolt explodes",
+                RunLevelChoice.ShadowPierce => "Shadowbolt pierces 2",
                 _ => choice.ToString()
             };
         }
@@ -1075,6 +1102,18 @@ namespace ProjectZx.Player
                     if (!CanOfferThunderAftershock) break;
                     RunThunderAftershock = true;
                     break;
+                case RunLevelChoice.ShadowVolley:
+                    if (!CanOfferShadowVolley) break;
+                    RunShadowVolley = true;
+                    break;
+                case RunLevelChoice.ShadowBurst:
+                    if (!CanOfferShadowBurst) break;
+                    RunShadowBurst = true;
+                    break;
+                case RunLevelChoice.ShadowPierce:
+                    if (!CanOfferShadowPierce) break;
+                    RunShadowPierce = true;
+                    break;
             }
 
             PendingLevelUpChoices--;
@@ -1210,6 +1249,9 @@ namespace ProjectZx.Player
             if (RunFirePyre) sb.AppendLine("Fire Pyre");
             if (RunIceHoarfrost) sb.AppendLine("Hoarfrost");
             if (RunThunderAftershock) sb.AppendLine("Thunder Aftershock");
+            if (RunShadowVolley) sb.AppendLine("Shadow Volley");
+            if (RunShadowBurst) sb.AppendLine("Shadow Burst");
+            if (RunShadowPierce) sb.AppendLine("Shadow Pierce");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1495,6 +1537,9 @@ namespace ProjectZx.Player
                 RunFirePyre = RunFirePyre,
                 RunIceHoarfrost = RunIceHoarfrost,
                 RunThunderAftershock = RunThunderAftershock,
+                RunShadowVolley = RunShadowVolley,
+                RunShadowBurst = RunShadowBurst,
+                RunShadowPierce = RunShadowPierce,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1564,6 +1609,9 @@ namespace ProjectZx.Player
             RunFirePyre = snapshot.RunFirePyre;
             RunIceHoarfrost = snapshot.RunIceHoarfrost;
             RunThunderAftershock = snapshot.RunThunderAftershock;
+            RunShadowVolley = snapshot.RunShadowVolley;
+            RunShadowBurst = snapshot.RunShadowBurst;
+            RunShadowPierce = snapshot.RunShadowPierce;
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

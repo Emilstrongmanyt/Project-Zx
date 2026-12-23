@@ -1483,7 +1483,7 @@ namespace ProjectZx.UI
             }
             else if (questId == QuestId.VespersPrice && GameSave.NecromancerUnlocked)
             {
-                ShowCampQuestToast("Necromancer unlocked — choose it in Build Loadout. Curses linger, and every 10 kills raises a minion.");
+                ShowCampQuestToast("Necromancer unlocked — choose it in Build Loadout. Shadowbolts every 1.5s, and every 5 kills raises a minion.");
             }
             else if (questId == QuestId.MirasWardrobe)
                 ShowCampQuestToast("+10% to Road Cape while you wear it.");
@@ -1600,7 +1600,7 @@ namespace ProjectZx.UI
                 : AttackModeCatalog.GetLabel(attackMode, selected);
             var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
             if (selected == PlayerClass.Necromancer)
-                weaponBlock += "\nCurse: Storm Burst range, damage over 8 seconds. A minion every 10 kills for 30 seconds (max 40).";
+                weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 40).";
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
