@@ -128,11 +128,13 @@ namespace ProjectZx.Combat
             _swingFacingRight = enemy.transform.position.x >= transform.position.x;
             HeroEditorCombatBridge.Slash(this, _swingFacingRight, _bodyRenderer);
 
+            var stats = GetComponent<PlayerStats>();
             CombatDamage.Apply(
-                GetComponent<PlayerStats>(),
+                stats,
                 enemy,
-                StandardDamageMultiplier * ClassDamageMultiplier,
-                canApplyFrost: true);
+                StandardDamageMultiplier * ClassDamageMultiplier * (stats != null ? stats.FireDamageMultiplier : 1f),
+                canApplyFrost: true,
+                kindle: stats != null && stats.RunFireDamageBonus > 0.001f);
         }
 
         void PerformWhirlwind()
@@ -197,8 +199,10 @@ namespace ProjectZx.Combat
         void DamageEnemiesInRange(float range)
         {
             var stats = GetComponent<PlayerStats>();
+            var fire = stats != null ? stats.FireDamageMultiplier : 1f;
+            var kindle = stats != null && stats.RunFireDamageBonus > 0.001f;
             foreach (var enemy in FindEnemiesInRange(range))
-                CombatDamage.Apply(stats, enemy, ClassDamageMultiplier, canApplyFrost: true);
+                CombatDamage.Apply(stats, enemy, ClassDamageMultiplier * fire, canApplyFrost: true, kindle: kindle);
         }
 
         bool HasEnemyInRange(float range)

@@ -67,6 +67,7 @@ namespace ProjectZx.Core
             GameSave.TryGrantStageOneHeroTalent();
             GameSave.TryGrantStageTwoHeroTalent();
             GameSave.TryGrantStageThreeHeroTalent();
+            GameSave.TryGrantStageFourHeroTalent();
             EnsureAudioManager();
             AudioManager.Instance?.PlayCampBgm();
             ArenaBounds.SetWorldWrap(false);
@@ -319,7 +320,9 @@ namespace ProjectZx.Core
         {
             if (!GameSave.InsideMapUnlocked) return;
 
-            PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f, true);
+            // The castle ring replaces this smaller south gate.
+            if (!GameSave.UnlimitedMapUnlocked)
+                PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f, true);
             PlaceCampSupply("CampWell", "prop_18_TX_Props_Well", new Vector3(-10.6f, 0.35f), 2.15f, true);
             PlaceCampSupply("CampPotA", "prop_08_TX_Props_Pot_A", new Vector3(-9.7f, -0.55f), 1.25f);
             PlaceCampSupply("CampPotB", "prop_09_TX_Props_Pot_B", new Vector3(-11.45f, -0.15f), 1.2f);
@@ -332,8 +335,11 @@ namespace ProjectZx.Core
             PlaceCampSupply("CampLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(1.75f, 8.05f), 1.75f);
             PlaceCampSupply("CampBenchWest", "rock_12_TX_Props_Stone_Bench_W", new Vector3(-5.15f, -7.75f), 1.65f);
             PlaceCampSupply("CampBenchEast", "rock_13_TX_Props_Stone_Bench_E", new Vector3(3.65f, -7.35f), 1.65f);
-            PlaceCampSupply("CampPillarWest", "rock_21_TX_Props_Pillar", new Vector3(-6.35f, -8.6f), 2.15f, true);
-            PlaceCampSupply("CampPillarEast", "rock_21_TX_Props_Pillar", new Vector3(6.35f, -8.6f), 2.15f, true);
+            if (!GameSave.UnlimitedMapUnlocked)
+            {
+                PlaceCampSupply("CampPillarWest", "rock_21_TX_Props_Pillar", new Vector3(-6.35f, -8.6f), 2.15f, true);
+                PlaceCampSupply("CampPillarEast", "rock_21_TX_Props_Pillar", new Vector3(6.35f, -8.6f), 2.15f, true);
+            }
             PlaceCampSupply("CampYardLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-6.7f, -7.35f), 1.6f);
             PlaceCampSupply("CampYardLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(4.55f, -7.25f), 1.6f);
 
@@ -347,18 +353,6 @@ namespace ProjectZx.Core
 
             if (!GameSave.UnlimitedMapUnlocked) return;
 
-            PlaceCampBrickRun("CampKeepWallWest", -8.72f, -7.7f, -1.75f, 1.48f, 3.5f);
-            PlaceCampBrickRun("CampKeepWallEast", -8.72f, 1.75f, 7.7f, 1.48f, 3.5f);
-            PlaceCampBrickRun("CampKeepBackWest", -8.08f, -7.7f, -1.75f, 1.48f, 3.5f);
-            PlaceCampBrickRun("CampKeepBackEast", -8.08f, 1.75f, 7.7f, 1.48f, 3.5f);
-            PlaceCampSupply("CampJambWest", "rock_21_TX_Props_Pillar", new Vector3(-2.05f, -8.35f), 2.3f, true);
-            PlaceCampSupply("CampJambEast", "rock_21_TX_Props_Pillar", new Vector3(2.05f, -8.35f), 2.3f, true);
-            PlaceCampSupply("CampTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-7.15f, -8.25f), 2.4f, true);
-            PlaceCampSupply("CampTowerEast", "rock_21_TX_Props_Pillar", new Vector3(7.15f, -8.25f), 2.4f, true);
-            PlaceCampSupply("CampTowerLanternWest", "rock_20_TX_Props_Stone_Lantern", new Vector3(-7.85f, -7.55f), 1.55f);
-            PlaceCampSupply("CampTowerLanternEast", "rock_20_TX_Props_Stone_Lantern", new Vector3(7.85f, -7.55f), 1.55f);
-            PlaceCampSupply("CampNorthTowerWest", "rock_21_TX_Props_Pillar", new Vector3(-4.9f, 10.55f), 2.45f, true);
-            PlaceCampSupply("CampNorthTowerEast", "rock_21_TX_Props_Pillar", new Vector3(4.9f, 10.55f), 2.45f, true);
             PlaceCastlePerimeter();
         }
 

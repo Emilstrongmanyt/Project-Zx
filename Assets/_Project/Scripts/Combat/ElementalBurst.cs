@@ -52,7 +52,8 @@ namespace ProjectZx.Combat
                         source,
                         HeroTalentCatalog.ThunderDamage,
                         splashMul,
-                        splashRadius);
+                        splashRadius,
+                        chainBudget: source.RunMageChain ? 2 : 1);
                     if (source.RunThunderChain)
                         ChainFrom(source, target, 2);
                     if (source.RunThunderAftershock)
@@ -79,7 +80,9 @@ namespace ProjectZx.Combat
                     source,
                     multiplier,
                     0f,
-                    0f);
+                    0f,
+                    chainChance: 0f,
+                    chainBudget: 0);
                 previous = next;
                 multiplier *= 0.75f;
             }
@@ -657,7 +660,9 @@ namespace ProjectZx.Combat
                     _source,
                     HeroTalentCatalog.ThunderDamage * 0.55f,
                     0f,
-                    0f);
+                    0f,
+                    chainChance: 0f,
+                    chainBudget: 0);
             }
 
             Destroy(gameObject);

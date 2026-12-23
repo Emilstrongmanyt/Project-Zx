@@ -145,6 +145,7 @@ namespace ProjectZx.Combat
                 var mul = _hasHitOnce
                     ? _baseDamageMultiplier * _pierceMultiplier
                     : _baseDamageMultiplier;
+                mul *= _source.ColdDamageMultiplier;
                 CombatDamage.Apply(_source, _target, mul, canApplyFrost: _canApplyFrost);
                 _alreadyHit.Add(_target);
                 _hasHitOnce = true;

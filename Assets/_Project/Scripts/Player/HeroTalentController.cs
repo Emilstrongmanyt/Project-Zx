@@ -21,6 +21,8 @@ namespace ProjectZx.Player
         float _fireCooldown = 1.2f;
         float _iceCooldown = 1.6f;
         float _thunderCooldown = 2f;
+        float _tempoRemaining;
+        int _tempoStacks;
 
         public float CooldownRemaining => Mathf.Max(0f, _cooldown);
         public float EffectRemaining => Mathf.Max(0f, _effectRemaining);
@@ -46,11 +48,42 @@ namespace ProjectZx.Player
         public bool EnrageActive => _enrageRemaining > 0f;
         public bool Absorbing => _absorbRemaining > 0f;
 
-        public static float AttackSpeedMultiplier =>
-            Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageAttackSpeedMultiplier : 1f;
+        public static float AttackSpeedMultiplier
+        {
+            get
+            {
+                var mul = 1f;
+                if (Instance != null && Instance.EnrageActive)
+                    mul *= HeroTalentCatalog.EnrageAttackSpeedMultiplier;
+                if (Instance != null
+                    && GameSave.ChosenHeroTalentTier4 == HeroTalentId.KillingTempo
+                    && Instance._tempoRemaining > 0f
+                    && Instance._tempoStacks > 0)
+                    mul *= 1f + HeroTalentCatalog.KillingTempoAttackSpeed * Instance._tempoStacks;
+                return mul;
+            }
+        }
 
-        public static float MoveSpeedMultiplier =>
-            Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageMoveSpeedMultiplier : 1f;
+        public static float MoveSpeedMultiplier
+        {
+            get
+            {
+                var mul = 1f;
+                if (Instance != null && Instance.EnrageActive)
+                    mul *= HeroTalentCatalog.EnrageMoveSpeedMultiplier;
+                if (GameSave.ChosenHeroTalentTier4 == HeroTalentId.Warpath)
+                    mul *= HeroTalentCatalog.WarpathMoveSpeedMultiplier;
+                return mul;
+            }
+        }
+
+        public static void NotifyEnemyKilled()
+        {
+            if (GameSave.ChosenHeroTalentTier4 != HeroTalentId.KillingTempo) return;
+            if (Instance == null) return;
+            Instance._tempoStacks = Mathf.Min(HeroTalentCatalog.KillingTempoMaxStacks, Instance._tempoStacks + 1);
+            Instance._tempoRemaining = HeroTalentCatalog.KillingTempoDuration;
+        }
 
         public static float LifestealBonus =>
             Instance != null && Instance.EnrageActive ? HeroTalentCatalog.EnrageLifesteal : 0f;
@@ -80,6 +113,13 @@ namespace ProjectZx.Player
                 _absorbRemaining = Mathf.Max(0f, _absorbRemaining - dt);
             if (_effectRemaining > 0f)
                 _effectRemaining = Mathf.Max(0f, _effectRemaining - dt);
+            if (_tempoRemaining > 0f)
+            {
+                _tempoRemaining = Mathf.Max(0f, _tempoRemaining - dt);
+                if (_tempoRemaining <= 0f)
+                    _tempoStacks = 0;
+            }
+
             TickElemental(dt);
         }
 
@@ -88,6 +128,8 @@ namespace ProjectZx.Player
             _enrageRemaining = 0f;
             _absorbRemaining = 0f;
             _effectRemaining = 0f;
+            _tempoRemaining = 0f;
+            _tempoStacks = 0;
         }
 
         public bool TryActivate()

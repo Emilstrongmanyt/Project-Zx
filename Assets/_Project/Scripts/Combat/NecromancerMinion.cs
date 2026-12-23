@@ -10,47 +10,62 @@ namespace ProjectZx.Combat
 {
     /// <summary>
     /// Run-only kill counter for Necromancer kills.
-    /// Every 5th kill raises one non-boss corpse, up to 20 living minions.
-    /// The summon that fills the 20th slot is a grave champion.
+    /// Every 5th kill raises one corpse, up to 20. The next summon after a full pack
+    /// is a grave champion, and those 20 corpses are consumed. Two champions can stand.
+    /// Living friendlies never exceed 21.
     /// </summary>
     public static class NecromancerRoster
     {
         public const int KillsPerMinion = 5;
-        public const int MaxMinions = 20;
+        public const int MaxRegulars = 20;
+        public const int MaxBosses = 2;
+        public const int MaxFriendlies = 21;
         public const float MinionLifetime = 30f;
 
         static int _kills;
-        static int _alive;
+        static int _regulars;
+        static int _bosses;
 
         public static void Reset()
         {
             _kills = 0;
-            _alive = 0;
+            _regulars = 0;
+            _bosses = 0;
         }
 
         public static void NotifyKill(EnemyActor victim)
         {
             if (GameSessionContext.SelectedClass != PlayerClass.Necromancer) return;
-            if (victim == null) return;
-
-            if (victim.IsBoss) return;
+            if (victim == null || victim.IsBoss) return;
 
             _kills++;
-            if (_kills % KillsPerMinion != 0 || _alive >= MaxMinions) return;
+            if (_kills % KillsPerMinion != 0) return;
 
-            // The 20th living summon is a grave champion instead of another corpse.
-            var spawnBoss = !NecromancerBossMinion.IsActive && _alive + 1 >= MaxMinions;
-            var spawned = spawnBoss
-                ? NecromancerBossMinion.TrySpawn(victim) || NecromancerMinion.TrySpawn(victim)
-                : NecromancerMinion.TrySpawn(victim);
-            if (spawned)
-                _alive++;
+            if (_regulars >= MaxRegulars && _bosses < MaxBosses)
+            {
+                if (!NecromancerBossMinion.TrySpawn(victim)) return;
+                NecromancerMinion.DismissAll();
+                _regulars = 0;
+                _bosses++;
+                return;
+            }
+
+            if (_regulars >= MaxRegulars) return;
+            if (_regulars + _bosses >= MaxFriendlies) return;
+            if (NecromancerMinion.TrySpawn(victim))
+                _regulars++;
         }
 
-        public static void NotifyDespawn()
+        public static void NotifyRegularDespawn()
         {
-            if (_alive > 0)
-                _alive--;
+            if (_regulars > 0)
+                _regulars--;
+        }
+
+        public static void NotifyBossDespawn()
+        {
+            if (_bosses > 0)
+                _bosses--;
         }
     }
 
@@ -142,6 +157,27 @@ namespace ProjectZx.Combat
             return true;
         }
 
+        public static void DismissAll()
+        {
+            for (var i = Alive.Count - 1; i >= 0; i--)
+            {
+                var minion = Alive[i];
+                if (minion == null) continue;
+                minion.ReleaseFromRoster();
+                Destroy(minion.gameObject);
+            }
+
+            Alive.Clear();
+        }
+
+        public void ReleaseFromRoster()
+        {
+            _counted = false;
+            if (!_listed) return;
+            _listed = false;
+            Alive.Remove(this);
+        }
+
         void OnDestroy()
         {
             if (_listed)
@@ -152,7 +188,7 @@ namespace ProjectZx.Combat
 
             if (!_counted) return;
             _counted = false;
-            NecromancerRoster.NotifyDespawn();
+            NecromancerRoster.NotifyRegularDespawn();
         }
 
         void Update()
@@ -392,7 +428,8 @@ namespace ProjectZx.Combat
     }
 
     /// <summary>
-    /// The 20th summon. Tanks nearby enemies, hits hard, and lasts a minute.
+    /// A grave champion. Tanks nearby enemies, hits hard, and lasts a minute.
+    /// Two can stand at once.
     /// </summary>
     public class NecromancerBossMinion : MonoBehaviour
     {
@@ -404,12 +441,41 @@ namespace ProjectZx.Combat
         const float ArcHalfDegrees = 100f;
         const float DamageMultiplier = 2.6f;
         static readonly Color Tint = new Color(0.4f, 1f, 0.48f, 1f);
-
-        public static NecromancerBossMinion Active { get; private set; }
-
-        public static bool IsActive => Active != null && Active.IsLiving;
+        static readonly List<NecromancerBossMinion> Alive = new();
 
         public bool IsLiving => _hp > 0 && _life > 0f;
+
+        public static int LivingCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < Alive.Count; i++)
+                {
+                    var boss = Alive[i];
+                    if (boss != null && boss.IsLiving) count++;
+                }
+
+                return count;
+            }
+        }
+
+        public static NecromancerBossMinion Nearest(Vector2 point, float radius)
+        {
+            NecromancerBossMinion best = null;
+            var bestDist = radius * radius;
+            for (var i = 0; i < Alive.Count; i++)
+            {
+                var boss = Alive[i];
+                if (boss == null || !boss.IsLiving) continue;
+                var dist = ((Vector2)boss.transform.position - point).sqrMagnitude;
+                if (dist > bestDist) continue;
+                bestDist = dist;
+                best = boss;
+            }
+
+            return best;
+        }
 
         SpriteRenderer _renderer;
         Sprite[] _stand = System.Array.Empty<Sprite>();
@@ -432,7 +498,7 @@ namespace ProjectZx.Combat
 
         public static bool TrySpawn(EnemyActor corpse)
         {
-            if (corpse == null || IsActive) return false;
+            if (corpse == null || LivingCount >= NecromancerRoster.MaxBosses) return false;
             var go = new GameObject("NecromancerBossMinion");
             var boss = go.AddComponent<NecromancerBossMinion>();
             if (!boss.Bind(corpse))
@@ -446,10 +512,22 @@ namespace ProjectZx.Combat
 
         public static bool TryAbsorbHit(Vector2 point, float radius, int damage)
         {
-            if (!IsActive || damage <= 0) return false;
-            var reach = Mathf.Max(radius, Active.BodyRadius);
-            if (Vector2.Distance(point, Active.transform.position) > reach) return false;
-            Active.TakeHit(damage);
+            if (damage <= 0) return false;
+            NecromancerBossMinion best = null;
+            var bestDist = float.MaxValue;
+            for (var i = 0; i < Alive.Count; i++)
+            {
+                var boss = Alive[i];
+                if (boss == null || !boss.IsLiving) continue;
+                var reach = Mathf.Max(radius, boss.BodyRadius);
+                var dist = Vector2.Distance(point, boss.transform.position);
+                if (dist > reach || dist >= bestDist) continue;
+                bestDist = dist;
+                best = boss;
+            }
+
+            if (best == null) return false;
+            best.TakeHit(damage);
             return true;
         }
 
@@ -504,7 +582,7 @@ namespace ProjectZx.Combat
             _life = Lifetime;
             _attackCooldown = 0.35f;
             _counted = true;
-            Active = this;
+            Alive.Add(this);
             return true;
         }
 
@@ -559,10 +637,10 @@ namespace ProjectZx.Combat
 
         void OnDestroy()
         {
-            if (Active == this) Active = null;
+            Alive.Remove(this);
             if (!_counted) return;
             _counted = false;
-            NecromancerRoster.NotifyDespawn();
+            NecromancerRoster.NotifyBossDespawn();
         }
 
         void Update()

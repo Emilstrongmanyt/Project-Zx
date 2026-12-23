@@ -236,17 +236,21 @@ namespace ProjectZx.Combat
             if (_primaryTarget == null || !_primaryTarget.IsAlive) return;
             var dist = Vector2.Distance(transform.position, _primaryTarget.transform.position);
             if (dist > range) return;
+            var stats = GetComponent<PlayerStats>();
             CombatDamage.Apply(
-                GetComponent<PlayerStats>(),
+                stats,
                 _primaryTarget,
-                DamageMultiplier * StandardDamageBonus,
-                canApplyFrost: true);
+                DamageMultiplier * StandardDamageBonus * (stats != null ? stats.FireDamageMultiplier : 1f),
+                canApplyFrost: true,
+                kindle: stats != null && stats.RunFireDamageBonus > 0.001f);
         }
 
         /// <summary>Whirlwind: 240° front arc cleave.</summary>
         void DamageEnemiesInWhirlwindArc(float range)
         {
             var stats = GetComponent<PlayerStats>();
+            var fire = stats != null ? stats.FireDamageMultiplier : 1f;
+            var kindle = stats != null && stats.RunFireDamageBonus > 0.001f;
             var rangeSq = range * range;
             var facing = _thrustDir.sqrMagnitude > 0.0001f ? _thrustDir.normalized : Vector2.right;
 
@@ -259,7 +263,7 @@ namespace ProjectZx.Combat
                 if (offset.sqrMagnitude > rangeSq) continue;
                 if (offset.sqrMagnitude > 0.0001f && Vector2.Angle(facing, offset) > WhirlwindArcHalfDegrees)
                     continue;
-                CombatDamage.Apply(stats, enemy, DamageMultiplier, canApplyFrost: true);
+                CombatDamage.Apply(stats, enemy, DamageMultiplier * fire, canApplyFrost: true, kindle: kindle);
             }
         }
 

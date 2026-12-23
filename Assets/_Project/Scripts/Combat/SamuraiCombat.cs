@@ -195,10 +195,12 @@ namespace ProjectZx.Combat
 
             var stats = GetComponent<PlayerStats>();
             var mul = DamageMultiplier * (_useTripleHits ? 1f : StandardDamageBonus);
+            if (stats != null) mul *= stats.FireDamageMultiplier;
+            var kindle = stats != null && stats.RunFireDamageBonus > 0.001f;
             var hitPrimary = false;
             foreach (var enemy in FindEnemiesInArc(BaseAttackRange))
             {
-                CombatDamage.Apply(stats, enemy, mul, canApplyFrost: true);
+                CombatDamage.Apply(stats, enemy, mul, canApplyFrost: true, kindle: kindle);
                 if (enemy == _primaryTarget) hitPrimary = true;
             }
 
@@ -206,7 +208,7 @@ namespace ProjectZx.Combat
             {
                 var dist = Vector2.Distance(transform.position, _primaryTarget.transform.position);
                 if (dist <= BaseAttackRange)
-                    CombatDamage.Apply(stats, _primaryTarget, mul, canApplyFrost: true);
+                    CombatDamage.Apply(stats, _primaryTarget, mul, canApplyFrost: true, kindle: kindle);
             }
         }
 

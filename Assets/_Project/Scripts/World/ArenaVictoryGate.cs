@@ -26,6 +26,7 @@ namespace ProjectZx.World
             _used = true;
 
             GameSave.CryptSurvivalCleared = true;
+            GameSave.TryGrantStageFourHeroTalent();
             GameSave.RecordCryptRound(StatCaps.CryptMaxRound);
             GameSave.UnlimitedMapUnlocked = true;
             Achievements.UnlockCryptClearer();

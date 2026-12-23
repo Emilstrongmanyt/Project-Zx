@@ -11,7 +11,7 @@ namespace ProjectZx.Combat
     /// </summary>
     public static class CombatDamage
     {
-        public static void Apply(PlayerStats attacker, EnemyActor target, float weaponMultiplier = 1f, bool canApplyFrost = false)
+        public static void Apply(PlayerStats attacker, EnemyActor target, float weaponMultiplier = 1f, bool canApplyFrost = false, bool kindle = false)
         {
             if (attacker == null || target == null || !target.IsAlive || attacker.IsDead) return;
 
@@ -35,6 +35,8 @@ namespace ProjectZx.Combat
                 && !attacker.IsCompanion
                 && (WeaponCatalog.MasteryIgnites(GameSessionContext.SelectedClass) || EquipmentCatalog.CombinedIgnites()))
                 target.ApplyIgnite(Mathf.RoundToInt(damage * 0.75f));
+            else if (kindle && damage > 0)
+                target.ApplyIgnite(Mathf.Max(1, Mathf.RoundToInt(damage * 0.35f)));
 
             // Bloodletting epic: 20% of hit as bleed over 2s.
             if (attacker.RunBloodletting && damage > 0)

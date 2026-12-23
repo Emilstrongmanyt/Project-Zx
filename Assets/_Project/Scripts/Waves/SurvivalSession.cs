@@ -439,16 +439,19 @@ namespace ProjectZx.Waves
 
         IEnumerator SpawnProbabilisticTrash(int round, bool bossRound)
         {
-            // R1–20: original density. R21+: slower growth so late rounds are tougher packs, not walls.
-            var total = round <= 20
-                ? 6 + round * 5
-                : 6 + 20 * 5 + (round - 20) * 2;
+            // Emberwilds stays sparse. Other maps keep the old density, then slower growth after R20.
+            var emberwilds = MapKind == SurvivalMapKind.Outside;
+            var total = emberwilds
+                ? 3 + round * 2
+                : round <= 20
+                    ? 6 + round * 5
+                    : 6 + 20 * 5 + (round - 20) * 2;
             if (bossRound) total = Mathf.Max(total - 1, 1);
 
             var waveCount = GetWaveCount(round);
-            var waveBonus = round > 10
-                ? (round <= 20 ? (round - 10) / 4 : 2 + (round - 20) / 8)
-                : 0;
+            var waveBonus = emberwilds || round <= 10
+                ? 0
+                : round <= 20 ? (round - 10) / 4 : 2 + (round - 20) / 8;
             var basePerWave = Mathf.Max(1, total / waveCount);
             var remainder = total % waveCount;
 

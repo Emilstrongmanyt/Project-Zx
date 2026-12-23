@@ -29,7 +29,7 @@ namespace ProjectZx.World
             Achievements.UnlockDungeonDelver();
             GameSave.InsideMapUnlocked = true;
             GameSave.TryGrantStageOneHeroTalent();
-            // Next Emberwilds start continues through R30 (Mira / Kael side quests).
+            // Next Emberwilds start still runs past the door. Side quests finish by R18.
             GameSave.EmberwildsDoorEntered = true;
 
             var stats = player.GetComponent<PlayerStats>();

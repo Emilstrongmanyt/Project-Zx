@@ -1,13 +1,15 @@
-using ProjectZx.Core;
 using UnityEngine;
 
 namespace ProjectZx.Combat
 {
-    /// <summary>Short white arcs for katana slashes and spear thrusts.</summary>
+    /// <summary>Wide bright arcs for katana slashes and spear thrusts.</summary>
     public class MeleeAttackVfx : MonoBehaviour
     {
-        const float SlashLife = 0.18f;
-        const float ThrustLife = 0.16f;
+        const float SlashLife = 0.22f;
+        const float ThrustLife = 0.18f;
+        const int SortOrder = 4000;
+
+        static Sprite _streak;
 
         float _age;
         float _life;
@@ -17,18 +19,19 @@ namespace ProjectZx.Combat
         {
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
             var go = new GameObject("SlashVfx");
-            go.transform.position = origin + (Vector3)(dir * 0.55f);
+            go.transform.position = origin + (Vector3)(dir * 0.85f);
             var vfx = go.AddComponent<MeleeAttackVfx>();
             vfx._life = SlashLife;
-            vfx._bits = new SpriteRenderer[5];
+            vfx._bits = new SpriteRenderer[7];
             var baseAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             for (var i = 0; i < vfx._bits.Length; i++)
             {
                 var t = i / (float)(vfx._bits.Length - 1);
-                var angle = baseAngle + Mathf.Lerp(-70f, 70f, t);
-                var bit = vfx.MakeBit(angle, new Color(0.92f, 0.95f, 1f, 0.9f));
-                bit.transform.localPosition = Quaternion.Euler(0f, 0f, angle) * Vector3.right * Mathf.Lerp(0.15f, 0.85f, Mathf.Sin(t * Mathf.PI));
-                bit.transform.localScale = new Vector3(0.7f, 0.16f, 1f);
+                var angle = baseAngle + Mathf.Lerp(-78f, 78f, t);
+                var bit = vfx.MakeBit(angle, new Color(0.96f, 0.98f, 1f, 0.95f));
+                var reach = Mathf.Lerp(0.35f, 1.55f, Mathf.Sin(t * Mathf.PI));
+                bit.transform.localPosition = Quaternion.Euler(0f, 0f, angle) * Vector3.right * reach;
+                bit.transform.localScale = new Vector3(1.85f, 0.42f, 1f);
                 vfx._bits[i] = bit;
             }
         }
@@ -37,16 +40,16 @@ namespace ProjectZx.Combat
         {
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
             var go = new GameObject("ThrustVfx");
-            go.transform.position = origin + (Vector3)(dir * 0.35f);
+            go.transform.position = origin + (Vector3)(dir * 0.45f);
             var vfx = go.AddComponent<MeleeAttackVfx>();
             vfx._life = ThrustLife;
             vfx._bits = new SpriteRenderer[4];
             var angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             for (var i = 0; i < vfx._bits.Length; i++)
             {
-                var bit = vfx.MakeBit(angle, new Color(1f, 0.96f, 0.82f, 0.92f));
-                bit.transform.localPosition = (Vector3)(dir * (0.22f + i * 0.38f));
-                bit.transform.localScale = new Vector3(0.55f - i * 0.06f, 0.1f, 1f);
+                var bit = vfx.MakeBit(angle, new Color(1f, 0.97f, 0.86f, 0.95f));
+                bit.transform.localPosition = (Vector3)(dir * (0.35f + i * 0.62f));
+                bit.transform.localScale = new Vector3(1.35f - i * 0.12f, 0.26f, 1f);
                 vfx._bits[i] = bit;
             }
         }
@@ -57,9 +60,9 @@ namespace ProjectZx.Combat
             go.transform.SetParent(transform, false);
             go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = ArtLibrary.Sparkles;
+            renderer.sprite = Streak();
             renderer.color = color;
-            renderer.sortingOrder = 32;
+            renderer.sortingOrder = SortOrder;
             return renderer;
         }
 
@@ -74,14 +77,38 @@ namespace ProjectZx.Combat
                     var bit = _bits[i];
                     if (bit == null) continue;
                     var color = bit.color;
-                    color.a = (1f - u) * 0.92f;
+                    color.a = (1f - u) * 0.95f;
                     bit.color = color;
                 }
             }
 
-            transform.localScale = Vector3.one * Mathf.Lerp(1f, 1.2f, u);
+            transform.localScale = Vector3.one * Mathf.Lerp(0.92f, 1.18f, u);
             if (u >= 1f)
                 Destroy(gameObject);
+        }
+
+        static Sprite Streak()
+        {
+            if (_streak != null) return _streak;
+            const int w = 72;
+            const int h = 18;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            var pixels = new Color[w * h];
+            for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var ux = x / (float)(w - 1);
+                var uy = Mathf.Abs(y / (float)(h - 1) - 0.5f) * 2f;
+                var a = Mathf.Clamp01(1f - uy * uy);
+                a *= Mathf.Clamp01(Mathf.Sin(ux * Mathf.PI));
+                pixels[y * w + x] = new Color(1f, 1f, 1f, a);
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            _streak = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+            return _streak;
         }
     }
 }

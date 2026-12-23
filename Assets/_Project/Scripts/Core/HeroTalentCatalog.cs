@@ -11,13 +11,17 @@ namespace ProjectZx.Core
         PhoenixHeart = 6,
         Fireball = 7,
         IceBoomerang = 8,
-        ThunderStrike = 9
+        ThunderStrike = 9,
+        Warpath = 10,
+        IronOath = 11,
+        KillingTempo = 12
     }
 
     /// <summary>
     /// Permanent hero talents chosen at camp. Tier 1 is one active talent.
     /// Tier 2 changes that talent's timing, or arms Phoenix Heart.
     /// Tier 3 is one elemental attack that fires on its own.
+    /// Tier 4 is a late-game passive earned by clearing the Silent Ossuary.
     /// </summary>
     public static class HeroTalentCatalog
     {
@@ -53,6 +57,14 @@ namespace ProjectZx.Core
         public const float ThunderSplash = 0.5f;
         public const float ThunderSplashRadius = 1.4f;
 
+        public const float WarpathDamageBonus = 0.12f;
+        public const float WarpathMoveSpeedMultiplier = 1.08f;
+        public const float IronOathMaxHp = 80f;
+        public const float IronOathDamageReduction = 0.08f;
+        public const float KillingTempoAttackSpeed = 0.03f;
+        public const float KillingTempoDuration = 6f;
+        public const int KillingTempoMaxStacks = 5;
+
         public static bool IsTierOne(HeroTalentId id) =>
             id == HeroTalentId.Enrage
             || id == HeroTalentId.IcyChill
@@ -67,6 +79,11 @@ namespace ProjectZx.Core
             id == HeroTalentId.Fireball
             || id == HeroTalentId.IceBoomerang
             || id == HeroTalentId.ThunderStrike;
+
+        public static bool IsTierFour(HeroTalentId id) =>
+            id == HeroTalentId.Warpath
+            || id == HeroTalentId.IronOath
+            || id == HeroTalentId.KillingTempo;
 
         public static float ElementalCooldown(HeroTalentId id) => id switch
         {
@@ -110,6 +127,9 @@ namespace ProjectZx.Core
             HeroTalentId.Fireball => "3.1  Fireball",
             HeroTalentId.IceBoomerang => "3.2  Ice Boomerang",
             HeroTalentId.ThunderStrike => "3.3  Thunder Strike",
+            HeroTalentId.Warpath => "4.1  Warpath",
+            HeroTalentId.IronOath => "4.2  Iron Oath",
+            HeroTalentId.KillingTempo => "4.3  Killing Tempo",
             _ => "Hero Talent"
         };
 
@@ -124,6 +144,9 @@ namespace ProjectZx.Core
             HeroTalentId.Fireball => "Fireball",
             HeroTalentId.IceBoomerang => "Boomerang",
             HeroTalentId.ThunderStrike => "Thunder",
+            HeroTalentId.Warpath => "Warpath",
+            HeroTalentId.IronOath => "Iron Oath",
+            HeroTalentId.KillingTempo => "Tempo",
             _ => "Talent"
         };
 
@@ -147,6 +170,12 @@ namespace ProjectZx.Core
                 $"Every {BoomerangCooldown:0.#}s, an ice blade flies out and back, cutting and chilling.",
             HeroTalentId.ThunderStrike =>
                 $"Every {ThunderCooldown:0.#}s, lightning hits the nearest enemy and splashes nearby foes.",
+            HeroTalentId.Warpath =>
+                "+12% damage and +8% move speed.",
+            HeroTalentId.IronOath =>
+                "+80 max HP, and 8% less damage taken.",
+            HeroTalentId.KillingTempo =>
+                "Each enemy you defeat grants +3% attack speed for 6 seconds. Stacks up to 5.",
             _ => ""
         };
 

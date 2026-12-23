@@ -79,14 +79,14 @@ namespace ProjectZx.Waves
             // --- Outside (stage hold R20) ---
             t[(SurvivalMapKind.Outside, 5)] = Pressure(
                 "Sprint Pack!",
-                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.Outside, 18));
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.Outside, 8));
             t[(SurvivalMapKind.Outside, 10)] = Pressure(
                 "Charge Ambush!",
-                Spec(EnemyMovementMode.Charge, EnemyZombieKind.Outside, 22));
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.Outside, 10));
             t[(SurvivalMapKind.Outside, 15)] = Combo(
                 "Flank Pattern!",
-                Spec(EnemyMovementMode.Chase, EnemyZombieKind.Outside, 14, formation: WaveFormation.Pincer),
-                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.Outside, 10, formation: WaveFormation.Wall));
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.Outside, 8, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.Outside, 6, formation: WaveFormation.Wall));
 
             // --- Inside (stage hold R30) ---
             t[(SurvivalMapKind.Inside, 5)] = Pressure(

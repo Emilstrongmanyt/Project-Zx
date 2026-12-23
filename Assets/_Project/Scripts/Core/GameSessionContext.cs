@@ -91,6 +91,9 @@ namespace ProjectZx.Core
         public bool RunShadowBurst;
         public bool RunShadowPierce;
         public bool RunMageChain;
+        public float RunLightningDamageBonus;
+        public float RunFireDamageBonus;
+        public float RunColdDamageBonus;
         /// <summary>How many Second Wind charges have been consumed this run.</summary>
         public int SecondWindChargesUsed;
         /// <summary>Legacy bool for old snapshots; prefer SecondWindChargesUsed.</summary>

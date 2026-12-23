@@ -29,7 +29,10 @@ namespace ProjectZx.Combat
         float _splashRadius;
         bool _ray;
         bool _allowPierce;
-        int _chainHops;
+        /// <summary>Chance this bolt chains. Magician bolts halve it after each success.</summary>
+        float _chainChance;
+        int _chainBudget;
+        bool _halveChain;
         Vector2 _direction;
         float _length;
         bool _fromPoint;
@@ -48,9 +51,13 @@ namespace ProjectZx.Combat
             PlayerStats source,
             float primaryMultiplier,
             float splashMultiplier,
-            float splashRadius)
+            float splashRadius,
+            float chainChance = 0.2f,
+            int chainBudget = 1,
+            bool halveChain = false)
         {
             if (target == null || source == null) return;
+            var lightning = 1f + Mathf.Max(0f, source.RunLightningDamageBonus);
 
             var go = new GameObject("LightningBolt");
             go.transform.position = origin;
@@ -69,11 +76,13 @@ namespace ProjectZx.Combat
             bolt._fallbackOrigin = origin;
             bolt._target = target;
             bolt._source = source;
-            bolt._primaryMultiplier = primaryMultiplier;
-            bolt._splashMultiplier = splashMultiplier;
+            bolt._primaryMultiplier = primaryMultiplier * lightning;
+            bolt._splashMultiplier = splashMultiplier * lightning;
             bolt._splashRadius = splashRadius;
             bolt._allowPierce = true;
-            bolt._chainHops = source.RunMageChain ? 2 : 1;
+            bolt._chainChance = Mathf.Clamp01(chainChance);
+            bolt._chainBudget = chainBudget;
+            bolt._halveChain = halveChain;
             bolt._renderer = sr;
             bolt._sort = sort;
             bolt.Aim(0.25f);
@@ -89,9 +98,13 @@ namespace ProjectZx.Combat
             float length,
             PlayerStats source,
             float damageMultiplier,
-            HashSet<EnemyActor> alreadyHit)
+            HashSet<EnemyActor> alreadyHit,
+            float chainChance = 0.2f,
+            int chainBudget = 1,
+            bool halveChain = false)
         {
             if (source == null) return;
+            var lightning = 1f + Mathf.Max(0f, source.RunLightningDamageBonus);
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
 
             var go = new GameObject("LightningBolt");
@@ -109,12 +122,14 @@ namespace ProjectZx.Combat
             var bolt = go.AddComponent<LightningBoltProjectile>();
             bolt._fallbackOrigin = origin;
             bolt._source = source;
-            bolt._primaryMultiplier = damageMultiplier;
+            bolt._primaryMultiplier = damageMultiplier * lightning;
             bolt._ray = true;
             bolt._direction = dir;
             bolt._length = Mathf.Max(0.2f, length);
             bolt._alreadyHit = alreadyHit;
-            bolt._chainHops = source.RunMageChain ? 2 : 1;
+            bolt._chainChance = Mathf.Clamp01(chainChance);
+            bolt._chainBudget = chainBudget;
+            bolt._halveChain = halveChain;
             bolt._renderer = sr;
             bolt._sort = sort;
             bolt.Aim(0.25f);
@@ -194,7 +209,7 @@ namespace ProjectZx.Combat
                 EnemyActor pierced = null;
                 if (_allowPierce && _source.RunMageChain)
                     pierced = PiercePast(BoltOrigin(), targetPos);
-                var chained = MaybeChain(targetPos, _target, pierced, _primaryMultiplier, _chainHops);
+                var chained = MaybeChain(targetPos, _target, pierced, _primaryMultiplier, _chainChance);
                 Splash(targetPos, pierced, chained);
             }
             else if (!_ray)
@@ -243,7 +258,7 @@ namespace ProjectZx.Combat
             }
 
             if (chainIgnore != null)
-                MaybeChain(chainFrom, chainIgnore, null, _primaryMultiplier, _chainHops);
+                MaybeChain(chainFrom, chainIgnore, null, _primaryMultiplier, _chainChance);
         }
 
         EnemyActor PiercePast(Vector3 origin, Vector3 targetPos)
@@ -275,10 +290,11 @@ namespace ProjectZx.Combat
             return best;
         }
 
-        EnemyActor MaybeChain(Vector3 from, EnemyActor ignore, EnemyActor alsoIgnore, float multiplier, int hops)
+        EnemyActor MaybeChain(Vector3 from, EnemyActor ignore, EnemyActor alsoIgnore, float multiplier, float chance)
         {
-            if (_source == null || hops <= 0) return null;
-            if (Random.value > 0.2f) return null;
+            // Each link rolls on its own. A success halves the chance for the next link.
+            if (_source == null || _chainBudget <= 0 || chance < 0.025f) return null;
+            if (Random.value > chance) return null;
 
             EnemyActor next = null;
             var best = 3.5f * 3.5f;
@@ -294,11 +310,12 @@ namespace ProjectZx.Combat
             }
 
             if (next == null) return null;
-            SpawnChain(from + Vector3.up * TorsoOffsetY, next, _source, multiplier * 0.8f, hops - 1);
+            var nextChance = _halveChain ? chance * 0.5f : chance;
+            SpawnChain(from + Vector3.up * TorsoOffsetY, next, _source, multiplier * 0.8f, nextChance, _chainBudget - 1, _halveChain);
             return next;
         }
 
-        static void SpawnChain(Vector3 origin, EnemyActor target, PlayerStats source, float multiplier, int hopsLeft)
+        static void SpawnChain(Vector3 origin, EnemyActor target, PlayerStats source, float multiplier, float chance, int budget, bool halveChain)
         {
             if (target == null || source == null) return;
             var go = new GameObject("LightningChain");
@@ -318,7 +335,9 @@ namespace ProjectZx.Combat
             bolt._target = target;
             bolt._source = source;
             bolt._primaryMultiplier = multiplier;
-            bolt._chainHops = hopsLeft;
+            bolt._chainChance = Mathf.Clamp01(chance);
+            bolt._chainBudget = budget;
+            bolt._halveChain = halveChain;
             bolt._renderer = sr;
             bolt._sort = sort;
             bolt.Aim(0.25f);

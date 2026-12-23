@@ -48,8 +48,10 @@ namespace ProjectZx.Enemies
         const float EquipmentDropChance = 0.0015f;
         const float EliteEquipmentDropChance = 0.025f;
         const float BossEquipmentDropChance = 0.12f;
-        /// <summary>Outside survival regular zombies: −25% HP and move speed.</summary>
-        const float OutsideZombieStatScale = 0.75f;
+        /// <summary>Emberwilds trash: half health, softer hits. Speed stays on the old 0.75 scale.</summary>
+        const float OutsideZombieHpScale = 0.5f;
+        const float OutsideZombieAttackScale = 0.65f;
+        const float OutsideZombieSpeedScale = 0.75f;
         /// <summary>All enemies on Inside Survival map: −15% move speed.</summary>
         const float InsideMapSpeedScale = 0.85f;
         const float RoundFortyBossStatScale = 4.5f;
@@ -285,11 +287,21 @@ namespace ProjectZx.Enemies
                 _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * roundScale));
                 _speed *= speedRoundScale;
 
-                // Outside map zombies only (base kind, not Inside/Dungeon scaled packs).
+                // Outside-kind packs on later maps keep the old 0.75 health and speed.
+                // Emberwilds itself is the softer curve.
                 if (zombieKind == EnemyZombieKind.Outside)
                 {
-                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * OutsideZombieStatScale));
-                    _speed *= OutsideZombieStatScale;
+                    if (GameSessionContext.SurvivalMap == SurvivalMapKind.Outside)
+                    {
+                        _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * OutsideZombieHpScale));
+                        _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * OutsideZombieAttackScale));
+                    }
+                    else
+                    {
+                        _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * OutsideZombieSpeedScale));
+                    }
+
+                    _speed *= OutsideZombieSpeedScale;
                 }
 
                 // Crypt trash: tougher than Dungeon elite packs, without a speed bump.
@@ -370,10 +382,19 @@ namespace ProjectZx.Enemies
             {
                 _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * BossHpPressure(round)));
                 _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * BossAttackPressure(round)));
-                // Round 1 is about 2× health. Round 100 is about 8×. Damage climbs with it, slower.
-                var late = Mathf.Clamp01((round - 1) / 99f);
-                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * Mathf.Lerp(2f, 8f, late)));
-                _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * Mathf.Lerp(1.5f, 2.25f, late)));
+                if (GameSessionContext.SurvivalMap == SurvivalMapKind.Outside)
+                {
+                    // Emberwilds bosses stay a step above trash. The 2×–8× curve is for later maps.
+                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 1.1f));
+                    _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * 1.05f));
+                }
+                else
+                {
+                    // Round 1 is about 2× health. Round 100 is about 8×. Damage climbs with it, slower.
+                    var late = Mathf.Clamp01((round - 1) / 99f);
+                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * Mathf.Lerp(2f, 8f, late)));
+                    _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * Mathf.Lerp(1.5f, 2.25f, late)));
+                }
             }
 
             _rb = GetComponent<Rigidbody2D>();
@@ -872,14 +893,14 @@ namespace ProjectZx.Enemies
             return new Vector2((nx - px) * sprite.bounds.size.x, (ny - py) * sprite.bounds.size.y);
         }
 
-        bool IsTauntedByGraveChampion =>
-            NecromancerBossMinion.IsActive
-            && Vector2.Distance(transform.position, NecromancerBossMinion.Active.transform.position)
-                <= NecromancerBossMinion.TauntRadius;
+        NecromancerBossMinion TauntChampion =>
+            NecromancerBossMinion.Nearest(transform.position, NecromancerBossMinion.TauntRadius);
+
+        bool IsTauntedByGraveChampion => TauntChampion != null;
 
         Vector3 ThreatPoint =>
-            IsTauntedByGraveChampion
-                ? NecromancerBossMinion.Active.transform.position
+            TauntChampion != null
+                ? TauntChampion.transform.position
                 : _player != null ? _player.position : transform.position;
 
         bool IsPlayerInFireBreathCone(float maxRange)
@@ -1243,13 +1264,14 @@ namespace ProjectZx.Enemies
             if (_contactCooldown > 0f) return;
             var threat = ThreatPoint;
             var reach = _contactRange;
-            if (IsTauntedByGraveChampion)
-                reach = Mathf.Max(_contactRange, NecromancerBossMinion.Active.BodyRadius);
+            var taunt = TauntChampion;
+            if (taunt != null)
+                reach = Mathf.Max(_contactRange, taunt.BodyRadius);
             if (ArenaBounds.ToroidalDistance(transform.position, threat) > reach) return;
 
-            if (IsTauntedByGraveChampion)
+            if (taunt != null)
             {
-                var champion = NecromancerBossMinion.Active;
+                var champion = taunt;
                 if (champion == null) return;
                 BeginMeleeAttackAnim();
                 champion.TakeHit(_attack);
@@ -1444,8 +1466,9 @@ namespace ProjectZx.Enemies
             if ((_player == null && !IsTauntedByGraveChampion) || _fireBreathing) return false;
             var dist = ArenaBounds.ToroidalDistance(transform.position, ThreatPoint);
             var reach = _contactRange * 1.25f;
-            if (IsTauntedByGraveChampion)
-                reach = Mathf.Max(reach, NecromancerBossMinion.Active.BodyRadius);
+            var poseChampion = TauntChampion;
+            if (poseChampion != null)
+                reach = Mathf.Max(reach, poseChampion.BodyRadius);
             return dist <= reach;
         }
 
@@ -1494,9 +1517,10 @@ namespace ProjectZx.Enemies
                 {
                     _fireBreathDamageTimer = FireBreathTick;
                     var tickDamage = Mathf.RoundToInt(_attack * 0.55f);
-                    if (IsTauntedByGraveChampion)
+                    var breathChampion = TauntChampion;
+                    if (breathChampion != null)
                     {
-                        var champion = NecromancerBossMinion.Active;
+                        var champion = breathChampion;
                         if (champion != null && IsPointInFireBreathCone(champion.transform.position, FireBreathDamageRange))
                         {
                             champion.TakeHit(tickDamage);
@@ -1625,9 +1649,10 @@ namespace ProjectZx.Enemies
 
         void BurstOnDeath()
         {
-            if (IsTauntedByGraveChampion)
+            var burstChampion = TauntChampion;
+            if (burstChampion != null)
             {
-                var champion = NecromancerBossMinion.Active;
+                var champion = burstChampion;
                 if (champion != null && Vector2.Distance(transform.position, champion.transform.position) <= 1.8f)
                     champion.TakeHit(Mathf.Max(1, _attack));
                 return;
@@ -2017,6 +2042,7 @@ namespace ProjectZx.Enemies
             }
 
             // Every death counts, including shadowbolts. The body is still intact here.
+            HeroTalentController.NotifyEnemyKilled();
             NecromancerRoster.NotifyKill(this);
             Destroy(gameObject);
         }

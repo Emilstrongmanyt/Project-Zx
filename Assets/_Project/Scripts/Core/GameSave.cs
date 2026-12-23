@@ -135,9 +135,11 @@ namespace ProjectZx.Core
         const string ChosenHeroTalentKey = "zx_hero_talent";
         const string ChosenHeroTalentTier2Key = "zx_hero_talent_tier2";
         const string ChosenHeroTalentTier3Key = "zx_hero_talent_tier3";
+        const string ChosenHeroTalentTier4Key = "zx_hero_talent_tier4";
         const string StageOneTalentGrantedKey = "zx_stage_one_talent_granted";
         const string StageTwoTalentGrantedKey = "zx_stage_two_talent_granted";
         const string StageThreeTalentGrantedKey = "zx_stage_three_talent_granted";
+        const string StageFourTalentGrantedKey = "zx_stage_four_talent_granted";
         const string StormBurstKey = "zx_storm_burst";
         const string HeroTalentResetsKey = "zx_hero_talent_resets";
 
@@ -448,7 +450,7 @@ namespace ProjectZx.Core
 
         /// <summary>
         /// Player talked to RowZi and entered the Emberwilds R20 door.
-        /// Later Emberwilds runs continue through round 30 for side quests.
+        /// Later Emberwilds runs continue through round 18 for side quests.
         /// </summary>
         public static bool EmberwildsDoorEntered
         {
@@ -530,6 +532,26 @@ namespace ProjectZx.Core
             }
         }
 
+        public static HeroTalentId ChosenHeroTalentTier4
+        {
+            get => (HeroTalentId)PlayerPrefs.GetInt(ChosenHeroTalentTier4Key, (int)HeroTalentId.None);
+            set
+            {
+                PlayerPrefs.SetInt(ChosenHeroTalentTier4Key, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool StageFourTalentGranted
+        {
+            get => PlayerPrefs.GetInt(StageFourTalentGrantedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(StageFourTalentGrantedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static bool HasUnspentHeroTalent =>
             HeroTalentPoints > 0
             && (ChosenHeroTalent == HeroTalentId.None
@@ -537,7 +559,12 @@ namespace ProjectZx.Core
                 || (StageThreeTalentGranted
                     && ChosenHeroTalent != HeroTalentId.None
                     && ChosenHeroTalentTier2 != HeroTalentId.None
-                    && ChosenHeroTalentTier3 == HeroTalentId.None));
+                    && ChosenHeroTalentTier3 == HeroTalentId.None)
+                || (StageFourTalentGranted
+                    && ChosenHeroTalent != HeroTalentId.None
+                    && ChosenHeroTalentTier2 != HeroTalentId.None
+                    && ChosenHeroTalentTier3 != HeroTalentId.None
+                    && ChosenHeroTalentTier4 == HeroTalentId.None));
 
         /// <summary>
         /// Emberwilds stage 1 pays one talent point instead of a companion.
@@ -576,6 +603,18 @@ namespace ProjectZx.Core
             return true;
         }
 
+        /// <summary>
+        /// Clearing the Silent Ossuary pays the tier 4 point, the same moment the Endless Front opens.
+        /// Saves that already cleared it receive the point the next time camp loads.
+        /// </summary>
+        public static bool TryGrantStageFourHeroTalent()
+        {
+            if (!CryptSurvivalCleared || StageFourTalentGranted) return false;
+            StageFourTalentGranted = true;
+            HeroTalentPoints += 1;
+            return true;
+        }
+
         public static bool TryChooseHeroTalent(HeroTalentId id)
         {
             if (HeroTalentPoints <= 0) return false;
@@ -605,6 +644,18 @@ namespace ProjectZx.Core
                 if (ChosenHeroTalentTier2 == HeroTalentId.None) return false;
                 if (ChosenHeroTalentTier3 != HeroTalentId.None) return false;
                 ChosenHeroTalentTier3 = id;
+                HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
+                return true;
+            }
+
+            if (HeroTalentCatalog.IsTierFour(id))
+            {
+                if (!StageFourTalentGranted) return false;
+                if (ChosenHeroTalent == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier2 == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier3 == HeroTalentId.None) return false;
+                if (ChosenHeroTalentTier4 != HeroTalentId.None) return false;
+                ChosenHeroTalentTier4 = id;
                 HeroTalentPoints = Mathf.Max(0, HeroTalentPoints - 1);
                 return true;
             }
@@ -642,12 +693,15 @@ namespace ProjectZx.Core
 
         public static bool TryRefundHeroTalent()
         {
-            var refundTier3 = ChosenHeroTalentTier3 != HeroTalentId.None;
-            var refundTier2 = !refundTier3 && ChosenHeroTalentTier2 != HeroTalentId.None;
-            if (!refundTier3 && !refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
+            var refundTier4 = ChosenHeroTalentTier4 != HeroTalentId.None;
+            var refundTier3 = !refundTier4 && ChosenHeroTalentTier3 != HeroTalentId.None;
+            var refundTier2 = !refundTier4 && !refundTier3 && ChosenHeroTalentTier2 != HeroTalentId.None;
+            if (!refundTier4 && !refundTier3 && !refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
             var cost = HeroTalentResetCost;
             if (!TrySpendGold(cost)) return false;
-            if (refundTier3)
+            if (refundTier4)
+                ChosenHeroTalentTier4 = HeroTalentId.None;
+            else if (refundTier3)
                 ChosenHeroTalentTier3 = HeroTalentId.None;
             else if (refundTier2)
                 ChosenHeroTalentTier2 = HeroTalentId.None;
@@ -1681,7 +1735,7 @@ namespace ProjectZx.Core
             }
         }
 
-        /// <summary>Kael's Recon — Emberwilds R15 side quest.</summary>
+        /// <summary>Kael's Recon — Emberwilds R8 side quest.</summary>
         public static bool QuestKaelsReconAccepted
         {
             get => PlayerPrefs.GetInt(QuestKaelAcceptedKey, 0) == 1;
@@ -1712,7 +1766,7 @@ namespace ProjectZx.Core
             }
         }
 
-        /// <summary>Kael's Flank — Emberwilds R30 side quest.</summary>
+        /// <summary>Kael's Flank — Emberwilds R18 side quest.</summary>
         public static bool QuestKaelsFlankAccepted
         {
             get => PlayerPrefs.GetInt(QuestKaelFlankAcceptedKey, 0) == 1;
@@ -1868,7 +1922,7 @@ namespace ProjectZx.Core
             PlayerPrefs.Save();
         }
 
-        /// <summary>Mira's Stock — Emberwilds R25 side quest.</summary>
+        /// <summary>Mira's Stock — Emberwilds R12 side quest.</summary>
         public static bool QuestMirasStockAccepted
         {
             get => PlayerPrefs.GetInt(QuestMiraStockAcceptedKey, 0) == 1;

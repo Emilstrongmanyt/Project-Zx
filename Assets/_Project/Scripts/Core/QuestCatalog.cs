@@ -15,7 +15,7 @@ namespace ProjectZx.Core
         LyraVigil = 5,
         /// <summary>Captain Bren: hold The Endless Front through round 50.</summary>
         BrensWatch = 6,
-        /// <summary>Scout Kael: push Emberwilds to round 15.</summary>
+        /// <summary>Scout Kael: push Emberwilds to round 8.</summary>
         KaelsRecon = 7,
         /// <summary>Herbalist Nessa: push Warded Halls to round 15.</summary>
         NessasSalve = 8,
@@ -29,9 +29,9 @@ namespace ProjectZx.Core
         CorvinsShade = 12,
         /// <summary>Ashen Seer Corvin: banish the Ash Wraith on The Endless Front after R55 — Altair reward.</summary>
         AshCrownRising = 13,
-        /// <summary>Outfitter Mira: push Emberwilds to round 25.</summary>
+        /// <summary>Outfitter Mira: push Emberwilds to round 12.</summary>
         MirasStock = 14,
-        /// <summary>Scout Kael: push Emberwilds to round 30 (after Recon).</summary>
+        /// <summary>Scout Kael: push Emberwilds to round 18 (after Recon).</summary>
         KaelsFlank = 15,
         /// <summary>Archmage Thalor: turn in 300,000 gold to unlock Elementalist.</summary>
         EmberTithe = 16,
@@ -171,11 +171,11 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition KaelsRecon = new(
             QuestId.KaelsRecon,
             "Kael's Recon",
-            "Scout Kael. Thalor trusts you now — good. I need eyes past the tree line. Push Emberwilds Survival to round 15 and mark what still moves out there. Coin for a clean report.",
-            "Emberwilds Survival — reach round 15, then return to me south-west of the fire.",
+            "Scout Kael. Thalor trusts you now — good. I need eyes past the tree line. Push Emberwilds Survival to round 8 and mark what still moves out there. Coin for a clean report.",
+            "Emberwilds Survival — reach round 8, then return to me south-west of the fire.",
             "Solid work. The wilds are worse than the maps admit. Take this gold — keep your blade ready for Bren's Front when that path opens.",
             "Kael keeps watch on the Emberwilds trail. Beyond Lyra and Bren, Corvin reads Front omens when the dead stir.",
-            "In progress  ·  Reach Emberwilds round 15, then talk to Kael",
+            "In progress  ·  Reach Emberwilds round 8, then talk to Kael",
             400,
             () => GameSave.QuestGrandWizardsPerilCompleted);
 
@@ -248,22 +248,22 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition MirasStock = new(
             QuestId.MirasStock,
             "Mira's Stock",
-            "I am Mira — outfitter to whoever still draws breath. Push Emberwilds Survival to round 25 and tell me what the packs are carrying. Coin for a true inventory — my shelves stay better stocked when you do.",
-            "Emberwilds Survival — reach round 25, then talk to Mira (shop is still open from her quest panel).",
+            "I am Mira — outfitter to whoever still draws breath. Push Emberwilds Survival to round 12 and tell me what the packs are carrying. Coin for a true inventory — my shelves stay better stocked when you do.",
+            "Emberwilds Survival — reach round 12, then talk to Mira (shop is still open from her quest panel).",
             "Twenty-five rounds of scrap and steel… good. Take this gold. Come back when you need upgrades — the fire stays lit.",
             "Mira keeps the outfitter stall. Emberwilds still pays for eyes that count the packs.",
-            "In progress  ·  Reach Emberwilds round 25, then talk to Mira",
+            "In progress  ·  Reach Emberwilds round 12, then talk to Mira",
             550,
             () => GameSave.QuestGrandWizardsPerilCompleted);
 
         public static readonly QuestDefinition KaelsFlank = new(
             QuestId.KaelsFlank,
             "Kael's Flank",
-            "Recon was the tree line. Now I need the flank — Emberwilds through round 30. Mark choke points and anything that hunts in packs. Gold when you report.",
-            "Emberwilds Survival — reach round 30, then return to Kael south-west of the fire.",
+            "Recon was the tree line. Now I need the flank — Emberwilds through round 18. Mark choke points and anything that hunts in packs. Gold when you report.",
+            "Emberwilds Survival — reach round 18, then return to Kael south-west of the fire.",
             "Thirty rounds and the flank still answers. Take the gold — Bren's Front will need that map someday.",
             "Kael watches the Emberwilds flank. Report clean; the Front waits beyond.",
-            "In progress  ·  Reach Emberwilds round 30, then talk to Kael",
+            "In progress  ·  Reach Emberwilds round 18, then talk to Kael",
             650,
             () => GameSave.QuestKaelsReconCompleted);
 
@@ -1263,21 +1263,21 @@ namespace ProjectZx.Core
             if (round <= 0) return;
 
             if (mapKind == SurvivalMapKind.Outside
-                && round >= 15
+                && round >= 8
                 && GetProgress(QuestId.KaelsRecon) == QuestProgress.Active)
             {
                 GameSave.QuestKaelsReconMilestone = true;
             }
 
             if (mapKind == SurvivalMapKind.Outside
-                && round >= 25
+                && round >= 12
                 && GetProgress(QuestId.MirasStock) == QuestProgress.Active)
             {
                 GameSave.QuestMirasStockMilestone = true;
             }
 
             if (mapKind == SurvivalMapKind.Outside
-                && round >= 30
+                && round >= 18
                 && GetProgress(QuestId.KaelsFlank) == QuestProgress.Active)
             {
                 GameSave.QuestKaelsFlankMilestone = true;
@@ -1458,9 +1458,9 @@ namespace ProjectZx.Core
             {
                 var flank = GetProgress(QuestId.KaelsFlank);
                 if (flank == QuestProgress.Available)
-                    return "Recon is filed. When you are ready, take Kael's Flank — Emberwilds through round 30.";
+                    return "Recon is filed. When you are ready, take Kael's Flank — Emberwilds through round 18.";
                 if (flank == QuestProgress.Active || flank == QuestProgress.ReadyToTurnIn)
-                    return "The flank is still open — Emberwilds R30, then report back.";
+                    return "The flank is still open — Emberwilds R18, then report back.";
             }
 
             if (id == QuestId.EmberTithe && progress == QuestProgress.Active)

@@ -63,8 +63,14 @@ namespace ProjectZx.Player
         ShadowBurst,
         /// <summary>Necromancer: shadowbolt hits two extra enemies.</summary>
         ShadowPierce,
-        /// <summary>Magician: one extra lightning chain and one pierce.</summary>
-        MageChain
+        /// <summary>Magician: the focused bolt pierces and chain chance starts 20 points higher.</summary>
+        MageChain,
+        /// <summary>Magician: +8% lightning bolt damage per pick, max +40%.</summary>
+        LightningPower,
+        /// <summary>Melee: +8% fire damage per pick, max +40%.</summary>
+        FirePower,
+        /// <summary>Bowman: +8% cold damage per pick, max +40%.</summary>
+        ColdPower
     }
 
     public class PlayerStats : MonoBehaviour
@@ -113,6 +119,8 @@ namespace ProjectZx.Player
         const float PaladinDefenseCap = 0.65f;
         const float SamuraiBonusCritDamageCap = 1f;
         const float SamuraiBaseCritMultiplier = 2.25f;
+        const float TalentElementStep = 0.08f;
+        const float TalentElementCap = 0.40f;
         const float PaladinBlockReflectFraction = 0.25f;
         const float ShatteringDamageMultiplier = 1.40f;
         const float RegenOutOfCombatDelay = 2f;
@@ -186,8 +194,17 @@ namespace ProjectZx.Player
         public bool RunShadowBurst { get; private set; }
         /// <summary>Necromancer: a shadowbolt hits two enemies after the first.</summary>
         public bool RunShadowPierce { get; private set; }
-        /// <summary>Magician: lightning chains one extra time and the focused bolt pierces.</summary>
+        /// <summary>Magician: the focused bolt pierces, and chain chance starts 20 points higher.</summary>
         public bool RunMageChain { get; private set; }
+        /// <summary>Magician lightning bolts only. +0.08 per pick, max 0.40.</summary>
+        public float RunLightningDamageBonus { get; private set; }
+        /// <summary>Melee hits only. +0.08 per pick, max 0.40.</summary>
+        public float RunFireDamageBonus { get; private set; }
+        /// <summary>Bow shots only. +0.08 per pick, max 0.40.</summary>
+        public float RunColdDamageBonus { get; private set; }
+
+        public float FireDamageMultiplier => 1f + RunFireDamageBonus;
+        public float ColdDamageMultiplier => 1f + RunColdDamageBonus;
 
         // --- Boss epic crystal talents (run-scoped) ---
         public int EpicOwnedMask { get; private set; }
@@ -236,6 +253,8 @@ namespace ProjectZx.Player
             CompanionLeader = null;
             DamageOutputScale = 1f;
             MaxHp = GameSave.MaxHp + EquipmentCatalog.CombinedBonusMaxHp();
+            if (GameSave.ChosenHeroTalentTier4 == HeroTalentId.IronOath)
+                MaxHp += Mathf.RoundToInt(HeroTalentCatalog.IronOathMaxHp);
             CurrentHp = MaxHp;
             RunXp = 0;
             RunGold = 0;
@@ -297,6 +316,9 @@ namespace ProjectZx.Player
             RunShadowBurst = false;
             RunShadowPierce = false;
             RunMageChain = false;
+            RunLightningDamageBonus = 0f;
+            RunFireDamageBonus = 0f;
+            RunColdDamageBonus = 0f;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -366,6 +388,9 @@ namespace ProjectZx.Player
             RunPierceBonus = leader.RunPierceBonus;
             RunStandFirmStacks = leader.RunStandFirmStacks;
             RunStandingFirmStacks = leader.RunStandingFirmStacks;
+            RunLightningDamageBonus = leader.RunLightningDamageBonus;
+            RunFireDamageBonus = leader.RunFireDamageBonus;
+            RunColdDamageBonus = leader.RunColdDamageBonus;
             RunDamageTakenMultiplier = leader.RunDamageTakenMultiplier;
             RunEpicBossDamageBonus = leader.RunEpicBossDamageBonus;
             RunEpicNormalDamageBonus = leader.RunEpicNormalDamageBonus;
@@ -595,6 +620,8 @@ namespace ProjectZx.Player
             // Additive DR from level-up Defense talent + equipment (cap 60%, Paladin 80%).
             // Adamantine adds after that cap so the talent ceiling does not erase it.
             var reduction = Mathf.Min(DefenseReductionCap, RunDamageTakenReduction + EquipmentCatalog.CombinedDamageReduction());
+            if (GameSave.ChosenHeroTalentTier4 == HeroTalentId.IronOath)
+                reduction = Mathf.Min(0.95f, reduction + HeroTalentCatalog.IronOathDamageReduction);
             if (!IsCompanion)
             {
                 var adamantine = WeaponCatalog.MasteryPostCapDamageReduction(GameSessionContext.SelectedClass);
@@ -856,6 +883,21 @@ namespace ProjectZx.Player
             GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowPierce;
         public bool CanOfferMageChain =>
             GameSessionContext.SelectedClass == PlayerClass.Magician && !RunMageChain;
+        public bool CanOfferLightningPower =>
+            GameSessionContext.SelectedClass == PlayerClass.Magician
+            && RoomBelow(RunLightningDamageBonus, TalentElementCap);
+        public bool CanOfferFirePower =>
+            IsMeleeClass
+            && RoomBelow(RunFireDamageBonus, TalentElementCap);
+        public bool CanOfferColdPower =>
+            GameSessionContext.SelectedClass == PlayerClass.Bowman
+            && RoomBelow(RunColdDamageBonus, TalentElementCap);
+
+        static bool IsMeleeClass =>
+            GameSessionContext.SelectedClass == PlayerClass.Batter
+            || GameSessionContext.SelectedClass == PlayerClass.Spearman
+            || GameSessionContext.SelectedClass == PlayerClass.Samurai
+            || GameSessionContext.SelectedClass == PlayerClass.Paladin;
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -921,6 +963,9 @@ namespace ProjectZx.Player
                 if (stats.CanOfferShadowBurst) pool.Add(RunLevelChoice.ShadowBurst);
                 if (stats.CanOfferShadowPierce) pool.Add(RunLevelChoice.ShadowPierce);
                 if (stats.CanOfferMageChain) pool.Add(RunLevelChoice.MageChain);
+                if (stats.CanOfferLightningPower) pool.Add(RunLevelChoice.LightningPower);
+                if (stats.CanOfferFirePower) pool.Add(RunLevelChoice.FirePower);
+                if (stats.CanOfferColdPower) pool.Add(RunLevelChoice.ColdPower);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -974,7 +1019,10 @@ namespace ProjectZx.Player
                 RunLevelChoice.ShadowVolley => "3 Shadowbolts, -35% dmg",
                 RunLevelChoice.ShadowBurst => "Shadowbolt explodes",
                 RunLevelChoice.ShadowPierce => "Shadowbolt pierces 2",
-                RunLevelChoice.MageChain => "+1 Chain / Pierce",
+                RunLevelChoice.MageChain => "Pierce / +20% Chain",
+                RunLevelChoice.LightningPower => "+8% Lightning Damage",
+                RunLevelChoice.FirePower => "+8% Fire Damage",
+                RunLevelChoice.ColdPower => "+8% Cold Damage",
                 _ => choice.ToString()
             };
         }
@@ -1129,6 +1177,18 @@ namespace ProjectZx.Player
                     if (!CanOfferMageChain) break;
                     RunMageChain = true;
                     break;
+                case RunLevelChoice.LightningPower:
+                    if (!CanOfferLightningPower) break;
+                    RunLightningDamageBonus = Mathf.Min(TalentElementCap, RunLightningDamageBonus + TalentElementStep);
+                    break;
+                case RunLevelChoice.FirePower:
+                    if (!CanOfferFirePower) break;
+                    RunFireDamageBonus = Mathf.Min(TalentElementCap, RunFireDamageBonus + TalentElementStep);
+                    break;
+                case RunLevelChoice.ColdPower:
+                    if (!CanOfferColdPower) break;
+                    RunColdDamageBonus = Mathf.Min(TalentElementCap, RunColdDamageBonus + TalentElementStep);
+                    break;
             }
 
             PendingLevelUpChoices--;
@@ -1267,7 +1327,13 @@ namespace ProjectZx.Player
             if (RunShadowVolley) sb.AppendLine("Shadow Volley");
             if (RunShadowBurst) sb.AppendLine("Shadow Burst");
             if (RunShadowPierce) sb.AppendLine("Shadow Pierce");
-            if (RunMageChain) sb.AppendLine("Chain +1 / Pierce");
+            if (RunMageChain) sb.AppendLine("Pierce / +20% chain chance");
+            if (RunLightningDamageBonus > 0f)
+                sb.AppendLine($"Lightning +{RunLightningDamageBonus * 100f:0}%");
+            if (RunFireDamageBonus > 0f)
+                sb.AppendLine($"Fire +{RunFireDamageBonus * 100f:0}%");
+            if (RunColdDamageBonus > 0f)
+                sb.AppendLine($"Cold +{RunColdDamageBonus * 100f:0}%");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1422,6 +1488,9 @@ namespace ProjectZx.Player
                 dmg *= 1f + execute;
             }
 
+            if (GameSave.ChosenHeroTalentTier4 == HeroTalentId.Warpath)
+                dmg *= 1f + HeroTalentCatalog.WarpathDamageBonus;
+
             if (IsStandFirmActive)
                 dmg *= Mathf.Pow(StandFirmDamageMultiplier, RunStandFirmStacks);
 
@@ -1557,6 +1626,9 @@ namespace ProjectZx.Player
                 RunShadowBurst = RunShadowBurst,
                 RunShadowPierce = RunShadowPierce,
                 RunMageChain = RunMageChain,
+                RunLightningDamageBonus = RunLightningDamageBonus,
+                RunFireDamageBonus = RunFireDamageBonus,
+                RunColdDamageBonus = RunColdDamageBonus,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1630,6 +1702,9 @@ namespace ProjectZx.Player
             RunShadowBurst = snapshot.RunShadowBurst;
             RunShadowPierce = snapshot.RunShadowPierce;
             RunMageChain = snapshot.RunMageChain;
+            RunLightningDamageBonus = Mathf.Clamp(snapshot.RunLightningDamageBonus, 0f, TalentElementCap);
+            RunFireDamageBonus = Mathf.Clamp(snapshot.RunFireDamageBonus, 0f, TalentElementCap);
+            RunColdDamageBonus = Mathf.Clamp(snapshot.RunColdDamageBonus, 0f, TalentElementCap);
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

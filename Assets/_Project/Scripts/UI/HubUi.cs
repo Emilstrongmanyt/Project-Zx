@@ -1600,7 +1600,7 @@ namespace ProjectZx.UI
                 : AttackModeCatalog.GetLabel(attackMode, selected);
             var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
             if (selected == PlayerClass.Necromancer)
-                weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 20). The 20th summon is a grave champion for 60 seconds.";
+                weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 20). A full pack is consumed by a grave champion for 60 seconds. Two champions can stand (21 friendlies max).";
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +

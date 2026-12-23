@@ -19,6 +19,11 @@ namespace ProjectZx.Combat
         /// <summary>Storm Burst reaches a quarter of the focused bolt.</summary>
         const float StormBurstRangeMultiplier = 0.25f;
         const int StormBurstBolts = 8;
+        /// <summary>Standard bolts start at twice the old 20% chain chance. Storm stays at 20%.</summary>
+        const float StandardChainChance = 0.40f;
+        const float StormChainChance = 0.20f;
+        const float MageChainBonus = 0.20f;
+        const float ChainChanceCap = 0.85f;
 
         /// <summary>10% shorter than the old 4.0 reach. Archer is unchanged.</summary>
         [SerializeField] float attackRange = 3.6f;
@@ -136,7 +141,10 @@ namespace ProjectZx.Combat
                         rayRange,
                         stats,
                         PrimaryDamageMultiplier,
-                        alreadyHit);
+                        alreadyHit,
+                        ChainChance(stats, storm: true),
+                        chainBudget: 12,
+                        halveChain: true);
                 }
 
                 return;
@@ -148,7 +156,18 @@ namespace ProjectZx.Combat
                 stats,
                 PrimaryDamageMultiplier * StandardDamageBonus,
                 SplashDamageMultiplier,
-                SplashRadius);
+                SplashRadius,
+                ChainChance(stats, storm: false),
+                chainBudget: 12,
+                halveChain: true);
+        }
+
+        static float ChainChance(PlayerStats stats, bool storm)
+        {
+            var chance = storm ? StormChainChance : StandardChainChance;
+            if (stats != null && stats.RunMageChain)
+                chance = Mathf.Min(ChainChanceCap, chance + MageChainBonus);
+            return chance;
         }
 
         EnemyActor FindClosestEnemy()
