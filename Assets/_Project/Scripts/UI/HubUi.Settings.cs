@@ -14,8 +14,13 @@ namespace ProjectZx.UI
         {
             var panel = CreateDialogPanel(parent, "SettingsPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
             CreateText(panel.transform, "Settings", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
-            CreateText(panel.transform, "Accessibility", 26, TextAnchor.MiddleCenter, new Vector2(0, 80), new Vector2(400, 36));
-            var damageButton = CreateButton(panel.transform, "Large Damage Numbers", new Vector2(0, 0), ToggleLargeDamageNumbers);
+            CreateText(panel.transform, "Accessibility", 26, TextAnchor.MiddleCenter, new Vector2(0, 220), new Vector2(700, 36));
+            var damageButton = CreateButton(
+                panel.transform,
+                "Large Damage Numbers",
+                new Vector2(0, 150),
+                ToggleLargeDamageNumbers,
+                size: new Vector2(720f, HubLayout.ButtonHeight));
             _largeDamageNumbersLabel = damageButton != null
                 ? damageButton.GetComponentInChildren<Text>()
                 : null;
