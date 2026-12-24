@@ -21,7 +21,21 @@ namespace ProjectZx.Combat
 
         public static void Slash(Vector3 origin, Vector2 direction, Color tint, float scale)
         {
+            SpawnSlash(origin, direction, tint, scale, 0f);
+            SpawnSlash(origin, direction, tint, scale, 20f);
+        }
+
+        static void SpawnSlash(Vector3 origin, Vector2 direction, Color tint, float scale, float extraDegrees)
+        {
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
+            if (Mathf.Abs(extraDegrees) > 0.01f)
+            {
+                var rad = extraDegrees * Mathf.Deg2Rad;
+                var cos = Mathf.Cos(rad);
+                var sin = Mathf.Sin(rad);
+                dir = new Vector2(dir.x * cos - dir.y * sin, dir.x * sin + dir.y * cos);
+            }
+
             var go = new GameObject("SlashVfx");
             // Arc center sits at torso height, straight along the swing.
             var sized = Mathf.Max(0.2f, scale);

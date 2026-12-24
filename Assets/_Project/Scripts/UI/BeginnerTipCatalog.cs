@@ -19,9 +19,9 @@ namespace ProjectZx.UI
 
         static readonly Tip[] All =
         {
-            new("shop", "Hint: Talk to Mira the Outfitter (left of the fire) for permanent shop upgrades."),
-            new("map_knight", "Hint: Talk to Captain Bren (right of the fire) to start Emberwilds Survival."),
-            new("quest_wizard", "Hint: Archmage Thalor offers quests — gold and unique rewards."),
+            new("shop", "Hint: Mira, left of the fire, arms the camp. Talk to her for permanent upgrades."),
+            new("map_knight", "Hint: The dead are still coming. Talk to Captain Bren, right of the fire, and take Emberwilds."),
+            new("quest_wizard", "Hint: Thalor holds the ward. His stolen pendant is why the breach stays open — talk to him."),
             new("whirlwind", "Hint: Whirlwind is a very powerful upgrade — consider purchasing it first!"),
             new("joystick", "Hint: You can move the joystick in Settings."),
             new("water", "Hint: Heroes may get stuck in water — open Menu and use Unstuck once per run."),

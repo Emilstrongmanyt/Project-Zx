@@ -105,10 +105,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition GrandWizardsPeril = new(
             QuestId.GrandWizardsPeril,
             "Thalor's Pendant",
-            "Adventurer — I am Archmage Thalor. After the Second War, this campfire is the last free light. A golem tore from the Emberwilds and stole my Twin Lightning Pendant — without it my circle is muted. Hunt the Emberwilds round 10 boss and bring the pendant home!",
-            "The Emberwilds R10 boss still clutches my Twin Lightning Pendant. Strike it down and return to me at the campfire.",
-            "The pendant sings again! My thanks — and this gold. But the wound in the wilds still yawns… speak with me when you are ready.",
-            "Thalor keeps the circle warm. Speak with me for The Warded Path — Emberwilds R20 opens the halls, and Corvin's fate beyond.",
+            "I am Archmage Thalor. The Second War broke the kingdom, and this fire is the last ward still burning. A golem tore my Twin Lightning Pendant out of the circle. Without it the dead keep pouring from the Emberwilds, and we cannot rebuild or call the others home. Kill the round 10 boss and bring the pendant back.",
+            "The Emberwilds round 10 boss still holds the pendant. Cut it down. Every pack you break is one less wave thrown at the fire. Return to me here.",
+            "The pendant sings, and the ward steadies. Take this gold. The breach is not closed — round 20 still feeds the dead. Speak with me when you can walk it.",
+            "The circle holds, barely. Emberwilds round 20 opens the Warded Halls. Kael, Mira, Aldric, Lyra, and Corvin are still lost. Bring them home.",
             "In progress  ·  Retrieve Thalor's pendant from Emberwilds R10",
             800,
             () => true);
@@ -116,10 +116,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition WardensPath = new(
             QuestId.WardensPath,
             "The Warded Path",
-            "With the pendant restored, we can press the Emberwilds wound. Defeat the round 20 boss — seal that breach and a door will open into the Warded Halls, my old inner sanctum, now overrun. Gold and a rumor await your return.",
-            "Clear Emberwilds R20. At the north door, enter — that opens Warded Halls. Return to Thalor after.",
-            "The path is open! Take this gold. Corvin — an Ashen Seer — flew into those halls as a crow and never returned. Speak with me again when you are ready to hunt for him.",
-            "The Warded Halls stand open. Free Corvin's crow when you can, press Ironvault when the halls yield, and remember: the Front's omen waits after Bren.",
+            "The pendant is home, but Emberwilds still bleeds into the camp. Defeat the round 20 boss and enter the north door. That opens the Warded Halls — my sanctum, now a nest. We rebuild from the rooms we take back. Gold when you return.",
+            "Clear Emberwilds round 20, then enter the north door. That opens the Warded Halls. Come back to me after.",
+            "The path is open. Take this gold. Corvin, our Ashen Seer, flew into those halls as a crow and never came back. Speak with me when you are ready to find him.",
+            "The halls stand open. Free Corvin when you can. Ironvault is the holdfast we lost, and Bren still needs the Front held after that.",
             "In progress  ·  Emberwilds R20 → enter the north door",
             450,
             () => GameSave.QuestGrandWizardsPerilCompleted);
@@ -127,10 +127,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition GreyWizardsCrow = new(
             QuestId.GreyWizardsCrow,
             "Corvin's Crow",
-            "Ashen Seer Corvin flew as a crow to spy on the foe in the Warded Halls — and never returned. Enter Warded Halls Survival; after round 10 a dark crow appears nearby — free him, then meet him back at this campfire (not Thalor).",
-            "Warded Halls after R10: look for the sparkling dark crow near you, tap to free him, then turn in with Corvin at camp.",
-            "You broke the glamour. I am Corvin — flesh again, and in your debt. Take this gold. Hold the Front with Bren — when that watch is done, the dead will stir, and I will call.",
-            "I watch the treeline. Finish Bren's Watch on the Endless Front — then speak with me for the omen.",
+            "I sent Corvin into the Warded Halls as a crow, to see what the dead were building. He never flew home. Enter the halls. After round 10 a dark crow glitters near you — free him, then meet him at this fire. Not me. Him.",
+            "In the Warded Halls after round 10, find the sparkling dark crow, tap to free him, then speak with Corvin at camp.",
+            "You broke the glamour. I am Corvin — flesh again, and the camp is not lost while you stand. Take this gold. Hold the Front with Bren. When that watch is done, the older dead will stir, and I will call.",
+            "I watch the tree line for the camp. Finish Bren's Watch on the Endless Front, then ask me what the dead are doing.",
             "In progress  ·  Free the crow in Warded Halls (after R10), then talk to Corvin",
             1000,
             () => GameSave.InsideMapUnlocked);
@@ -138,10 +138,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition KnightsBestFriend = new(
             QuestId.KnightsBestFriend,
             "Aldric's Greatsword",
-            "I am Sir Aldric of the broken oath. Ironvault was our holdfast in the Second War — I fled when the vault gates failed, and left my greatsword in the beast's grip. Recover it from the Ironvault round 40 boss. Restore my honor, and I will share Flame Enchant — plus 1000 gold.",
-            "Ironvault R40 boss still bears my greatsword. Cut it down, pick up the blade, then bring it to me north of camp.",
-            "Steel and honor restored! Take the gold — and Flame Enchant (shop / loadout). Beyond Ironvault, Sister Lyra watches the Ossuary when that path opens.",
-            "Aldric stands ready by the fire. Ironvault remembers — the Ossuary waits when you are ready. Fight well.",
+            "I am Sir Aldric, and my oath broke the night Ironvault fell. I ran when the gates failed and left my greatsword in the beast that took the holdfast. Bring it back from the round 40 boss. Give me my name again, and I will teach Flame Enchant — plus 1000 gold for the camp.",
+            "The Ironvault round 40 boss still wears my sword. Cut it down, pick up the blade, and bring it to me north of the fire.",
+            "The steel is home, and so is the oath. Take the gold, and Flame Enchant in the shop. Sister Lyra keeps the Ossuary when that road opens — the war's graves are not quiet.",
+            "I stand at the fire again. Ironvault remembers us. The Ossuary is next, when you are ready to put its dead back down.",
             "In progress  ·  Recover Aldric's greatsword from Ironvault R40, then talk to Aldric",
             1000,
             () => GameSave.DungeonKnightReturnedToCamp);
@@ -149,10 +149,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition LyraVigil = new(
             QuestId.LyraVigil,
             "Lyra's Vigil",
-            "I am Sister Lyra, keeper of quiet graves. The Silent Ossuary was sealed after the Second War — now something pounds the stone from within. Enter Ossuary Survival and defeat the round 50 Minotaur. Silence that wound — the victory gate beyond unlocks The Endless Front.",
-            "Silent Ossuary R50 Minotaur: end its vigil, take the victory gate if it appears, then return to me at camp for your reward.",
-            "The ossuary sleeps again. Take this gold. Captain Bren (by the maps) can send you to The Endless Front — the war's last open wound. After his watch, Corvin will read the dead.",
-            "Lyra tends the ashes. Bren holds the Front; Corvin's omen waits after you stand R50 for the captain.",
+            "I am Sister Lyra. We sealed the Silent Ossuary when the Second War ended, and something has been pounding the stone ever since. The camp cannot rest while our dead are used against us. Enter the Ossuary and kill the round 50 Minotaur. The gate beyond opens the Endless Front.",
+            "Silence the Silent Ossuary round 50 Minotaur. Take the victory gate if it appears, then return to me.",
+            "The ossuary sleeps. Take this gold. Captain Bren, by the maps, can send you to the Endless Front — the wound that never closed. After his watch, Corvin will read what still walks there.",
+            "I tend the ashes so the camp can sleep. Bren holds the Front. Corvin's omen waits once you have stood round 50 for the captain.",
             "In progress  ·  Defeat Silent Ossuary R50 Minotaur (then talk to Lyra)",
             1200,
             () => GameSave.CryptMapUnlocked);
@@ -160,10 +160,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition BrensWatch = new(
             QuestId.BrensWatch,
             "Bren's Watch",
-            "Captain Bren reporting. The Endless Front is where the Second War never ended — shifting biomes, no mercy. Hold the line through round 50 and return. Do that, and this campfire stays lit a while longer. Gold for every soul who stands with us.",
-            "Endless Front Survival — reach round 50, then report to Bren at camp. (Maps button stays available while we talk.)",
-            "Fifty rounds on the Front… and you still stand. Take the gold, soldier. The war is not over — Corvin (Ashen Seer by the treeline) senses the dead stirring. Speak with him when you can.",
-            "Bren keeps the maps. The Endless Front never sleeps — and Corvin's omen waits by the treeline if you have held R50 for me already.",
+            "Captain Bren. The Endless Front is where the Second War refused to die — the ground shifts, and the dead do not tire. Hold it through round 50. If that line breaks, this fire goes out and everyone we pulled home dies with it. Gold for whoever stands.",
+            "Endless Front — reach round 50, then report to me. The maps stay open while we talk.",
+            "Fifty rounds, and you are still standing. Take the gold. The war is not over. Corvin, by the tree line, says something older than the war is waking. Speak with him.",
+            "I keep the maps, and the Front never sleeps. If you have already held round 50, Corvin's omen is waiting by the trees.",
             "In progress  ·  Reach Endless Front round 50, then talk to Bren",
             1500,
             () => GameSave.UnlimitedMapUnlocked);
@@ -171,10 +171,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition KaelsRecon = new(
             QuestId.KaelsRecon,
             "Kael's Recon",
-            "Scout Kael. Thalor trusts you now — good. I need eyes past the tree line. Push Emberwilds Survival to round 8 and mark what still moves out there. Coin for a clean report.",
-            "Emberwilds Survival — reach round 8, then return to me south-west of the fire.",
-            "Solid work. The wilds are worse than the maps admit. Take this gold — keep your blade ready for Bren's Front when that path opens.",
-            "Kael keeps watch on the Emberwilds trail. Beyond Lyra and Bren, Corvin reads Front omens when the dead stir.",
+            "Scout Kael. Thalor trusts you, so I will too. The camp is blind past the tree line, and we cannot rebuild a wall against an enemy we have not seen. Push Emberwilds to round 8 and tell me what still moves. Coin for a clean report.",
+            "Emberwilds — reach round 8, then return to me south-west of the fire.",
+            "The wilds are worse than the maps admit. The dead are not wandering. They are marching on the fire. Take this gold, and keep your blade ready for Bren's Front.",
+            "I keep the Emberwilds trail so the camp is not surprised. When Lyra and Bren have done their work, Corvin reads what the Front is hiding.",
             "In progress  ·  Reach Emberwilds round 8, then talk to Kael",
             400,
             () => GameSave.QuestGrandWizardsPerilCompleted);
@@ -182,10 +182,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition NessasSalve = new(
             QuestId.NessasSalve,
             "Nessa's Salve",
-            "I am Nessa — I brew what the war left broken. The Warded Halls still bleed spore and ash. Survive to round 15 there so I can finish a camp salve from what the halls shed. Gold when you return — the brew stays with the fire, not your pack.",
-            "Warded Halls Survival — reach round 15, then find me north of Mira for gold (the salve is for the camp).",
-            "The halls gave you enough. This gold is yours — the salve is already steeping by the fire. If a dark crow still watches after R10, free him for Corvin.",
-            "Nessa tends herbs by the north stones. Free Corvin's crow in the halls if you have not — then the Front's omen will find you.",
+            "I am Nessa. I brew for the people this war keeps breaking. The Warded Halls still bleed spore and ash onto anyone we drag home. Survive there to round 15 so I can finish a salve for the camp. The gold is yours. The brew stays by the fire.",
+            "Warded Halls — reach round 15, then find me north of Mira. The salve is for the camp, not your pack.",
+            "The halls gave me what the brew needed. This gold is yours, and the salve is already steeping by the fire. If a dark crow still watches after round 10, free him. That is Corvin. We do not leave our own in the dark.",
+            "I tend the herbs by the north stones so the wounded can stand again. Free Corvin's crow if you have not. The Front's omen comes after.",
             "In progress  ·  Reach Warded Halls round 15, then talk to Nessa",
             500,
             () => GameSave.InsideMapUnlocked);
@@ -193,10 +193,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition GarricksAnvil = new(
             QuestId.GarricksAnvil,
             "Garrick's Anvil",
-            "Name's Garrick. Ironvault ate half my forge when the gates failed. Hold that dungeon through round 20 and prove the vault still answers to steel. I'll pay in gold — and a nod from the anvil.",
-            "Ironvault Survival — reach round 20, then report to me east of Thalor.",
-            "Twenty rounds and the vault didn't break you. Take the gold. Aldric still wants his greatsword deeper in — R40.",
-            "Garrick hammers near the east rise. Ironvault never cools — Aldric's blade, then the Front beyond.",
+            "Name's Garrick. Ironvault ate half my forge the night the gates failed, and the camp has been repairing itself with splinters ever since. Hold that dungeon through round 20. Prove the vault still answers to steel, and I can shoe the walls we still mean to raise. Gold, and a nod from the anvil.",
+            "Ironvault — reach round 20, then report to me east of Thalor.",
+            "Twenty rounds, and the vault did not break you. Take the gold. Aldric's greatsword is still deeper in, on the round 40 beast. Bring the knight home and the camp stands taller.",
+            "I hammer by the east rise so the next wall is real. Aldric's blade is the debt inside Ironvault. The Front waits beyond it.",
             "In progress  ·  Reach Ironvault round 20, then talk to Garrick",
             600,
             () => GameSave.DungeonMapUnlocked);
@@ -204,10 +204,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition TovesChart = new(
             QuestId.TovesChart,
             "Tove's Chart",
-            "Cartographer Tove. The Silent Ossuary shifts under every torch. Survive through round 25 and tell me what you saw — paths, dead ends, anything that moves. I redraw the chart here; fair gold for a true report.",
-            "Silent Ossuary Survival — reach round 25, then return to Tove (you report; the chart stays at camp).",
-            "Your marks match the stone. Take this gold. Lyra's vigil still waits at R50 — silence that, and Bren opens the Front; Corvin's omen follows.",
-            "Tove redraws the war's wounds by the east path. Lyra → Bren → Corvin: that is the road past the ossuary.",
+            "Cartographer Tove. The Silent Ossuary moves under every torch, and a camp that cannot map its dead will bury the living in the wrong room. Survive through round 25 and tell me the paths, the dead ends, and what still walks. I redraw the chart here. Fair gold for a true report.",
+            "Silent Ossuary — reach round 25, then return to me. You report. The chart stays at camp.",
+            "Your marks match the stone. Take this gold. Lyra's vigil is still the round 50 Minotaur. Silence that, Bren opens the Front, and Corvin reads what the Front is hiding.",
+            "I redraw the war's wounds by the east path so no one walks into them blind. Lyra, then Bren, then Corvin. That is the road past the ossuary.",
             "In progress  ·  Reach Silent Ossuary round 25, then talk to Tove",
             700,
             () => GameSave.CryptMapUnlocked);
@@ -215,10 +215,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition CorvinsOmen = new(
             QuestId.CorvinsOmen,
             "Corvin's Omen",
-            "The Front held at fifty — and still the ash tastes wrong. I am Corvin. Deeper on the Endless Front the dead stir: bones that should stay buried, banners that should not move. Hold the line through round 75 and return. I must read what walks that far.",
-            "Endless Front Survival — reach round 75, then report to Corvin at camp (Bren still holds the map board).",
-            "Seventy-five… and the omen is true. Something older than the Second War woke on that line. Take this gold. A shade tore free of that depth — speak with me when you are ready to hunt it.",
-            "Corvin watches the Front's deeper dark. The omen at seventy-five was no dream — a shade still walks. Speak with me to banish it.",
+            "The Front held at fifty, and the ash still tastes wrong. I am Corvin. Deeper out there, bones that should have stayed buried are standing up, and banners from before the Second War are moving. Hold the line through round 75. I have to know what is walking that far before it reaches the fire.",
+            "Endless Front — reach round 75, then report to me. Bren still keeps the map board.",
+            "Seventy-five, and the omen is true. Something older than the Second War woke on that line. Take this gold. A shade tore loose from that depth. Speak with me when you are ready to hunt it.",
+            "I watch the Front's deeper dark so the camp is not taken in its sleep. The omen was no dream. A shade still walks. Ask me to banish it.",
             "In progress  ·  Reach Endless Front round 75, then talk to Corvin",
             2000,
             () => GameSave.QuestBrensWatchCompleted && GameSave.QuestGreyWizardCompleted);
@@ -226,10 +226,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition CorvinsShade = new(
             QuestId.CorvinsShade,
             "Corvin's Shade",
-            "The omen left a scar. An ash shade — crow-shaped, wrong-hearted — still paces the Endless Front. Enter Front Survival; after round 40 it will near you. Tap to banish it, then return to me. Gold for closing what we opened.",
-            "Endless Front after R40: find the sparkling ash shade near you, tap to banish it, then turn in with Corvin.",
-            "The shade is dust. The Front breathes a little cleaner. Take this gold. But the Ash Crown — a Pre-War scar — still answers from deeper ash. Speak with me when you are ready.",
-            "Corvin keeps the treeline. The ash shade is gone — the Ash Crown still waits. Speak with me for Ash Crown Rising.",
+            "The omen left a scar on the people we saved. An ash shade — crow-shaped, and wrong in the heart — still paces the Endless Front, wearing a face the camp remembers. Enter the Front. After round 40 it comes near. Tap to banish it, then return. Gold for closing what the war opened.",
+            "On the Endless Front after round 40, find the sparkling ash shade, tap to banish it, then speak with me.",
+            "The shade is dust. The Front breathes a little cleaner, and one less ghost knows the way to the fire. Take this gold. The Ash Crown, a wound from before the war, still answers from deeper ash. Speak with me when you are ready.",
+            "The shade is gone. The Ash Crown is not. Ask me when you are ready to face what crowned it.",
             "In progress  ·  Banish the ash shade on Endless Front (after R40), then talk to Corvin",
             2500,
             () => GameSave.QuestCorvinsOmenCompleted);
@@ -237,10 +237,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition AshCrownRising = new(
             QuestId.AshCrownRising,
             "Ash Crown Rising",
-            "The shade was only a herald. The Ash Crown — a Pre-War wound older than the Second War — still crowns the deeper Front. Enter Endless Front Survival; after round 55 an Ash Wraith will near you. Tap to banish it, then return. Gold, and Altair weapons for every class.",
-            "Endless Front after R55: find the sparkling Ash Wraith near you, tap to banish it, then turn in with Corvin.",
-            "The Ash Wraith is dust — and the Crown's first answer is yours. Take this gold. Altair weapons unlock for every class (Fateful power, Altair look — no AOE splash). The Pre-War scar sleeps… for now.",
-            "Corvin watches the ash. The Crown answered once; Altair is yours. When Pre-War wind rises again, the Ashen Seer will know.",
+            "The shade was only the herald. The Ash Crown is a wound older than the Second War, and it is what keeps teaching the dead our names. Enter the Endless Front. After round 55 an Ash Wraith comes near. Tap to banish it, then return. Gold, and Altair weapons for every class — steel that remembers the ward.",
+            "On the Endless Front after round 55, find the sparkling Ash Wraith, tap to banish it, then speak with me.",
+            "The wraith is dust, and the Crown has answered you once. Take this gold. Altair unlocks for every class: Fateful power, Altair's look, and no splash. The old scar sleeps. For now.",
+            "I watch the ash so the camp hears the next wind before the dead do. Altair is yours. If the pre-war dark rises again, I will know.",
             "In progress  ·  Banish the Ash Wraith on Endless Front (after R55), then talk to Corvin",
             3000,
             () => GameSave.QuestCorvinsShadeCompleted);
@@ -248,10 +248,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition MirasStock = new(
             QuestId.MirasStock,
             "Mira's Stock",
-            "I am Mira — outfitter to whoever still draws breath. Push Emberwilds Survival to round 12 and tell me what the packs are carrying. Coin for a true inventory — my shelves stay better stocked when you do.",
-            "Emberwilds Survival — reach round 12, then talk to Mira (shop is still open from her quest panel).",
-            "Twenty-five rounds of scrap and steel… good. Take this gold. Come back when you need upgrades — the fire stays lit.",
-            "Mira keeps the outfitter stall. Emberwilds still pays for eyes that count the packs.",
+            "I am Mira. I outfit whoever is still breathing, and the shelves are guessing. Push Emberwilds to round 12 and tell me what the packs are carrying — bone, iron, or worse. Coin for a true count. A camp that knows its enemy can arm the next person who walks out.",
+            "Emberwilds — reach round 12, then talk to me. The shop stays open from this panel.",
+            "Round 12, and now I know what is walking out of the wilds. Take this gold. Come back when the camp needs a stronger shelf. The fire stays lit if we keep clothing the living.",
+            "The stall is open. Emberwilds still pays for eyes that count the packs before they count us.",
             "In progress  ·  Reach Emberwilds round 12, then talk to Mira",
             550,
             () => GameSave.QuestGrandWizardsPerilCompleted);
@@ -259,10 +259,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition KaelsFlank = new(
             QuestId.KaelsFlank,
             "Kael's Flank",
-            "Recon was the tree line. Now I need the flank — Emberwilds through round 18. Mark choke points and anything that hunts in packs. Gold when you report.",
-            "Emberwilds Survival — reach round 18, then return to Kael south-west of the fire.",
-            "Thirty rounds and the flank still answers. Take the gold — Bren's Front will need that map someday.",
-            "Kael watches the Emberwilds flank. Report clean; the Front waits beyond.",
+            "Recon was only the tree line. The dead are sliding around it. I need the flank — Emberwilds through round 18. Mark the choke points and anything that hunts in a pack. If we miss the flank, they reach the fire while we are looking straight ahead.",
+            "Emberwilds — reach round 18, then return to me south-west of the fire.",
+            "Round 18, and the flank still answers. Take the gold. Bren will need this map when the Front opens. A camp that knows its side door survives the night.",
+            "I watch the Emberwilds flank so the camp is not taken from the side. The Front is the road after this.",
             "In progress  ·  Reach Emberwilds round 18, then talk to Kael",
             650,
             () => GameSave.QuestKaelsReconCompleted);
@@ -270,10 +270,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition EmberTithe = new(
             QuestId.EmberTithe,
             "The Ember Tithe",
-            "The circle can teach a caster who carries no blade. Bring 300,000 gold to this campfire and I will open the Elementalist — fireball, ice boomerang, and thunder strike, cast together.",
-            "Gather 300,000 gold, then return it to me here. The tithe spends that gold and unlocks Elementalist in the loadout.",
-            "The tithe is paid. Elementalist is yours — choose it in Build Loadout. You cast all three elements and swing no weapon.",
-            "Elementalist walks without a blade. Fire, ice, and thunder answer together.",
+            "The ward needs a caster who is the circle, not a sword standing in front of it. Bring 300,000 gold to this fire. I will open the Elementalist — fireball, ice boomerang, and thunder strike, cast together, the way the pendant was meant to be used.",
+            "Gather 300,000 gold and bring it here. The tithe spends that gold and unlocks Elementalist in the loadout.",
+            "The tithe is paid. Elementalist is yours — choose it in Build Loadout. You carry no weapon. Fire, ice, and thunder answer for the camp.",
+            "Elementalist walks without a blade. The three elements keep the ward speaking.",
             "In progress  ·  Bring 300,000 gold to Thalor",
             0,
             () => true);
@@ -281,10 +281,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition MirasWardrobe = new(
             QuestId.MirasWardrobe,
             "Mira's Wardrobe",
-            "The shelves know your name now. Own six pieces of equipment — worn or stored — and I will strengthen the Road Cape by 10% while you wear it, plus coin for the trouble.",
-            "Own six equipment pieces, then talk to Mira. The shop stays open from this panel.",
-            "Six pieces. While you wear the Road Cape, its bonus is 10% higher, and this gold is yours.",
-            "Mira's mark is on the Road Cape. Wear it and the extra health holds. The shop is still open.",
+            "The shelves know your name. Own six pieces of equipment, worn or stored, and I will restitch the Road Cape for the road home. While you wear it, it grants +33 Max HP. Coin for the trouble.",
+            "Own six equipment pieces, then talk to me. The shop stays open from this panel.",
+            "Six pieces, and the camp can clothe its own. While you wear the Road Cape, it grants +33 Max HP. This gold is yours.",
+            "My mark is on the Road Cape. Wear it and the extra health holds. The shop is still open.",
             "In progress  ·  Own 6 equipment pieces, then talk to Mira",
             400,
             () => GameSave.QuestMirasStockCompleted);
@@ -292,10 +292,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition NessasLongBrew = new(
             QuestId.NessasLongBrew,
             "Nessa's Long Brew",
-            "The first salve was a sip. I need a longer steep. Hold the Warded Halls through round 30 while this task is yours, then return. I will strengthen the Wanderer Cape by 10% while you wear it, and pay gold.",
-            "Warded Halls Survival — reach round 30 while this task is active, then find Nessa.",
-            "The halls gave the brew what it needed. While you wear the Wanderer Cape, its bonus is 10% higher, and this gold is yours.",
-            "Nessa's long brew is steeping. The Wanderer Cape keeps that extra speed while you wear it.",
+            "The first salve was a sip, and the wounded are still coming home from the halls. Hold the Warded Halls through round 30 while this task is yours, then return. I will steep the Wanderer Cape so it grants +13.2% move speed while you wear it, and I will pay gold.",
+            "Warded Halls — reach round 30 while this task is active, then find me.",
+            "The halls gave the long brew what it needed. While you wear the Wanderer Cape, it grants +13.2% move speed. This gold is yours.",
+            "The long brew is steeping by the fire. The Wanderer Cape keeps that extra speed while you wear it.",
             "In progress  ·  Reach Warded Halls round 30, then talk to Nessa",
             700,
             () => GameSave.QuestNessasSalveCompleted);
@@ -303,10 +303,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition GarricksEdge = new(
             QuestId.GarricksEdge,
             "Garrick's Edge",
-            "Round twenty proved the vault. I want the edge of it — Ironvault through round 35. Bring that depth back and I will strengthen the Silver Signet by 10% while you wear it.",
-            "Ironvault Survival — reach round 35, then report to Garrick.",
-            "Thirty-five rounds. While you wear the Silver Signet, its bonus is 10% higher, and the gold is on the bench.",
-            "Garrick's edge is marked. The Silver Signet keeps that extra crit while you wear it.",
+            "Round 20 proved the vault still stands. I want the edge of it — Ironvault through round 35 — so the next blade we hang by the fire is not a guess. Bring that depth back and the Silver Signet will grant +6.6% crit chance while you wear it.",
+            "Ironvault — reach round 35, then report to me.",
+            "Thirty-five rounds. The edge is real. While you wear the Silver Signet, it grants +6.6% crit chance. The gold is on the bench.",
+            "The edge is marked. The Silver Signet keeps that extra crit while you wear it.",
             "In progress  ·  Reach Ironvault round 35, then talk to Garrick",
             800,
             () => GameSave.QuestGarricksAnvilCompleted);
@@ -314,10 +314,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition TovesDepths = new(
             QuestId.TovesDepths,
             "Tove's Depths",
-            "The chart stops too early. Walk the Silent Ossuary through round 40 and tell me what the deep stone does. I will strengthen the Pathfinder Hood by 10% while you wear it, and pay gold for a true depth.",
-            "Silent Ossuary Survival — reach round 40, then return to Tove.",
-            "The deep marks match. While you wear the Pathfinder Hood, its bonus is 10% higher. Take the gold.",
-            "Tove's depths are inked. The Pathfinder Hood keeps that extra speed while you wear it.",
+            "The chart stops where the brave stop, and that is how people die. Walk the Silent Ossuary through round 40 and tell me what the deep stone does. I will line the Pathfinder Hood so it grants +11% move speed while you wear it, and pay gold for a true depth.",
+            "Silent Ossuary — reach round 40, then return to me.",
+            "The deep marks match. While you wear the Pathfinder Hood, it grants +11% move speed. Take the gold. The camp can finally walk that far without guessing.",
+            "The depths are inked. The Pathfinder Hood keeps that extra speed while you wear it.",
             "In progress  ·  Reach Silent Ossuary round 40, then talk to Tove",
             900,
             () => GameSave.QuestTovesChartCompleted);
@@ -325,10 +325,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition BrensLongWatch = new(
             QuestId.BrensLongWatch,
             "Bren's Long Watch",
-            "Fifty rounds held the line. The Front does not end. Hold it through round 100 and report. I will strengthen the Bat Cape by 10% while you wear it, and pay gold enough to make the watch worth standing.",
-            "Endless Front Survival — reach round 100, then report to Bren. Maps stay available while we talk.",
-            "One hundred rounds, and you still answer. While you wear the Bat Cape, its bonus is 10% higher. Take the gold, soldier.",
-            "Bren's long watch is filed. The Bat Cape keeps that extra reach while you wear it.",
+            "Fifty rounds held the line. The Front does not end, and neither does the camp's need of it. Hold through round 100 and report. I will cut the Bat Cape so it grants +22% loot range while you wear it, and pay gold enough to make the watch worth standing.",
+            "Endless Front — reach round 100, then report to me. The maps stay open while we talk.",
+            "One hundred rounds, and you still answer the fire. While you wear the Bat Cape, it grants +22% loot range. Take the gold, soldier.",
+            "The long watch is filed. The Bat Cape keeps that extra reach while you wear it.",
             "In progress  ·  Reach Endless Front round 100, then talk to Bren",
             2500,
             () => GameSave.QuestBrensWatchCompleted);
@@ -336,10 +336,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition VespersPrice = new(
             QuestId.VespersPrice,
             "Vesper's Price",
-            "The dead will answer a staff, if the price is paid. Bring 450,000 gold to this fire and I will open the Necromancer — shadowbolts from the staff, and a raised corpse for every five you finish.",
-            "Gather 450,000 gold, then return it to me here. The price spends that gold and unlocks Necromancer in the loadout.",
-            "The price is paid. Necromancer is yours — choose it in Build Loadout. Your shadowbolts fly, and the dead walk for you.",
-            "Necromancer is open. The staff is in the loadout whenever you want the dead to listen.",
+            "The dead already answer the breach. They can answer us instead. Bring 450,000 gold to this fire and I will open the Necromancer — shadowbolts from the staff, and a raised corpse for every five you finish. Better they walk home for the camp than against it.",
+            "Gather 450,000 gold and bring it here. The price spends that gold and unlocks Necromancer in the loadout.",
+            "The price is paid. Necromancer is yours — choose it in Build Loadout. Your shadowbolts fly, and the dead walk beside the fire instead of toward it.",
+            "Necromancer is open. The staff is in the loadout whenever you need the dead to listen.",
             "In progress  ·  Bring 450,000 gold to Vesper",
             0,
             () => true);
@@ -792,48 +792,48 @@ namespace ProjectZx.Core
 
             if (pool == KnightQuestIds)
                 return finished
-                    ? "The yard is quiet, and my sword is home. I have no further task."
-                    : "I have no charge for you yet. Return when Ironvault calls.";
+                    ? "The sword is home, and so is the oath. I have no further task. Hold the fire."
+                    : "Ironvault has not opened to you yet. When it does, I will be waiting to take my sword back.";
             if (pool == LyraQuestIds)
                 return finished
-                    ? "The vigil is kept. Rest — I have nothing more to ask."
-                    : "The ossuary is still sealed to you. I will call when it opens.";
+                    ? "The vigil is kept. The graves are quiet. I have nothing more to ask."
+                    : "The ossuary is still sealed. I will call when its dead start pounding again.";
             if (pool == BrenQuestIds)
                 return finished
-                    ? "The watch is filed. Come back when the Front stirs again."
-                    : "No briefing today. Come back when the Front is yours.";
+                    ? "The watch is filed. Come back if the Front stirs toward the fire again."
+                    : "No briefing yet. The Front opens after the ossuary. That is the war's last open wound.";
             if (pool == CorvinQuestIds)
                 return finished
                     ? "The dead are quiet, and the Crown has answered. I have no omen left."
-                    : "The wind is empty. I have no omen for you yet.";
+                    : "The wind is empty. Find me in the halls first — I am the crow that did not come home.";
             if (pool == KaelQuestIds)
                 return finished
-                    ? "Scouts are home. I have nothing left to assign."
-                    : "No trail for you yet. I'll wave you over when the wilds need eyes.";
+                    ? "The trails are marked. I have nothing left to assign. The camp can see past the trees."
+                    : "No trail yet. Speak with Thalor first. I need eyes only after the pendant is home.";
             if (pool == MiraQuestIds)
                 return finished
-                    ? "The stock is counted. I have no errand left — the shop is still open."
-                    : "Shelves are full, and I have no job for you yet.";
+                    ? "The stock is counted. No errand left — the shop is open, and the living stay clothed."
+                    : "No job yet. Help Thalor bring the pendant home, then I can ask what the packs are carrying.";
             if (pool == NessaQuestIds)
                 return finished
-                    ? "The salves are set. Healers have no errand left."
-                    : "I have no herbs to send you after yet.";
+                    ? "The salves are set by the fire. The wounded have what I can give."
+                    : "No herbs to chase yet. The halls have to open before I can brew for the people we drag home.";
             if (pool == GarrickQuestIds)
                 return finished
-                    ? "The anvil is cold. No commission remains."
-                    : "No work on the bench. Come back when the vault is open.";
+                    ? "The anvil has what it needs. No commission remains. The next wall will hold."
+                    : "No work on the bench. Come back when Ironvault is open and the forge has something to answer.";
             if (pool == ToveQuestIds)
                 return finished
-                    ? "The last chart is inked. I have no new road."
-                    : "My table is bare of work for you. Return when the ossuary opens.";
+                    ? "The last chart is inked. No one has to walk that dark blind."
+                    : "My table is bare. Return when the ossuary opens and the camp needs a true map.";
             if (pool == VesperQuestIds)
                 return finished
-                    ? "The price is paid. The dead already know your name."
-                    : "I keep the price. Come back when you can pay it.";
+                    ? "The price is paid. The dead walk for the camp now, not against it."
+                    : "I keep the price. Come back when you can pay it, if you want the dead to answer us.";
 
             return finished
-                ? "You have walked every path I know. The fire is enough — I have no new task."
-                : "The circle is quiet. I have nothing to ask until the road opens.";
+                ? "You have walked every path I know. The fire is holding. I have no new task."
+                : "The circle is quiet until the pendant is home. Without it, the dead do not stop.";
         }
 
         /// <summary>Short NPC name for HUD / toast copy.</summary>

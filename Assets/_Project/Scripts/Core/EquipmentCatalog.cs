@@ -445,7 +445,24 @@ namespace ProjectZx.Core
         {
             if (def.Id == EquipmentId.None || !HasQuestGearBoost(def.Id))
                 return def.Description;
-            return def.Description + " (+10% quest)";
+            var boosted = ApplyQuestBoost(def);
+            return boosted.Id switch
+            {
+                EquipmentId.RoadCape => $"+{boosted.BonusMaxHp} Max HP",
+                EquipmentId.WandererCape => $"+{FormatPercent(boosted.MoveSpeedMultiplier - 1f)} move speed",
+                EquipmentId.SilverSignet => $"+{FormatPercent(boosted.CritChance)} crit chance",
+                EquipmentId.PathfinderHelm => $"+{FormatPercent(boosted.MoveSpeedMultiplier - 1f)} move speed",
+                EquipmentId.BatCape => $"+{FormatPercent(boosted.LootRangeMultiplier - 1f)} loot range",
+                _ => def.Description
+            };
+        }
+
+        static string FormatPercent(float fraction)
+        {
+            var tenths = Mathf.Round(fraction * 1000f) / 10f;
+            if (Mathf.Abs(tenths - Mathf.Round(tenths)) < 0.05f)
+                return Mathf.RoundToInt(tenths).ToString();
+            return tenths.ToString("0.0");
         }
 
         static float ScaleBonusMultiplier(float value) =>

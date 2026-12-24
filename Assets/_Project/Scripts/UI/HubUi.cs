@@ -86,11 +86,11 @@ namespace ProjectZx.UI
 
         static readonly string[] OnboardingSteps =
         {
-            "Welcome to Project Zx!\n\nThis is your camp. Upgrades and gold you bank from runs stay here forever.",
-            "Talk to Mira the Outfitter (left of the campfire) for permanent upgrades.\nWhirlwind is a strong early pick.",
-            "Talk to Captain Bren (right of the campfire) to start Emberwilds Survival.\nSurvive waves, level up, and bank gold on death or retreat.",
-            "Talk to Archmage Thalor for quests.\nQuests teach the map unlock chain and pay gold rewards.",
-            "Tip: Open Menu anytime to bank gold safely.\nUnstuck (once per run) returns you to the map spawn.\n1x and 2x change how fast the run plays.\n\nGood luck, hero!"
+            "The Second War never ended.\n\nThis campfire is the last free light. The dead keep coming because the breach is still open.",
+            "Every enemy you cut down is one less body thrown at the fire.\nTalk to Mira, left of the campfire, when the camp needs to hold. Whirlwind is a strong early pick.",
+            "Captain Bren, right of the fire, sends you into Emberwilds.\nSurvive the waves, bank your gold, and bring back word of who is still alive.",
+            "Archmage Thalor holds what is left of the ward.\nHis pendant was stolen. Kael, Aldric, Lyra, and Corvin are still lost. Help them, and the camp can be rebuilt.",
+            "Open Menu to bank gold and come home.\nUnstuck returns you to spawn once a run. 1x and 2x change the pace.\n\nKeep the fire lit."
         };
 
         void Awake()
@@ -1058,8 +1058,8 @@ namespace ProjectZx.UI
                 "",
                 22,
                 TextAnchor.MiddleCenter,
-                new Vector2(150f, 10f),
-                new Vector2(540f, 200f));
+                new Vector2(150f, -8f),
+                new Vector2(540f, 248f));
             _questBodyText.alignment = TextAnchor.UpperLeft;
             _questBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _questBodyText.verticalOverflow = VerticalWrapMode.Truncate;
@@ -1339,8 +1339,8 @@ namespace ProjectZx.UI
                 var bodyRect = _questBodyText.rectTransform;
                 var showLog = showPoolLog || showCampDigest;
                 // Keep body above the action row (y=-175); truncate instead of overflowing into buttons.
-                var bodyY = showLog ? 5f : 40f;
-                var bodyH = showLog ? 200f : 260f;
+                var bodyY = showLog ? -4f : 28f;
+                var bodyH = showLog ? 230f : 280f;
                 bodyRect.anchoredPosition = new Vector2(textX, bodyY);
                 bodyRect.sizeDelta = new Vector2(textW, bodyH);
             }
@@ -1690,7 +1690,7 @@ namespace ProjectZx.UI
                         SetMapCard(
                             tag,
                             "Emberwilds",
-                            "Open wilds. Round 20 opens the halls door.",
+                            "The breach feeding the dead. Round 20 opens the halls.",
                             GameSave.InsideMapUnlocked ? "R20 door cleared" : "The halls gate is still ahead.",
                             recommendedHere,
                             locked: false);
@@ -1702,7 +1702,7 @@ namespace ProjectZx.UI
                         SetMapCard(
                             tag,
                             "Warded Halls",
-                            "Indoor sanctum. Round 30 opens Ironvault.",
+                            "Thalor's lost sanctum. Round 30 opens Ironvault.",
                             unlocked
                                 ? GameSave.InsideSurvivalCleared ? "Round 30 cleared" : "Hold the sanctum through round 30."
                                 : "Locked · clear Emberwilds round 20",
@@ -1719,7 +1719,7 @@ namespace ProjectZx.UI
                                 ? $"Best R{GameSave.DungeonHighestRoundReached}. Portal cleared."
                                 : $"Best R{GameSave.DungeonHighestRoundReached}. Round 40 opens the Ossuary."
                             : "Locked · clear Warded Halls round 30";
-                        SetMapCard(tag, "Ironvault", "The broken vault still answers to steel.", status, unlocked && recommendedHere, !unlocked);
+                        SetMapCard(tag, "Ironvault", "The holdfast Aldric fled.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                     case SurvivalMapKind.Crypt:
@@ -1731,7 +1731,7 @@ namespace ProjectZx.UI
                                 ? $"Best R{GameSave.CryptHighestRoundReached}. The Minotaur is silenced."
                                 : $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens the Front."
                             : "Locked · clear Ironvault round 40";
-                        SetMapCard(tag, "Silent Ossuary", "Quiet graves under the stone.", status, unlocked && recommendedHere, !unlocked);
+                        SetMapCard(tag, "Silent Ossuary", "The war's graves, pounding to get out.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                     case SurvivalMapKind.Unlimited:
@@ -1741,7 +1741,7 @@ namespace ProjectZx.UI
                         var status = unlocked
                             ? $"Best R{GameSave.UnlimitedHighestRoundReached}. No ending."
                             : "Locked · clear Silent Ossuary round 50";
-                        SetMapCard(tag, "The Endless Front", "No ending. Biomes shift as the rounds climb.", status, unlocked && recommendedHere, !unlocked);
+                        SetMapCard(tag, "The Endless Front", "Where the Second War never ended.", status, unlocked && recommendedHere, !unlocked);
                         break;
                     }
                 }

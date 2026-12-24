@@ -231,7 +231,7 @@ namespace ProjectZx.UI
 
             var technique = CreateStack(body, 12f, 760f);
             CreateLayoutText(technique, "Attack Technique", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            _techniqueStatusText = CreateLayoutText(technique, "", 20, 760f, 64f, TextAnchor.UpperCenter);
+            _techniqueStatusText = CreateLayoutText(technique, "", 20, 760f, 112f, TextAnchor.UpperCenter);
             var techniqueRow = CreatePairRow(technique, 492f, 76f);
             _techniqueStandardButton = CreatePairButton(techniqueRow, "Standard", 240f, 76f, () => SelectAttackMode(AttackMode.Standard));
             _techniqueSpecialButton = CreatePairButton(techniqueRow, "Special", 240f, 76f, SelectSpecialAttackMode);
@@ -560,14 +560,14 @@ namespace ProjectZx.UI
         {
             return selected switch
             {
-                PlayerClass.Spearman => "Spearman — long reach and a hard jab. Sweep is 240°, not a full spin.",
-                PlayerClass.Bowman => "Bowman — longest range and high crit. Weak once a pack reaches you.",
-                PlayerClass.Samurai => "Samurai — close multi-hit crits. Each swing hits softer until a crit lands.",
-                PlayerClass.Magician => "Magician — focused bolt with splash (40% chain chance), or Storm Burst at 1/4 range (20% chain chance). Each chain rolls again at half the chance. Slow casts.",
-                PlayerClass.Paladin => "Paladin — more health and defense, short mace (~30% less damage). Blocks reflect 25%.",
-                PlayerClass.Elementalist => "Elementalist — no weapon. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
-                PlayerClass.Necromancer => "Necromancer — shadowbolt every 1.5s. Every 5 kills raises a minion for 30 seconds (max 20). A full pack is consumed by a grave champion for 60 seconds. Two champions can stand (21 friendlies max).",
-                _ => "Batter — close bat and a full 360° whirlwind. No extra defense or range."
+                PlayerClass.Spearman => "Spearman — Kael's reach on the Emberwilds trail. A long jab, and the sweep covers 240° in front, not a full spin.",
+                PlayerClass.Bowman => "Bowman — the eye past the tree line. Longest range and high crit, until a pack reaches the fire.",
+                PlayerClass.Samurai => "Samurai — Aldric's blade school. Close multi-hit swings that land softer until a crit.",
+                PlayerClass.Magician => "Magician — Thalor's circle. A focused bolt splashes and chains at 40%. Storm Burst is eight short bolts at 20%. Each chain rolls again at half the chance. Slow casts.",
+                PlayerClass.Paladin => "Paladin — the oath that stayed at the fire. More health and defense, a short mace (~30% less damage). Blocks throw 25% back.",
+                PlayerClass.Elementalist => "Elementalist — no blade. Thalor's tithe lets Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
+                PlayerClass.Necromancer => "Necromancer — Vesper's price. A shadowbolt every 1.5s. Every 5 kills raises a minion for 30 seconds (max 20). A full pack becomes a grave champion for 60 seconds. Two champions can stand.",
+                _ => "Batter — first warden of the campfire. Close bat swings, and Whirlwind is a full circle when the dead reach the fire. No extra defense or reach."
             };
         }
 

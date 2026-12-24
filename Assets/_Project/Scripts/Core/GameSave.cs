@@ -693,21 +693,19 @@ namespace ProjectZx.Core
 
         public static bool TryRefundHeroTalent()
         {
-            var refundTier4 = ChosenHeroTalentTier4 != HeroTalentId.None;
-            var refundTier3 = !refundTier4 && ChosenHeroTalentTier3 != HeroTalentId.None;
-            var refundTier2 = !refundTier4 && !refundTier3 && ChosenHeroTalentTier2 != HeroTalentId.None;
-            if (!refundTier4 && !refundTier3 && !refundTier2 && ChosenHeroTalent == HeroTalentId.None) return false;
+            var points = 0;
+            if (ChosenHeroTalent != HeroTalentId.None) points++;
+            if (ChosenHeroTalentTier2 != HeroTalentId.None) points++;
+            if (ChosenHeroTalentTier3 != HeroTalentId.None) points++;
+            if (ChosenHeroTalentTier4 != HeroTalentId.None) points++;
+            if (points == 0) return false;
             var cost = HeroTalentResetCost;
             if (!TrySpendGold(cost)) return false;
-            if (refundTier4)
-                ChosenHeroTalentTier4 = HeroTalentId.None;
-            else if (refundTier3)
-                ChosenHeroTalentTier3 = HeroTalentId.None;
-            else if (refundTier2)
-                ChosenHeroTalentTier2 = HeroTalentId.None;
-            else
-                ChosenHeroTalent = HeroTalentId.None;
-            HeroTalentPoints += 1;
+            ChosenHeroTalent = HeroTalentId.None;
+            ChosenHeroTalentTier2 = HeroTalentId.None;
+            ChosenHeroTalentTier3 = HeroTalentId.None;
+            ChosenHeroTalentTier4 = HeroTalentId.None;
+            HeroTalentPoints += points;
             HeroTalentResetCount++;
             return true;
         }

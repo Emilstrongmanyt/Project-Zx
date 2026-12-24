@@ -144,7 +144,7 @@ namespace ProjectZx.UI
             if (GameSave.Gold < cost)
             {
                 if (_heroTalentHint != null)
-                    _heroTalentHint.text = $"Need {GoldFormat.Abbreviate(cost)} gold to refund this talent.";
+                    _heroTalentHint.text = $"Need {GoldFormat.Abbreviate(cost)} gold to refund every hero talent.";
                 return;
             }
 
@@ -195,7 +195,7 @@ namespace ProjectZx.UI
                     _heroTalentHint.text = "You earned a tier 4 point. It stays on for every run.";
                 else if (chosen != HeroTalentId.None)
                 {
-                    var refund = $"Refunding costs {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)} gold.";
+                    var refund = $"A refund costs {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)} gold and returns every talent point.";
                     if (!GameSave.StageTwoTalentGranted)
                         _heroTalentHint.text = $"Double-tap in survival to use tier 1. Clear Warded Halls for tier 2. {refund}";
                     else if (chosenTier2 != HeroTalentId.None && !GameSave.StageThreeTalentGranted)
@@ -209,16 +209,20 @@ namespace ProjectZx.UI
                     _heroTalentHint.text = "Clear Emberwilds to earn your first hero talent.";
             }
 
-            var refundTier = chosenTier4 != HeroTalentId.None
-                ? "tier 4"
-                : chosenTier3 != HeroTalentId.None ? "tier 3" : chosenTier2 != HeroTalentId.None ? "tier 2" : "talent";
             if (_heroTalentRefundButton != null)
-                _heroTalentRefundButton.interactable = chosen != HeroTalentId.None;
+                _heroTalentRefundButton.interactable = chosen != HeroTalentId.None
+                    || chosenTier2 != HeroTalentId.None
+                    || chosenTier3 != HeroTalentId.None
+                    || chosenTier4 != HeroTalentId.None;
             if (_heroTalentRefundLabel != null)
             {
-                _heroTalentRefundLabel.text = chosen == HeroTalentId.None
-                    ? "Refund talent"
-                    : $"Refund {refundTier}  {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}";
+                var anyTalent = chosen != HeroTalentId.None
+                    || chosenTier2 != HeroTalentId.None
+                    || chosenTier3 != HeroTalentId.None
+                    || chosenTier4 != HeroTalentId.None;
+                _heroTalentRefundLabel.text = anyTalent
+                    ? $"Refund all  {GoldFormat.Abbreviate(GameSave.HeroTalentResetCost)}"
+                    : "Refund all";
             }
 
             PaintTalentRow(TierOneTalents, 0, chosen, canChooseTier1);

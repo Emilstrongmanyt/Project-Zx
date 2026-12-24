@@ -384,8 +384,9 @@ namespace ProjectZx.Enemies
                 _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * BossAttackPressure(round)));
                 if (GameSessionContext.SurvivalMap == SurvivalMapKind.Outside)
                 {
-                    // Emberwilds bosses stay a step above trash. The 2×–8× curve is for later maps.
-                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 1.1f));
+                    // Emberwilds bosses stay a step above trash, then 25% less health.
+                    // The 2×–8× curve is for later maps.
+                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 1.1f * 0.75f));
                     _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * 1.05f));
                 }
                 else

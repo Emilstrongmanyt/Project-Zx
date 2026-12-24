@@ -348,18 +348,15 @@ namespace ProjectZx.Core
             PlaceCampSupply("CampAltar", "prop_12_TX_Props_Altar", new Vector3(-9.15f, 7.15f), 1.45f, true);
             PlaceCampSupply("CampRuneWest", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-11.05f, 6.85f), 2.15f, true);
             PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f, true);
-            PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f);
-            PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f);
+            PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f, true);
+            PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f, true);
 
             if (!GameSave.UnlimitedMapUnlocked) return;
 
             PlaceCastlePerimeter();
         }
 
-        /// <summary>
-        /// Closed brick ring inside the grass, with a south gate. The inner
-        /// keep, well, statue, and altar stay where they are.
-        /// </summary>
+        /// <summary>One rounded brick ring with an open south gate.</summary>
         static void PlaceCastlePerimeter()
         {
             const float west = -13.5f;
@@ -368,30 +365,25 @@ namespace ProjectZx.Core
             const float north = 12.4f;
             const float spacing = 1.55f;
             const float scale = 3.6f;
-            const float inset = 0.62f;
             const float gateGap = 1.6f;
-            PlaceCampBrickRun("CampCastleNorth", north, west + 0.8f, east - 0.8f, spacing, scale);
-            PlaceCampBrickRun("CampCastleNorthInner", north - inset, west + 1.3f, east - 1.3f, spacing, scale);
-            PlaceCampBrickRun("CampCastleSouthWest", south, west + 0.8f, -gateGap, spacing, scale);
-            PlaceCampBrickRun("CampCastleSouthEast", south, gateGap, east - 0.8f, spacing, scale);
-            PlaceCampBrickRun("CampCastleSouthWestInner", south + inset, west + 1.3f, -gateGap, spacing, scale);
-            PlaceCampBrickRun("CampCastleSouthEastInner", south + inset, gateGap, east - 1.3f, spacing, scale);
-            PlaceCampBrickColumn("CampCastleWest", west, south + 0.8f, north - 0.8f, spacing, scale);
-            PlaceCampBrickColumn("CampCastleWestInner", west + inset, south + 1.3f, north - 1.3f, spacing, scale);
-            PlaceCampBrickColumn("CampCastleEast", east, south + 0.8f, north - 0.8f, spacing, scale);
-            PlaceCampBrickColumn("CampCastleEastInner", east - inset, south + 1.3f, north - 1.3f, spacing, scale);
-            PlaceCampSupply("CampCastleGateWest", "prop_15_TX_Props_Brick_03", new Vector3(-1.15f, south, 0f), scale, true);
-            PlaceCampSupply("CampCastleGateEast", "prop_15_TX_Props_Brick_03", new Vector3(1.15f, south, 0f), scale, true);
-            PlaceCampSupply("CampCastleGateWestInner", "prop_15_TX_Props_Brick_03", new Vector3(-1.15f, south + inset, 0f), scale, true);
-            PlaceCampSupply("CampCastleGateEastInner", "prop_15_TX_Props_Brick_03", new Vector3(1.15f, south + inset, 0f), scale, true);
-            PlaceCampSupply("CampCastleGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, south + inset * 0.5f + 1f), 3.5f, true);
-            PlaceCampSupply("CampCastleCornerNW", "rock_21_TX_Props_Pillar", new Vector3(west, north), 2.45f, true);
-            PlaceCampSupply("CampCastleCornerNE", "rock_21_TX_Props_Pillar", new Vector3(east, north), 2.45f, true);
-            PlaceCampSupply("CampCastleCornerSW", "rock_21_TX_Props_Pillar", new Vector3(west, south), 2.45f, true);
-            PlaceCampSupply("CampCastleCornerSE", "rock_21_TX_Props_Pillar", new Vector3(east, south), 2.45f, true);
+            PlaceCampBrickRun("CampCastleNorth", north, west + 0.8f, east - 0.8f, spacing, scale, false);
+            PlaceCampBrickRun("CampCastleSouthWest", south, west + 0.8f, -gateGap, spacing, scale, false);
+            PlaceCampBrickRun("CampCastleSouthEast", south, gateGap, east - 0.8f, spacing, scale, false);
+            PlaceCampBrickColumn("CampCastleWest", west, south + 0.8f, north - 0.8f, spacing, scale, false);
+            PlaceCampBrickColumn("CampCastleEast", east, south + 0.8f, north - 0.8f, spacing, scale, false);
+            AddSmoothWall("CampCastleNorthSolid", new Vector2(west, north), new Vector2(east, north));
+            AddSmoothWall("CampCastleSouthWestSolid", new Vector2(west, south), new Vector2(-gateGap, south));
+            AddSmoothWall("CampCastleSouthEastSolid", new Vector2(gateGap, south), new Vector2(east, south));
+            AddSmoothWall("CampCastleWestSolid", new Vector2(west, south), new Vector2(west, north));
+            AddSmoothWall("CampCastleEastSolid", new Vector2(east, south), new Vector2(east, north));
+            PlaceCampSupply("CampCastleGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, south + 1.31f), 3.5f);
+            PlaceCampSupply("CampCastleCornerNW", "rock_21_TX_Props_Pillar", new Vector3(west, north), 2.45f);
+            PlaceCampSupply("CampCastleCornerNE", "rock_21_TX_Props_Pillar", new Vector3(east, north), 2.45f);
+            PlaceCampSupply("CampCastleCornerSW", "rock_21_TX_Props_Pillar", new Vector3(west, south), 2.45f);
+            PlaceCampSupply("CampCastleCornerSE", "rock_21_TX_Props_Pillar", new Vector3(east, south), 2.45f);
         }
 
-        static void PlaceCampBrickRun(string name, float y, float startX, float endX, float spacing, float scale)
+        static void PlaceCampBrickRun(string name, float y, float startX, float endX, float spacing, float scale, bool solidRun)
         {
             if (spacing < 0.2f) return;
             if (endX < startX)
@@ -404,12 +396,15 @@ namespace ProjectZx.Core
             var count = 0;
             for (var x = startX; x <= endX + 0.02f; x += spacing)
             {
-                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale, true);
+                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale);
                 count++;
             }
+
+            if (solidRun)
+                AddSmoothWall(name + "Solid", new Vector2(startX, y), new Vector2(endX, y));
         }
 
-        static void PlaceCampBrickColumn(string name, float x, float startY, float endY, float spacing, float scale)
+        static void PlaceCampBrickColumn(string name, float x, float startY, float endY, float spacing, float scale, bool solidRun)
         {
             if (spacing < 0.2f) return;
             if (endY < startY)
@@ -422,9 +417,29 @@ namespace ProjectZx.Core
             var count = 0;
             for (var y = startY; y <= endY + 0.02f; y += spacing)
             {
-                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale, true);
+                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale);
                 count++;
             }
+
+            if (solidRun)
+                AddSmoothWall(name + "Solid", new Vector2(x, startY), new Vector2(x, endY));
+        }
+
+        /// <summary>
+        /// One rounded bar per straight run. Per-brick boxes caught the hero on every seam.
+        /// </summary>
+        static void AddSmoothWall(string name, Vector2 from, Vector2 to)
+        {
+            var delta = to - from;
+            var length = delta.magnitude;
+            if (length < 0.2f) return;
+
+            var go = new GameObject(name);
+            go.transform.position = (from + to) * 0.5f;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(length, 0.12f);
+            box.edgeRadius = 0.3f;
         }
 
         static void BuildSurvival(SurvivalMapKind mapKind)

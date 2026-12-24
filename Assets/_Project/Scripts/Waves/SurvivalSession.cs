@@ -464,9 +464,7 @@ namespace ProjectZx.Waves
                 var count = basePerWave + (wave < remainder ? 1 : 0) + waveBonus;
                 var formation = PickFormation(round);
                 var side = RandomFormationSide();
-                if (formation == WaveFormation.Wall)
-                    _hud?.ShowBanner("A wall of enemies approaches!", 1.6f);
-                else if (formation == WaveFormation.Pincer)
+                if (formation == WaveFormation.Pincer)
                     _hud?.ShowBanner("Enemies close in from both sides!", 1.6f);
 
                 for (var i = 0; i < count; i++)

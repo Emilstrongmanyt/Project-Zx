@@ -66,30 +66,30 @@ namespace ProjectZx.Core
             return mode switch
             {
                 AttackMode.Whirlwind when playerClass == PlayerClass.Samurai =>
-                    "Three 180° katana swipes per attack — buy Whirlwind in shop, then equip here.",
+                    "Three 180° katana cuts, the drill that held Ironvault's gate. Buy Whirlwind in the shop, then equip it here.",
                 AttackMode.Whirlwind when playerClass == PlayerClass.Spearman =>
-                    "240° front-arc spear sweep — buy in shop, then equip here.",
+                    "A 240° spear sweep across the trail in front of you. Buy it in the shop, then equip it here.",
                 AttackMode.Whirlwind =>
-                    "Full 360° spin cleave — buy in shop, then equip here.",
+                    "The bat comes full circle, clearing every side of the fire. Buy Whirlwind in the shop, then equip it here.",
                 AttackMode.PiercingShot =>
-                    "Arrow pierces up to 5 enemies (full damage on first, 50% on each after).",
+                    "One arrow for the packs beyond the trees. It pierces up to 5 enemies: full damage on the first, 50% after.",
                 AttackMode.StormBurst =>
-                    "Eight lightning bolts in every direction. Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus. Each bolt has a 20% chance to chain, and every chain rolls again at half the chance.",
+                    "Thalor's storm, shortened. Eight bolts in every direction, each a quarter of the focused spell and without the +40% bonus. Each enemy is hit once. A bolt chains at 20%, and every chain rolls again at half the chance.",
                 AttackMode.Standard when playerClass == PlayerClass.Bowman =>
-                    "Single focused arrow shot (+40% damage).",
+                    "One aimed arrow before they reach the fire (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Spearman =>
-                    "Single-target spear jab (+40% damage).",
+                    "One spear jab down the Emberwilds trail (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Samurai =>
-                    "Double katana swipe — two 180° arc hits per attack (+40% damage).",
+                    "Two katana arcs, 180° each — Aldric's first lesson (+40% damage).",
                 AttackMode.Standard when playerClass == PlayerClass.Magician =>
-                    "Focused bolt with splash (+40% damage on the main target). 40% chance to chain, and every chain rolls again at half the chance. A level-up adds pierce and +20% starting chain chance.",
+                    "A focused bolt that splashes the pack (+40% on the main target). It chains at 40%, and every chain rolls again at half the chance. A level-up adds pierce and +20% starting chain chance.",
                 AttackMode.Standard when playerClass == PlayerClass.Necromancer =>
-                    "Shadowbolt every 1.5s. Level-up can fire three at -35% damage, make them explode, or let a bolt pierce.",
+                    "A shadowbolt every 1.5s, the price Vesper named. Level-up can fire three at -35% damage, make them explode, or let a bolt pierce.",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
-                    "Short mace swing, about 30% less damage than the bat. Blocked hits reflect 25%.",
+                    "A short mace kept for the oath, about 30% less damage than the bat. Blocked hits throw 25% back.",
                 AttackMode.Standard when playerClass == PlayerClass.Elementalist =>
-                    "No weapon attack. Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
-                _ => "Single-target bat swing (+40% damage)."
+                    "No weapon. Fireball, Ice Boomerang, and Thunder Strike answer the tithe on their own.",
+                _ => "One bat swing for whatever has reached the fire (+40% damage)."
             };
         }
 
