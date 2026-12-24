@@ -91,9 +91,13 @@ namespace ProjectZx.Core
         public bool RunShadowBurst;
         public bool RunShadowPierce;
         public bool RunMageChain;
+        public int RunMageChainStacks;
+        public int RunMinionCapBonus;
         public float RunLightningDamageBonus;
         public float RunFireDamageBonus;
         public float RunColdDamageBonus;
+        /// <summary>Caster spell-echo stacks this run (0–3, +20% chance each).</summary>
+        public int RunSpellEchoStacks;
         /// <summary>How many Second Wind charges have been consumed this run.</summary>
         public int SecondWindChargesUsed;
         /// <summary>Legacy bool for old snapshots; prefer SecondWindChargesUsed.</summary>

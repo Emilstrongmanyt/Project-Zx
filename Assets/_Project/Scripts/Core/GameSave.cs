@@ -142,6 +142,9 @@ namespace ProjectZx.Core
         const string StageFourTalentGrantedKey = "zx_stage_four_talent_granted";
         const string StormBurstKey = "zx_storm_burst";
         const string HeroTalentResetsKey = "zx_hero_talent_resets";
+        const string PrestigeCountKey = "zx_prestige_count";
+        const string PrestigeKillBaselineKey = "zx_prestige_kill_baseline";
+        const string PrestigeAnnounceKey = "zx_prestige_announce";
 
         /// <summary>Gold banked from the most recent survival exit (death, retreat, or portal).</summary>
         public static int LastRunGoldBanked { get; set; }
@@ -1352,7 +1355,11 @@ namespace ProjectZx.Core
 
         public static int LifetimeEnemiesDefeated => Mathf.Max(0, LifetimeZombieKills) + Mathf.Max(0, LifetimeBossKills);
 
-        public static bool PaladinUnlocked => LifetimeEnemiesDefeated >= PaladinUnlockKills;
+        public static bool PaladinUnlocked => EnemiesSincePrestige >= PaladinUnlockKills;
+
+        /// <summary>Kills counted toward Paladin after the latest prestige.</summary>
+        public static int EnemiesSincePrestige =>
+            Mathf.Max(0, LifetimeEnemiesDefeated - PrestigeKillBaseline);
 
         /// <summary>Gold turned in to Thalor to unlock Elementalist.</summary>
         public const int ElementalistUnlockGold = 300000;
@@ -2141,6 +2148,194 @@ namespace ProjectZx.Core
             if (!WeaponCatalog.IsTierUnlocked(playerClass, tier)) return;
             PlayerPrefs.SetInt(WeaponEquippedKey(playerClass), (int)tier);
             PlayerPrefs.Save();
+        }
+
+        public const int PrestigeUnlockRound = 100;
+
+        public static int PrestigeCount
+        {
+            get => Mathf.Max(0, PlayerPrefs.GetInt(PrestigeCountKey, 0));
+            private set
+            {
+                PlayerPrefs.SetInt(PrestigeCountKey, Mathf.Max(0, value));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool HasPrestiged => PrestigeCount > 0;
+
+        public static bool HellboundUnlocked => HasPrestiged;
+
+        public static bool CanOfferPrestige => UnlimitedHighestRoundReached >= PrestigeUnlockRound;
+
+        public static int PrestigeKillBaseline
+        {
+            get => Mathf.Max(0, PlayerPrefs.GetInt(PrestigeKillBaselineKey, 0));
+            private set
+            {
+                PlayerPrefs.SetInt(PrestigeKillBaselineKey, Mathf.Max(0, value));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool PrestigeAnnouncementPending
+        {
+            get => PlayerPrefs.GetInt(PrestigeAnnounceKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(PrestigeAnnounceKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>
+        /// Clears story progress, gold, purchased upgrades, and unlocked classes.
+        /// Keeps the character, settings, equipment, achievements, and the Hellbound gift.
+        /// </summary>
+        public static bool TryPrestige()
+        {
+            if (!CanOfferPrestige) return false;
+
+            PrestigeKillBaseline = LifetimeEnemiesDefeated;
+            PrestigeCount++;
+            ClearLastRunToast();
+
+            Gold = 0;
+            HpUpgradeLevel = 0;
+            DamageUpgradeLevel = 0;
+            SpeedUpgradeLevel = 0;
+            RangeUpgradeLevel = 0;
+            WhirlwindUnlocked = false;
+            PiercingShotUnlocked = false;
+            StormBurstUnlocked = false;
+            FrostTipUnlocked = false;
+            ShatteringUnlocked = false;
+            GoldMagnetUnlocked = false;
+            ThickHideLevel = 0;
+            SecondWindLevel = 0;
+            CampfireBlessingUnlocked = false;
+            FlameEnchantUnlocked = false;
+
+            InsideMapUnlocked = false;
+            EmberwildsDoorEntered = false;
+            DungeonMapUnlocked = false;
+            CryptMapUnlocked = false;
+            UnlimitedMapUnlocked = false;
+            InsideSurvivalCleared = false;
+            DungeonSurvivalCleared = false;
+            CryptSurvivalCleared = false;
+            HighestRoundReached = 0;
+            UnlimitedHighestRoundReached = 0;
+            DungeonHighestRoundReached = 0;
+            CryptHighestRoundReached = 0;
+            RowZiUnlocked = false;
+
+            SpearmanUnlocked = false;
+            BowmanUnlocked = false;
+            MagicianUnlocked = false;
+            SamuraiUnlocked = false;
+            ElementalistUnlocked = false;
+            NecromancerUnlocked = false;
+            SetHeroClass(PlayableHero.RollZy, PlayerClass.Batter);
+            SetHeroClass(PlayableHero.RowZi, PlayerClass.Batter);
+
+            HeroTalentPoints = 0;
+            ChosenHeroTalent = HeroTalentId.None;
+            ChosenHeroTalentTier2 = HeroTalentId.None;
+            ChosenHeroTalentTier3 = HeroTalentId.None;
+            ChosenHeroTalentTier4 = HeroTalentId.None;
+            StageOneTalentGranted = false;
+            StageTwoTalentGranted = false;
+            StageThreeTalentGranted = false;
+            StageFourTalentGranted = false;
+            HeroTalentResetCount = 0;
+
+            AltairUnlocked = false;
+            HasTwinLightningPendant = false;
+            HasKnightsGreatsword = false;
+            DungeonKnightReturnedToCamp = false;
+            ResetQuestProgress();
+
+            foreach (PlayerClass playerClass in System.Enum.GetValues(typeof(PlayerClass)))
+            {
+                PlayerPrefs.SetInt(WeaponKillsKey(playerClass), 0);
+                PlayerPrefs.SetInt(WeaponDungeonKey(playerClass), 0);
+                PlayerPrefs.SetInt(WeaponUnlimitedKey(playerClass), 0);
+                SetSelectedAttackMode(playerClass, AttackMode.Standard);
+                if (playerClass == PlayerClass.Elementalist)
+                    PlayerPrefs.DeleteKey(WeaponEquippedKey(playerClass));
+                else
+                    SetEquippedWeaponTier(playerClass, WeaponMaterialTier.Hellbound);
+            }
+
+            PrestigeAnnouncementPending = true;
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        static void ResetQuestProgress()
+        {
+            QuestGrandWizardsPerilAccepted = false;
+            QuestGrandWizardsPerilCompleted = false;
+            QuestWardensPathAccepted = false;
+            QuestWardensPathBossDefeated = false;
+            QuestWardensPathCompleted = false;
+            QuestLyraVigilAccepted = false;
+            QuestLyraVigilBossDefeated = false;
+            QuestLyraVigilCompleted = false;
+            QuestBrensWatchAccepted = false;
+            QuestBrensWatchMilestone = false;
+            QuestBrensWatchCompleted = false;
+            QuestCorvinsOmenAccepted = false;
+            QuestCorvinsOmenMilestone = false;
+            QuestCorvinsOmenCompleted = false;
+            QuestCorvinsShadeAccepted = false;
+            QuestCorvinsShadeBanished = false;
+            QuestCorvinsShadeCompleted = false;
+            QuestAshCrownAccepted = false;
+            QuestAshCrownBanished = false;
+            QuestAshCrownCompleted = false;
+            QuestKaelsReconAccepted = false;
+            QuestKaelsReconMilestone = false;
+            QuestKaelsReconCompleted = false;
+            QuestKaelsFlankAccepted = false;
+            QuestKaelsFlankMilestone = false;
+            QuestKaelsFlankCompleted = false;
+            QuestEmberTitheAccepted = false;
+            QuestEmberTitheCompleted = false;
+            QuestMirasWardrobeAccepted = false;
+            QuestMirasWardrobeCompleted = false;
+            QuestNessasLongBrewAccepted = false;
+            QuestNessasLongBrewMilestone = false;
+            QuestNessasLongBrewCompleted = false;
+            QuestGarricksEdgeAccepted = false;
+            QuestGarricksEdgeMilestone = false;
+            QuestGarricksEdgeCompleted = false;
+            QuestTovesDepthsAccepted = false;
+            QuestTovesDepthsMilestone = false;
+            QuestTovesDepthsCompleted = false;
+            QuestBrensLongWatchAccepted = false;
+            QuestBrensLongWatchMilestone = false;
+            QuestBrensLongWatchCompleted = false;
+            QuestVespersPriceAccepted = false;
+            QuestVespersPriceCompleted = false;
+            QuestMirasStockAccepted = false;
+            QuestMirasStockMilestone = false;
+            QuestMirasStockCompleted = false;
+            QuestNessasSalveAccepted = false;
+            QuestNessasSalveMilestone = false;
+            QuestNessasSalveCompleted = false;
+            QuestGarricksAnvilAccepted = false;
+            QuestGarricksAnvilMilestone = false;
+            QuestGarricksAnvilCompleted = false;
+            QuestTovesChartAccepted = false;
+            QuestTovesChartMilestone = false;
+            QuestTovesChartCompleted = false;
+            QuestGreyWizardAccepted = false;
+            QuestGreyWizardRescued = false;
+            QuestGreyWizardCompleted = false;
+            QuestKnightsBestFriendAccepted = false;
+            QuestKnightsBestFriendCompleted = false;
         }
     }
 }

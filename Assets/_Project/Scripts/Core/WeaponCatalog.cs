@@ -22,7 +22,9 @@ namespace ProjectZx.Core
         /// <summary>Shipped art set; reserved for a future intermediate unlock.</summary>
         Altair = 11,
         /// <summary>Endless Front round 50. Same damage and attack speed as Gold.</summary>
-        Angelic = 12
+        Angelic = 12,
+        /// <summary>Prestige gift. Heavenly art, fiery tint. +160% damage, +25% attack speed, ignite.</summary>
+        Hellbound = 13
     }
 
     /// <summary>
@@ -111,6 +113,8 @@ namespace ProjectZx.Core
                 return tier == WeaponMaterialTier.Wooden;
             if (tier == WeaponMaterialTier.Altair)
                 return GameSave.AltairUnlocked;
+            if (tier == WeaponMaterialTier.Hellbound)
+                return GameSave.HellboundUnlocked;
 
             EnsureProgress(playerClass);
             return tier switch
@@ -138,8 +142,8 @@ namespace ProjectZx.Core
 
             list.Sort((a, b) =>
             {
-                var byPower = TierIndex(a).CompareTo(TierIndex(b));
-                return byPower != 0 ? byPower : ((int)a).CompareTo((int)b);
+                var byOrder = SelectOrder(a).CompareTo(SelectOrder(b));
+                return byOrder != 0 ? byOrder : ((int)a).CompareTo((int)b);
             });
             return list;
         }
@@ -163,14 +167,24 @@ namespace ProjectZx.Core
             return false;
         }
 
-        /// <summary>Power rank for damage and attack speed. Angelic matches Gold. Altair matches Fateful.</summary>
+        /// <summary>Power rank for damage and attack speed. Angelic matches Gold. Altair matches Fateful. Hellbound is overridden.</summary>
         public static int TierIndex(WeaponMaterialTier tier)
         {
             if (tier == WeaponMaterialTier.Altair)
                 return (int)WeaponMaterialTier.Fateful;
             if (tier == WeaponMaterialTier.Angelic)
                 return (int)WeaponMaterialTier.Gold;
+            if (tier == WeaponMaterialTier.Hellbound)
+                return (int)WeaponMaterialTier.Adamantine;
             return (int)tier;
+        }
+
+        /// <summary>Wooden, then the prestige gift, then the normal ladder.</summary>
+        static int SelectOrder(WeaponMaterialTier tier)
+        {
+            if (tier == WeaponMaterialTier.Wooden) return 0;
+            if (tier == WeaponMaterialTier.Hellbound) return 1;
+            return 10 + TierIndex(tier);
         }
 
         static bool MasteryUnlocked(PlayerClass playerClass, WeaponMaterialTier tier) =>
@@ -212,14 +226,21 @@ namespace ProjectZx.Core
         public static float MasteryPostCapDamageReduction(PlayerClass playerClass) =>
             MasteryUnlocked(playerClass, WeaponMaterialTier.Adamantine) ? 0.05f : 0f;
 
-        /// <summary>Crimson ignites hits unless Flame Enchant is already burning them.</summary>
-        public static bool MasteryIgnites(PlayerClass playerClass) =>
-            MasteryUnlocked(playerClass, WeaponMaterialTier.Crimson);
+        /// <summary>Crimson ignites hits unless Flame Enchant is already burning them. Hellbound ignites while equipped.</summary>
+        public static bool MasteryIgnites(PlayerClass playerClass)
+        {
+            if (playerClass == PlayerClass.Elementalist)
+                return GameSave.HellboundUnlocked;
+            if (GetEquippedTier(playerClass) == WeaponMaterialTier.Hellbound)
+                return true;
+            return MasteryUnlocked(playerClass, WeaponMaterialTier.Crimson);
+        }
 
         public static string GetTierName(WeaponMaterialTier tier) => tier switch
         {
             WeaponMaterialTier.Fateful => "Fateful",
             WeaponMaterialTier.Angelic => "Angelic",
+            WeaponMaterialTier.Hellbound => "Hellbound",
             WeaponMaterialTier.Altair => "Altair",
             WeaponMaterialTier.Crimson => "Crimson",
             WeaponMaterialTier.Adamantine => "Adamantine",
@@ -271,8 +292,35 @@ namespace ProjectZx.Core
             WeaponMaterialTier.Crimson => "Quality: hits ignite.",
             WeaponMaterialTier.Fateful => "Quality: splash only while Fateful is equipped.",
             WeaponMaterialTier.Altair => "Quality: Altair look. No splash.",
+            WeaponMaterialTier.Hellbound => "Quality: hits ignite.",
             _ => "Quality: none."
         };
+
+        /// <summary>One lore line for the loadout card. Numbers live on the weapon path.</summary>
+        public static string GetShortQuality(WeaponMaterialTier tier) => tier switch
+        {
+            WeaponMaterialTier.Iron => "Hungrier for the one that leads the pack.",
+            WeaponMaterialTier.Steel => "A keener edge in the firelight.",
+            WeaponMaterialTier.Copper => "The wound pays a little back.",
+            WeaponMaterialTier.Silver => "Keener than the steel it replaces.",
+            WeaponMaterialTier.Angelic => "Heaven's answer, aimed at what leads them.",
+            WeaponMaterialTier.Gold => "The dead leave more behind.",
+            WeaponMaterialTier.Cobalt => "Cruelest against the chilled.",
+            WeaponMaterialTier.Platinum => "The wound pays more than copper did.",
+            WeaponMaterialTier.Adamantine => "The blow lands lighter than it should.",
+            WeaponMaterialTier.Crimson => "The cut stays lit.",
+            WeaponMaterialTier.Fateful => "The hit spills into the pack while this weapon is drawn.",
+            WeaponMaterialTier.Altair => "The crown's shape, with no spill.",
+            WeaponMaterialTier.Hellbound => "The dark gift. Every hit stays lit.",
+            _ => "Camp wood and iron. Nothing has blessed it yet."
+        };
+
+        public static string GetFullDescription(WeaponMaterialTier tier)
+        {
+            if (tier == WeaponMaterialTier.Wooden)
+                return "Base damage and attack speed. No quality yet.";
+            return $"{GetPowerLine(tier)}. {GetQualityLine(tier)}";
+        }
 
         static string FormatPct(float fraction)
         {
@@ -283,22 +331,38 @@ namespace ProjectZx.Core
             return pct.ToString("0.0");
         }
 
-        public static float DamageMultiplier(WeaponMaterialTier tier) =>
-            1f + TierIndex(tier) * DamageBonusPerTier;
+        public static float DamageMultiplier(WeaponMaterialTier tier)
+        {
+            if (tier == WeaponMaterialTier.Hellbound)
+                return 2.60f;
+            return 1f + TierIndex(tier) * DamageBonusPerTier;
+        }
 
-        public static float AttackSpeedMultiplier(WeaponMaterialTier tier) =>
-            1f + TierIndex(tier) * AttackSpeedBonusPerTier;
+        public static float AttackSpeedMultiplier(WeaponMaterialTier tier)
+        {
+            if (tier == WeaponMaterialTier.Hellbound)
+                return 1.25f;
+            return 1f + TierIndex(tier) * AttackSpeedBonusPerTier;
+        }
 
         /// <summary>Weapon materials do not modify attack range.</summary>
         public static float AttackRangeMultiplier(WeaponMaterialTier tier) => 1f;
 
         public static float DamageMultiplier() => DamageMultiplier(ActiveClass);
-        public static float DamageMultiplier(PlayerClass playerClass) =>
-            playerClass == PlayerClass.Elementalist ? 1f : DamageMultiplier(GetEquippedTier(playerClass));
+        public static float DamageMultiplier(PlayerClass playerClass)
+        {
+            if (playerClass == PlayerClass.Elementalist)
+                return GameSave.HellboundUnlocked ? DamageMultiplier(WeaponMaterialTier.Hellbound) : 1f;
+            return DamageMultiplier(GetEquippedTier(playerClass));
+        }
 
         public static float AttackSpeedMultiplier() => AttackSpeedMultiplier(ActiveClass);
-        public static float AttackSpeedMultiplier(PlayerClass playerClass) =>
-            playerClass == PlayerClass.Elementalist ? 1f : AttackSpeedMultiplier(GetEquippedTier(playerClass));
+        public static float AttackSpeedMultiplier(PlayerClass playerClass)
+        {
+            if (playerClass == PlayerClass.Elementalist)
+                return GameSave.HellboundUnlocked ? AttackSpeedMultiplier(WeaponMaterialTier.Hellbound) : 1f;
+            return AttackSpeedMultiplier(GetEquippedTier(playerClass));
+        }
 
         public static float AttackRangeMultiplier() => 1f;
 
@@ -315,6 +379,7 @@ namespace ProjectZx.Core
             WeaponMaterialTier.Crimson => "crimson",
             WeaponMaterialTier.Altair => "altair",
             WeaponMaterialTier.Angelic => "angelic",
+            WeaponMaterialTier.Hellbound => "angelic",
             WeaponMaterialTier.Fateful => "fateful",
             _ => null
         };
@@ -488,10 +553,28 @@ namespace ProjectZx.Core
         public static string GetLoadoutCard(PlayerClass playerClass)
         {
             if (playerClass == PlayerClass.Elementalist)
+            {
+                if (GameSave.HellboundUnlocked)
+                    return "Hellbound\nThe dark gift burns in the three elements.\nNo weapon path.";
                 return "No weapon. The three elements are the class.";
+            }
 
             var equipped = GetEquippedTier(playerClass);
-            var text = $"{GetTierName(equipped)}\n{GetPowerLine(equipped)}\n{GetNextStepLine(playerClass)}";
+            return $"{GetTierName(equipped)}\n{GetShortQuality(equipped)}\n{GetNextStepLine(playerClass)}";
+        }
+
+        /// <summary>Equipped quality, the next unlock, and a skipped Gold note. Weapon path only.</summary>
+        public static string GetPathPageDetail(PlayerClass playerClass)
+        {
+            if (playerClass == PlayerClass.Elementalist)
+            {
+                if (GameSave.HellboundUnlocked)
+                    return "Hellbound burns in the three elements. +160% damage, +25% attack speed, and hits ignite.\n" + GetNextStepDetail(playerClass);
+                return GetNextStepDetail(playerClass);
+            }
+
+            var equipped = GetEquippedTier(playerClass);
+            var text = $"{GetTierName(equipped)}\n{GetFullDescription(equipped)}\n{GetNextStepDetail(playerClass)}";
             var goldNote = GetSkippedGoldNote(playerClass);
             if (!string.IsNullOrEmpty(goldNote))
                 text += $"\n{goldNote}";
@@ -506,17 +589,21 @@ namespace ProjectZx.Core
                 title += " · side path";
             else if (tier == WeaponMaterialTier.Altair)
                 title += " · relic";
+            else if (tier == WeaponMaterialTier.Hellbound)
+                title += " · dark gift";
 
             if (!IsTierUnlocked(playerClass, tier))
-                return $"{title}\nLocked · {ShortRequirement(tier)}";
+                return $"{title}\nLocked · {ShortRequirement(tier)}\n{GetFullDescription(tier)}";
 
             var state = GetEquippedTier(playerClass) == tier ? "Equipped" : "Unlocked";
-            return $"{title} · {state}\n{GetPowerLine(tier)} · {GetQualityLine(tier)}";
+            return $"{title} · {state}\n{GetFullDescription(tier)}";
         }
 
         public static void CopyPathTiers(PlayerClass playerClass, System.Collections.Generic.List<WeaponMaterialTier> destination)
         {
             destination.Clear();
+            if (playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, WeaponMaterialTier.Hellbound))
+                destination.Add(WeaponMaterialTier.Hellbound);
             for (var i = 0; i < ProgressionLadder.Length; i++)
                 destination.Add(ProgressionLadder[i]);
             if (playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, WeaponMaterialTier.Altair))

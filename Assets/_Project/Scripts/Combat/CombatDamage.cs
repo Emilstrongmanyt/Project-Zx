@@ -60,6 +60,17 @@ namespace ProjectZx.Combat
                 target.TakeDamage(echo);
             }
 
+            // Spell Echo: caster level-up. 20% per stack, max 60%. Half damage, no further procs.
+            if (attacker.SpellEchoChance > 0f
+                && PlayerStats.IsSpellCaster(GameSessionContext.SelectedClass)
+                && damage > 0
+                && Random.value < attacker.SpellEchoChance
+                && target.IsAlive)
+            {
+                var echo = Mathf.Max(1, Mathf.RoundToInt(damage * 0.5f));
+                target.TakeDamage(echo);
+            }
+
             // Fateful (Unlimited R100) weapons: splash damage to nearby enemies (no recursive splash).
             if (WeaponCatalog.HasAoeSplash() && damage > 0)
                 ApplyAoeSplash(attacker, target, damage);

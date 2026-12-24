@@ -23,6 +23,7 @@ namespace ProjectZx.Combat
         const float StandardChainChance = 0.40f;
         const float StormChainChance = 0.20f;
         const float MageChainBonus = 0.20f;
+        const float MageChainStackBonus = 0.10f;
         const float ChainChanceCap = 0.85f;
 
         /// <summary>10% shorter than the old 4.0 reach. Archer is unchanged.</summary>
@@ -50,6 +51,9 @@ namespace ProjectZx.Combat
                 return attackRange * rangeMul;
             }
         }
+
+        /// <summary>Storm Burst stays a quarter of the staff's base reach. Chain and range picks do not stretch it.</summary>
+        float StormBurstRange => attackRange * StormBurstRangeMultiplier;
 
         void Awake()
         {
@@ -101,7 +105,7 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
-            var range = UseStormBurst ? AttackRange * StormBurstRangeMultiplier : AttackRange;
+            var range = UseStormBurst ? StormBurstRange : AttackRange;
             var dist = Vector2.Distance(transform.position, enemy.transform.position);
             if (dist > range) return;
 
@@ -134,11 +138,10 @@ namespace ProjectZx.Combat
                 {
                     var angle = i * Mathf.PI * 2f / StormBurstBolts;
                     var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                    var rayRange = range + (stats != null && stats.RunMageChain ? 1.7f : 0f);
                     LightningBoltProjectile.SpawnRay(
                         origin,
                         dir,
-                        rayRange,
+                        range,
                         stats,
                         PrimaryDamageMultiplier,
                         alreadyHit,
@@ -166,8 +169,10 @@ namespace ProjectZx.Combat
         {
             var chance = storm ? StormChainChance : StandardChainChance;
             if (stats != null && stats.RunMageChain)
-                chance = Mathf.Min(ChainChanceCap, chance + MageChainBonus);
-            return chance;
+                chance += MageChainBonus;
+            if (stats != null && stats.RunMageChainStacks > 0)
+                chance += stats.RunMageChainStacks * MageChainStackBonus;
+            return Mathf.Min(ChainChanceCap, chance);
         }
 
         EnemyActor FindClosestEnemy()

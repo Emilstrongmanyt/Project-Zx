@@ -37,9 +37,13 @@ namespace ProjectZx.HeroEditor
             return playerClass switch
             {
                 PlayerClass.Spearman => new WeaponVisual(SpearId(tier), false, true, paint),
-                PlayerClass.Bowman => new WeaponVisual(BowId(tier), true, false, null),
+                PlayerClass.Bowman => new WeaponVisual(BowId(tier), true, false, tier == WeaponMaterialTier.Hellbound ? paint : null),
                 PlayerClass.Magician => new WeaponVisual(WandId(tier), false, false, paint),
-                PlayerClass.Necromancer => new WeaponVisual(WandId(tier), false, false, NecroticStaffPaint(tier)),
+                PlayerClass.Necromancer => new WeaponVisual(
+                    WandId(tier),
+                    false,
+                    false,
+                    tier == WeaponMaterialTier.Hellbound ? paint : NecroticStaffPaint(tier)),
                 PlayerClass.Samurai => new WeaponVisual(KatanaId(tier), false, false, paint),
                 PlayerClass.Paladin => new WeaponVisual(MaceId(tier), false, false, paint, ShieldIdForTier(tier)),
                 PlayerClass.Elementalist => new WeaponVisual(string.Empty, false, false),
@@ -128,6 +132,7 @@ namespace ProjectZx.HeroEditor
             // Ash Crown Altair — ash/violet distinct from Fateful purple.
             WeaponMaterialTier.Altair => new Color(0.55f, 0.42f, 0.78f),
             WeaponMaterialTier.Angelic => new Color(1f, 0.95f, 0.75f),
+            WeaponMaterialTier.Hellbound => new Color(1f, 0.28f, 0.06f),
             _ => (Color?)null
         };
     }

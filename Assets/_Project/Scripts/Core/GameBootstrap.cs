@@ -216,6 +216,19 @@ namespace ProjectZx.Core
                     () => hub.OpenLyraQuestGiver(),
                     MedievalNpcLibrary.QuestScale);
             }
+            if (GameSave.CanOfferPrestige)
+            {
+                var cinder = MedievalNpcLibrary.Create(
+                    "Cinder",
+                    MedievalNpcLibrary.Cast.Corvin,
+                    new Vector3(8.8f, -3.6f),
+                    () => hub.OpenPrestige(),
+                    MedievalNpcLibrary.CampScale,
+                    flipX: true);
+                var renderers = cinder.GetComponentsInChildren<SpriteRenderer>();
+                for (var i = 0; i < renderers.Length; i++)
+                    renderers[i].color = new Color(1f, 0.38f, 0.22f, 1f);
+            }
             MedievalNpcLibrary.Create(
                 "Vesper",
                 MedievalNpcLibrary.Cast.Lyra,
@@ -235,11 +248,13 @@ namespace ProjectZx.Core
             CampTipController.EnsureExists();
         }
 
-        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale, bool solid = false)
+        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale, bool solid = false, float zRotation = 0f)
         {
             var sprite = ArtLibrary.CampSupplySprite(resourceName);
             if (sprite == null) return;
             var prop = GameFactory.CreateSprite(name, sprite, position, scale, 4);
+            if (Mathf.Abs(zRotation) > 0.01f)
+                prop.transform.rotation = Quaternion.Euler(0f, 0f, zRotation);
             prop.AddComponent<YSortRenderer>().Configure(2);
             if (solid)
                 AddStructureCollider(prop, sprite);
@@ -284,6 +299,8 @@ namespace ProjectZx.Core
             if (!GameSave.UnlimitedMapUnlocked) return;
             GameFactory.ReserveClearing(new Vector2(-4.8f, -8.6f), 3f);
             GameFactory.ReserveClearing(new Vector2(4.8f, -8.6f), 3f);
+            if (GameSave.CanOfferPrestige)
+                GameFactory.ReserveClearing(new Vector2(8.8f, -3.6f), 1.6f);
             ReserveCastlePerimeter();
         }
 
@@ -369,8 +386,10 @@ namespace ProjectZx.Core
             PlaceCampBrickRun("CampCastleNorth", north, west + 0.8f, east - 0.8f, spacing, scale, false);
             PlaceCampBrickRun("CampCastleSouthWest", south, west + 0.8f, -gateGap, spacing, scale, false);
             PlaceCampBrickRun("CampCastleSouthEast", south, gateGap, east - 0.8f, spacing, scale, false);
-            PlaceCampBrickColumn("CampCastleWest", west, south + 0.8f, north - 0.8f, spacing, scale, false);
-            PlaceCampBrickColumn("CampCastleEast", east, south + 0.8f, north - 0.8f, spacing, scale, false);
+            // The brick art is wider than it is tall. Side runs rotate 90° so the long edge
+            // runs vertically and the pieces meet, instead of leaving a gap between each brick.
+            PlaceCampBrickColumn("CampCastleWest", west, south + 0.8f, north - 0.8f, spacing, scale, false, 90f);
+            PlaceCampBrickColumn("CampCastleEast", east, south + 0.8f, north - 0.8f, spacing, scale, false, 90f);
             AddSmoothWall("CampCastleNorthSolid", new Vector2(west, north), new Vector2(east, north));
             AddSmoothWall("CampCastleSouthWestSolid", new Vector2(west, south), new Vector2(-gateGap, south));
             AddSmoothWall("CampCastleSouthEastSolid", new Vector2(gateGap, south), new Vector2(east, south));
@@ -404,7 +423,7 @@ namespace ProjectZx.Core
                 AddSmoothWall(name + "Solid", new Vector2(startX, y), new Vector2(endX, y));
         }
 
-        static void PlaceCampBrickColumn(string name, float x, float startY, float endY, float spacing, float scale, bool solidRun)
+        static void PlaceCampBrickColumn(string name, float x, float startY, float endY, float spacing, float scale, bool solidRun, float zRotation = 0f)
         {
             if (spacing < 0.2f) return;
             if (endY < startY)
@@ -417,7 +436,7 @@ namespace ProjectZx.Core
             var count = 0;
             for (var y = startY; y <= endY + 0.02f; y += spacing)
             {
-                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale);
+                PlaceCampSupply($"{name}_{count}", "prop_15_TX_Props_Brick_03", new Vector3(x, y, 0f), scale, false, zRotation);
                 count++;
             }
 

@@ -205,11 +205,9 @@ namespace ProjectZx.UI
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            CreateLayoutText(body, "Your class and technique apply to this run.\nMovement and audio live in Settings.", 18, 760f, 48f, TextAnchor.MiddleCenter);
-
             var classBlock = CreateStack(body, 8f, 760f);
             CreateLayoutText(classBlock, "Choose Class", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 112f, TextAnchor.MiddleCenter);
+            var classStatus = CreateLayoutText(classBlock, "", 20, 760f, 64f, TextAnchor.MiddleCenter);
 
             var classGrid = CreateStack(body, 12f, 764f);
             var batterRow = CreatePairRow(classGrid, 764f, 88f);
@@ -231,14 +229,14 @@ namespace ProjectZx.UI
 
             var technique = CreateStack(body, 12f, 760f);
             CreateLayoutText(technique, "Attack Technique", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            _techniqueStatusText = CreateLayoutText(technique, "", 20, 760f, 112f, TextAnchor.UpperCenter);
+            _techniqueStatusText = CreateLayoutText(technique, "", 20, 760f, 64f, TextAnchor.MiddleCenter);
             var techniqueRow = CreatePairRow(technique, 492f, 76f);
             _techniqueStandardButton = CreatePairButton(techniqueRow, "Standard", 240f, 76f, () => SelectAttackMode(AttackMode.Standard));
             _techniqueSpecialButton = CreatePairButton(techniqueRow, "Special", 240f, 76f, SelectSpecialAttackMode);
 
             var weapon = CreateStack(body, 12f, 760f);
             CreateLayoutText(weapon, "Weapon Quality", 26, 760f, 36f, TextAnchor.MiddleCenter);
-            _weaponTierStatusText = CreateLayoutText(weapon, "", 18, 760f, 100f, TextAnchor.UpperCenter);
+            _weaponTierStatusText = CreateLayoutText(weapon, "", 18, 760f, 88f, TextAnchor.MiddleCenter);
             var cycleRow = CreatePairRow(weapon, 492f, 76f);
             _weaponTierPrevButton = CreatePairButton(cycleRow, "◀ Lower", 240f, 76f, () => CycleWeaponTier(-1));
             _weaponTierNextButton = CreatePairButton(cycleRow, "Higher ▶", 240f, 76f, () => CycleWeaponTier(1));
@@ -358,26 +356,26 @@ namespace ProjectZx.UI
             CreateText(panel.transform, "Weapon Path", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
             var header = CreateText(
                 panel.transform,
-                "Qualities stay after a stronger weapon is equipped. Only the matching line is replaced.",
+                "Full weapon qualities. They stay after a stronger weapon is equipped.",
                 18,
                 TextAnchor.MiddleCenter,
-                new Vector2(0, 258),
-                new Vector2(760, 52));
+                new Vector2(0, 268),
+                new Vector2(760, 40));
             header.horizontalOverflow = HorizontalWrapMode.Wrap;
             header.color = new Color(0.82f, 0.86f, 0.9f);
-            _weaponPathDetail = CreateText(panel.transform, "", 18, TextAnchor.MiddleCenter, new Vector2(0, 176), new Vector2(760, 48));
+            _weaponPathDetail = CreateText(panel.transform, "", 18, TextAnchor.UpperCenter, new Vector2(0, 188), new Vector2(760, 96));
             _weaponPathDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
             _weaponPathDetail.verticalOverflow = VerticalWrapMode.Truncate;
 
-            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-12f, -48f), new Vector2(748f, 360f), 360f);
-            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -48f), 360f);
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-12f, -78f), new Vector2(748f, 300f), 300f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -78f), 300f);
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 
             var content = scroll.content;
             var y = 0f;
-            const float rowHeight = 96f;
-            for (var i = 0; i < 14; i++)
+            const float rowHeight = 118f;
+            for (var i = 0; i < 16; i++)
             {
                 var row = CreatePathRow(content, y, i);
                 _weaponPathRows.Add(row);
@@ -393,7 +391,7 @@ namespace ProjectZx.UI
 
         Button CreatePathRow(Transform parent, float y, int index)
         {
-            var button = CreateButton(parent, "Path", new Vector2(0f, y), () => EquipPathRow(index), size: new Vector2(720f, 88f));
+            var button = CreateButton(parent, "Path", new Vector2(0f, y), () => EquipPathRow(index), size: new Vector2(720f, 110f));
             var rect = button.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0.5f, 1f);
             rect.anchorMax = new Vector2(0.5f, 1f);
@@ -411,7 +409,7 @@ namespace ProjectZx.UI
                 labelRect.anchorMax = new Vector2(0f, 1f);
                 labelRect.pivot = new Vector2(0f, 1f);
                 labelRect.anchoredPosition = new Vector2(18f, -8f);
-                labelRect.sizeDelta = new Vector2(680f, 72f);
+                labelRect.sizeDelta = new Vector2(680f, 94f);
             }
 
             return button;
@@ -455,14 +453,14 @@ namespace ProjectZx.UI
         {
             var playerClass = GameSave.SelectedClass;
             if (_weaponPathDetail != null)
-                _weaponPathDetail.text = WeaponCatalog.GetNextStepDetail(playerClass);
+                _weaponPathDetail.text = WeaponCatalog.GetPathPageDetail(playerClass);
 
             WeaponCatalog.CopyPathTiers(playerClass, _weaponPathTiers);
             if (_weaponPathRows.Count > 0 && _weaponPathRows[0] != null)
             {
                 var content = _weaponPathRows[0].transform.parent as RectTransform;
                 if (content != null)
-                    content.sizeDelta = new Vector2(0f, Mathf.Max(1, _weaponPathTiers.Count) * 96f);
+                    content.sizeDelta = new Vector2(0f, Mathf.Max(1, _weaponPathTiers.Count) * 118f);
             }
 
             var equipped = WeaponCatalog.GetEquippedTier(playerClass);
@@ -501,7 +499,7 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Elementalist)
             {
                 if (_techniqueStatusText != null)
-                    _techniqueStatusText.text = "No weapon attack. Fireball, Ice Boomerang, and Thunder Strike cast on their own.";
+                    _techniqueStatusText.text = "No weapon. The three elements answer the tithe on their own.";
                 if (_techniqueStandardButton != null) _techniqueStandardButton.gameObject.SetActive(false);
                 if (_techniqueSpecialButton != null) _techniqueSpecialButton.gameObject.SetActive(false);
                 return;
@@ -560,14 +558,14 @@ namespace ProjectZx.UI
         {
             return selected switch
             {
-                PlayerClass.Spearman => "Spearman — Kael's reach on the Emberwilds trail. A long jab, and the sweep covers 240° in front, not a full spin.",
-                PlayerClass.Bowman => "Bowman — the eye past the tree line. Longest range and high crit, until a pack reaches the fire.",
-                PlayerClass.Samurai => "Samurai — Aldric's blade school. Close multi-hit swings that land softer until a crit.",
-                PlayerClass.Magician => "Magician — Thalor's circle. A focused bolt splashes and chains at 40%. Storm Burst is eight short bolts at 20%. Each chain rolls again at half the chance. Slow casts.",
-                PlayerClass.Paladin => "Paladin — the oath that stayed at the fire. More health and defense, a short mace (~30% less damage). Blocks throw 25% back.",
-                PlayerClass.Elementalist => "Elementalist — no blade. Thalor's tithe lets Fireball, Ice Boomerang, and Thunder Strike cast on their own.",
-                PlayerClass.Necromancer => "Necromancer — Vesper's price. A shadowbolt every 1.5s. Every 5 kills raises a minion for 30 seconds (max 20). A full pack becomes a grave champion for 60 seconds. Two champions can stand.",
-                _ => "Batter — first warden of the campfire. Close bat swings, and Whirlwind is a full circle when the dead reach the fire. No extra defense or reach."
+                PlayerClass.Spearman => "Kael's reach on the Emberwilds trail, a long jab and a sweep across the path.",
+                PlayerClass.Bowman => "The eye past the tree line, killing them before they reach the fire.",
+                PlayerClass.Samurai => "Aldric's blade school, close cuts that wait on the killing stroke.",
+                PlayerClass.Magician => "Thalor's circle, a focused bolt that splashes and hunts the next body.",
+                PlayerClass.Paladin => "The oath that stayed at the fire, a short mace and a shield that answers.",
+                PlayerClass.Elementalist => "No blade. Thalor's tithe lets the three elements cast on their own.",
+                PlayerClass.Necromancer => "Vesper's price, a shadowbolt that raises the dead to hold the line.",
+                _ => "First warden of the campfire, swinging for whatever has reached the flame."
             };
         }
 

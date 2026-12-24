@@ -65,12 +65,18 @@ namespace ProjectZx.Player
         ShadowPierce,
         /// <summary>Magician: the focused bolt pierces and chain chance starts 20 points higher.</summary>
         MageChain,
+        /// <summary>Magician: +10% chain chance. Three picks. Does not change Storm Burst range.</summary>
+        MageChainPower,
+        /// <summary>Necromancer: +10 max minions, up to 50.</summary>
+        MinionCap,
         /// <summary>Magician: +8% lightning bolt damage per pick, max +40%.</summary>
         LightningPower,
         /// <summary>Melee: +8% fire damage per pick, max +40%.</summary>
         FirePower,
         /// <summary>Bowman: +8% cold damage per pick, max +40%.</summary>
-        ColdPower
+        ColdPower,
+        /// <summary>Magician, Elementalist, and Necromancer: +20% chance a spell hit echoes for half damage. Three picks.</summary>
+        SpellEcho
     }
 
     public class PlayerStats : MonoBehaviour
@@ -112,6 +118,8 @@ namespace ProjectZx.Player
         const int TalentPierceCap = 10;
         const int StandFirmMaxStacks = 3;
         const int StandingFirmMaxStacks = 3;
+        const int SpellEchoMaxStacks = 3;
+        const float SpellEchoChancePerStack = 0.20f;
         const float StandFirmDamageMultiplier = 1.10f;
         const float StandingFirmMultiplier = 1.10f;
         const float PaladinBonusHpCap = 1.20f;
@@ -196,12 +204,20 @@ namespace ProjectZx.Player
         public bool RunShadowPierce { get; private set; }
         /// <summary>Magician: the focused bolt pierces, and chain chance starts 20 points higher.</summary>
         public bool RunMageChain { get; private set; }
+        /// <summary>Extra +10% chain picks after the first. Three max. Storm Burst reach is unchanged.</summary>
+        public int RunMageChainStacks { get; private set; }
+        /// <summary>Extra regular minions above 20. Steps of 10, ceiling 50.</summary>
+        public int RunMinionCapBonus { get; private set; }
         /// <summary>Magician lightning bolts only. +0.08 per pick, max 0.40.</summary>
         public float RunLightningDamageBonus { get; private set; }
         /// <summary>Melee hits only. +0.08 per pick, max 0.40.</summary>
         public float RunFireDamageBonus { get; private set; }
         /// <summary>Bow shots only. +0.08 per pick, max 0.40.</summary>
         public float RunColdDamageBonus { get; private set; }
+        /// <summary>Caster spells only. +20% echo chance per pick, max 60%. The echo is half damage and does not proc again.</summary>
+        public int RunSpellEchoStacks { get; private set; }
+
+        public float SpellEchoChance => RunSpellEchoStacks * SpellEchoChancePerStack;
 
         public float FireDamageMultiplier => 1f + RunFireDamageBonus;
         public float ColdDamageMultiplier => 1f + RunColdDamageBonus;
@@ -267,7 +283,10 @@ namespace ProjectZx.Player
             _shieldCooldown = 0f;
             _timeSinceDamaged = 99f;
             XpToNext = GetXpRequiredForLevel(1);
-            PendingLevelUpChoices = survivalMode && GameSave.CampfireBlessingUnlocked ? 1 : 0;
+            var startingPicks = 0;
+            if (survivalMode && GameSave.CampfireBlessingUnlocked) startingPicks++;
+            if (survivalMode && GameSave.HasPrestiged) startingPicks++;
+            PendingLevelUpChoices = startingPicks;
             RunSpeedMultiplier = 1f;
             RunDamageMultiplier = 1f;
             RunAttackSpeedMultiplier = 1f;
@@ -317,9 +336,13 @@ namespace ProjectZx.Player
             RunShadowBurst = false;
             RunShadowPierce = false;
             RunMageChain = false;
+            RunMageChainStacks = 0;
+            RunMinionCapBonus = 0;
+            NecromancerRoster.SetMinionCapBonus(0);
             RunLightningDamageBonus = 0f;
             RunFireDamageBonus = 0f;
             RunColdDamageBonus = 0f;
+            RunSpellEchoStacks = 0;
             EpicOwnedMask = 0;
             PendingEpicChoices = 0;
             EpicPicksTaken = 0;
@@ -359,6 +382,8 @@ namespace ProjectZx.Player
             DamageOutputScale = 0.2f;
             PendingLevelUpChoices = 0;
             PendingEpicChoices = 0;
+            if (leader != null)
+                NecromancerRoster.SetMinionCapBonus(leader.RunMinionCapBonus);
             MaxHp = 9999;
             CurrentHp = MaxHp;
             SyncRunBuffsFromLeader();
@@ -392,6 +417,7 @@ namespace ProjectZx.Player
             RunLightningDamageBonus = leader.RunLightningDamageBonus;
             RunFireDamageBonus = leader.RunFireDamageBonus;
             RunColdDamageBonus = leader.RunColdDamageBonus;
+            RunSpellEchoStacks = leader.RunSpellEchoStacks;
             RunDamageTakenMultiplier = leader.RunDamageTakenMultiplier;
             RunEpicBossDamageBonus = leader.RunEpicBossDamageBonus;
             RunEpicNormalDamageBonus = leader.RunEpicNormalDamageBonus;
@@ -918,6 +944,11 @@ namespace ProjectZx.Player
             GameSessionContext.SelectedClass == PlayerClass.Necromancer && !RunShadowPierce;
         public bool CanOfferMageChain =>
             GameSessionContext.SelectedClass == PlayerClass.Magician && !RunMageChain;
+        public bool CanOfferMageChainPower =>
+            GameSessionContext.SelectedClass == PlayerClass.Magician && RunMageChainStacks < 3;
+        public bool CanOfferMinionCap =>
+            GameSessionContext.SelectedClass == PlayerClass.Necromancer
+            && NecromancerRoster.BaseMaxRegulars + RunMinionCapBonus < NecromancerRoster.MaxMinionCap;
         public bool CanOfferLightningPower =>
             GameSessionContext.SelectedClass == PlayerClass.Magician
             && RoomBelow(RunLightningDamageBonus, TalentElementCap);
@@ -927,6 +958,16 @@ namespace ProjectZx.Player
         public bool CanOfferColdPower =>
             GameSessionContext.SelectedClass == PlayerClass.Bowman
             && RoomBelow(RunColdDamageBonus, TalentElementCap);
+        /// <summary>Magician, Elementalist, and Necromancer: +20% spell echo, three picks.</summary>
+        public bool CanOfferSpellEcho =>
+            IsSpellCasterClass && RunSpellEchoStacks < SpellEchoMaxStacks;
+
+        public static bool IsSpellCaster(PlayerClass playerClass) =>
+            playerClass == PlayerClass.Magician
+            || playerClass == PlayerClass.Elementalist
+            || playerClass == PlayerClass.Necromancer;
+
+        static bool IsSpellCasterClass => IsSpellCaster(GameSessionContext.SelectedClass);
 
         static bool IsMeleeClass =>
             GameSessionContext.SelectedClass == PlayerClass.Batter
@@ -998,9 +1039,12 @@ namespace ProjectZx.Player
                 if (stats.CanOfferShadowBurst) pool.Add(RunLevelChoice.ShadowBurst);
                 if (stats.CanOfferShadowPierce) pool.Add(RunLevelChoice.ShadowPierce);
                 if (stats.CanOfferMageChain) pool.Add(RunLevelChoice.MageChain);
+                if (stats.CanOfferMageChainPower) pool.Add(RunLevelChoice.MageChainPower);
+                if (stats.CanOfferMinionCap) pool.Add(RunLevelChoice.MinionCap);
                 if (stats.CanOfferLightningPower) pool.Add(RunLevelChoice.LightningPower);
                 if (stats.CanOfferFirePower) pool.Add(RunLevelChoice.FirePower);
                 if (stats.CanOfferColdPower) pool.Add(RunLevelChoice.ColdPower);
+                if (stats.CanOfferSpellEcho) pool.Add(RunLevelChoice.SpellEcho);
             }
 
             for (var i = pool.Count - 1; i > 0; i--)
@@ -1055,9 +1099,12 @@ namespace ProjectZx.Player
                 RunLevelChoice.ShadowBurst => "Shadowbolt explodes",
                 RunLevelChoice.ShadowPierce => "Shadowbolt pierces 2",
                 RunLevelChoice.MageChain => "Pierce / +20% Chain",
+                RunLevelChoice.MageChainPower => "+10% Chain Chance",
+                RunLevelChoice.MinionCap => "+10 Max Minions",
                 RunLevelChoice.LightningPower => "+8% Lightning Damage",
                 RunLevelChoice.FirePower => "+8% Fire Damage",
                 RunLevelChoice.ColdPower => "+8% Cold Damage",
+                RunLevelChoice.SpellEcho => "+20% Spell Echo",
                 _ => choice.ToString()
             };
         }
@@ -1212,6 +1259,17 @@ namespace ProjectZx.Player
                     if (!CanOfferMageChain) break;
                     RunMageChain = true;
                     break;
+                case RunLevelChoice.MageChainPower:
+                    if (!CanOfferMageChainPower) break;
+                    RunMageChainStacks++;
+                    break;
+                case RunLevelChoice.MinionCap:
+                    if (!CanOfferMinionCap) break;
+                    RunMinionCapBonus = Mathf.Min(
+                        NecromancerRoster.MaxMinionCap - NecromancerRoster.BaseMaxRegulars,
+                        RunMinionCapBonus + NecromancerRoster.MinionCapStep);
+                    NecromancerRoster.SetMinionCapBonus(RunMinionCapBonus);
+                    break;
                 case RunLevelChoice.LightningPower:
                     if (!CanOfferLightningPower) break;
                     RunLightningDamageBonus = Mathf.Min(TalentElementCap, RunLightningDamageBonus + TalentElementStep);
@@ -1223,6 +1281,10 @@ namespace ProjectZx.Player
                 case RunLevelChoice.ColdPower:
                     if (!CanOfferColdPower) break;
                     RunColdDamageBonus = Mathf.Min(TalentElementCap, RunColdDamageBonus + TalentElementStep);
+                    break;
+                case RunLevelChoice.SpellEcho:
+                    if (!CanOfferSpellEcho) break;
+                    RunSpellEchoStacks = Mathf.Min(SpellEchoMaxStacks, RunSpellEchoStacks + 1);
                     break;
             }
 
@@ -1363,12 +1425,18 @@ namespace ProjectZx.Player
             if (RunShadowBurst) sb.AppendLine("Shadow Burst");
             if (RunShadowPierce) sb.AppendLine("Shadow Pierce");
             if (RunMageChain) sb.AppendLine("Pierce / +20% chain chance");
+            if (RunMageChainStacks > 0)
+                sb.AppendLine($"Chain +{RunMageChainStacks * 10}%");
+            if (RunMinionCapBonus > 0)
+                sb.AppendLine($"Minions {NecromancerRoster.BaseMaxRegulars + RunMinionCapBonus}");
             if (RunLightningDamageBonus > 0f)
                 sb.AppendLine($"Lightning +{RunLightningDamageBonus * 100f:0}%");
             if (RunFireDamageBonus > 0f)
                 sb.AppendLine($"Fire +{RunFireDamageBonus * 100f:0}%");
             if (RunColdDamageBonus > 0f)
                 sb.AppendLine($"Cold +{RunColdDamageBonus * 100f:0}%");
+            if (RunSpellEchoStacks > 0)
+                sb.AppendLine($"Spell Echo {RunSpellEchoStacks * 20}%");
             if (RunArcaneEcho)
                 sb.AppendLine("Arcane Echo");
             if (RunBloodletting)
@@ -1662,9 +1730,12 @@ namespace ProjectZx.Player
                 RunShadowBurst = RunShadowBurst,
                 RunShadowPierce = RunShadowPierce,
                 RunMageChain = RunMageChain,
+                RunMageChainStacks = RunMageChainStacks,
+                RunMinionCapBonus = RunMinionCapBonus,
                 RunLightningDamageBonus = RunLightningDamageBonus,
                 RunFireDamageBonus = RunFireDamageBonus,
                 RunColdDamageBonus = RunColdDamageBonus,
+                RunSpellEchoStacks = RunSpellEchoStacks,
                 SecondWindChargesUsed = _secondWindChargesUsed,
                 SecondWindUsed = _secondWindChargesUsed > 0,
                 EpicOwnedMask = EpicOwnedMask,
@@ -1738,9 +1809,16 @@ namespace ProjectZx.Player
             RunShadowBurst = snapshot.RunShadowBurst;
             RunShadowPierce = snapshot.RunShadowPierce;
             RunMageChain = snapshot.RunMageChain;
+            RunMageChainStacks = Mathf.Clamp(snapshot.RunMageChainStacks, 0, 3);
+            RunMinionCapBonus = Mathf.Clamp(
+                snapshot.RunMinionCapBonus,
+                0,
+                NecromancerRoster.MaxMinionCap - NecromancerRoster.BaseMaxRegulars);
+            NecromancerRoster.SetMinionCapBonus(RunMinionCapBonus);
             RunLightningDamageBonus = Mathf.Clamp(snapshot.RunLightningDamageBonus, 0f, TalentElementCap);
             RunFireDamageBonus = Mathf.Clamp(snapshot.RunFireDamageBonus, 0f, TalentElementCap);
             RunColdDamageBonus = Mathf.Clamp(snapshot.RunColdDamageBonus, 0f, TalentElementCap);
+            RunSpellEchoStacks = Mathf.Clamp(snapshot.RunSpellEchoStacks, 0, SpellEchoMaxStacks);
             _secondWindChargesUsed = snapshot.SecondWindChargesUsed > 0
                 ? snapshot.SecondWindChargesUsed
                 : snapshot.SecondWindUsed ? 1 : 0;

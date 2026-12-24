@@ -109,6 +109,7 @@ namespace ProjectZx.UI
             Achievements.EvaluateCollectionAchievements();
             Achievements.GrantEarnedEquipment();
             TryShowLastRunToast();
+            TryShowPrestigeToast();
             // Character creator runs before camp world spawn (GameBootstrap); only onboarding remains here.
             TryShowOnboarding();
             TryPromptHeroTalent();
@@ -155,6 +156,7 @@ namespace ProjectZx.UI
             _campfirePanel = BuildCampfirePanel(canvasGo.transform);
             _equipmentPanel = BuildEquipmentPanel(canvasGo.transform);
             _settingsPanel = BuildSettingsPanel(canvasGo.transform);
+            _prestigePanel = BuildPrestigePanel(canvasGo.transform);
             _questPanel = BuildQuestPanel(canvasGo.transform);
             _heroTalentPanel = BuildHeroTalentPanel(canvasGo.transform);
             _onboardingPanel = BuildOnboardingPanel(canvasGo.transform);
@@ -973,6 +975,7 @@ namespace ProjectZx.UI
                 CloseSettings();
             else if (_settingsPanel != null)
                 _settingsPanel.SetActive(false);
+            if (_prestigePanel != null) _prestigePanel.SetActive(false);
         }
 
         GameObject BuildQuestPanel(Transform parent)
@@ -1600,7 +1603,7 @@ namespace ProjectZx.UI
                 : AttackModeCatalog.GetLabel(attackMode, selected);
             var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
             if (selected == PlayerClass.Necromancer)
-                weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 20). A full pack is consumed by a grave champion for 60 seconds. Two champions can stand (21 friendlies max).";
+                weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 20, level-up can raise it to 50). A full pack is consumed by a grave champion for 60 seconds. Two champions can stand.";
             _statsBodyText.text =
                 "CURRENT BUILD\n" +
                 $"Hero: RollZy\n" +
@@ -1636,7 +1639,7 @@ namespace ProjectZx.UI
                 $"Bowman: {(GameSave.BowmanUnlocked ? "Unlocked" : "Clear Warded Halls round 30")}\n" +
                 $"Samurai: {(GameSave.SamuraiUnlocked ? "Unlocked" : "Defeat the Ironvault round 40 boss")}\n" +
                 $"Magician: {(GameSave.MagicianUnlocked ? "Unlocked" : "Reach Endless Front round 80")}\n" +
-                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.LifetimeEnemiesDefeated:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n" +
+                $"Paladin: {(GameSave.PaladinUnlocked ? "Unlocked" : $"{GameSave.EnemiesSincePrestige:N0}/{GameSave.PaladinUnlockKills:N0} enemies")}\n" +
                 $"Elementalist: {(GameSave.ElementalistUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.ElementalistUnlockGold:N0} gold to Thalor")}\n" +
                 $"Necromancer: {(GameSave.NecromancerUnlocked ? "Unlocked" : $"{GameSave.Gold:N0}/{GameSave.NecromancerUnlockGold:N0} gold to Vesper")}\n\n" +
                 "LIFETIME RECORDS\n" +

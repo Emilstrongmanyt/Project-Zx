@@ -10,16 +10,29 @@ namespace ProjectZx.Combat
 {
     /// <summary>
     /// Run-only kill counter for Necromancer kills.
-    /// Every 5th kill raises one corpse, up to 20. The next summon after a full pack
-    /// is a grave champion, and those 20 corpses are consumed. Two champions can stand.
-    /// Living friendlies never exceed 21.
+    /// Every 5th kill raises one corpse, up to 20. Level-up can raise that cap to 50.
+    /// The next summon after a full pack is a grave champion, and the pack is consumed.
+    /// Two champions can stand.
     /// </summary>
     public static class NecromancerRoster
     {
         public const int KillsPerMinion = 5;
-        public const int MaxRegulars = 20;
+        public const int BaseMaxRegulars = 20;
+        public const int MaxMinionCap = 50;
+        public const int MinionCapStep = 10;
         public const int MaxBosses = 2;
-        public const int MaxFriendlies = 21;
+        public const int BaseMaxFriendlies = 21;
+
+        public static int MinionCapBonus { get; private set; }
+
+        public static int MaxRegulars => Mathf.Min(MaxMinionCap, BaseMaxRegulars + MinionCapBonus);
+
+        public static int MaxFriendlies => BaseMaxFriendlies + (MaxRegulars - BaseMaxRegulars);
+
+        public static void SetMinionCapBonus(int bonus)
+        {
+            MinionCapBonus = Mathf.Clamp(bonus, 0, MaxMinionCap - BaseMaxRegulars);
+        }
         public const float MinionLifetime = 30f;
 
         static int _kills;
