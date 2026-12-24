@@ -47,6 +47,9 @@ namespace ProjectZx.UI
             new("tove", "Hint: When Silent Ossuary unlocks, Cartographer Tove needs a chart through R25."),
             new("quest_chip", "Hint: Tap the top-right quest chip to open the right NPC — gold means ready to turn in."),
             new("multi_quest", "Hint: Several camp NPCs can offer tasks at once — the chip shows +N more when you have extras."),
+            new("bram", "Hint: Bram is on the west side of camp. The Front stays shut until Cinderfen and the Hollow Choir are cleared."),
+            new("sable", "Hint: Warden Sable wants Cinderfen through round 25. Fen Pincer is that wave."),
+            new("iseult", "Hint: Cantor Iseult wants the Hollow Choir through round 35. Broken Verse is that wave."),
         };
 
         public static int Count => All.Length;
@@ -94,6 +97,9 @@ namespace ProjectZx.UI
                 "nessa" => GameSave.InsideMapUnlocked && !GameSave.QuestNessasSalveCompleted,
                 "garrick" => GameSave.DungeonMapUnlocked && !GameSave.QuestGarricksAnvilCompleted,
                 "tove" => GameSave.CryptMapUnlocked && !GameSave.QuestTovesChartCompleted,
+                "bram" => GameSave.HasPrestiged && !GameSave.QuestBramsRoadCompleted,
+                "sable" => GameSave.CinderfenMapUnlocked && !GameSave.QuestSablesFenCompleted,
+                "iseult" => GameSave.HollowChoirMapUnlocked && !GameSave.QuestIseultsVerseCompleted,
                 "quest_chip" => GameSave.QuestGrandWizardsPerilAccepted
                     || GameSave.QuestWardensPathAccepted
                     || GameSave.QuestCorvinsOmenAccepted

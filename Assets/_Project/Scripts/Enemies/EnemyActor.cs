@@ -59,6 +59,10 @@ namespace ProjectZx.Enemies
         const float RoundFiftyBossStatScale = 5f;
         /// <summary>Crypt trash packs vs Dungeon elite baseline. Health and damage only; speed stays with the round cap.</summary>
         const float CryptTrashStatScale = 1.15f;
+        /// <summary>Cinderfen trash. Health and damage only.</summary>
+        const float CinderfenTrashStatScale = 1.22f;
+        /// <summary>Hollow Choir trash. Health and damage only.</summary>
+        const float HollowChoirTrashStatScale = 1.30f;
         /// <summary>Trash move speed uses rounds up to this, then further rounds add health instead.</summary>
         const int TrashSpeedRoundCap = 15;
         /// <summary>Scaling bosses stop gaining move speed after this round. Stage bosses set their own speed.</summary>
@@ -105,6 +109,8 @@ namespace ProjectZx.Enemies
         public bool IsRoundThirtyBoss { get; private set; }
         public bool IsRoundFortyBoss { get; private set; }
         public bool IsRoundFiftyBoss { get; private set; }
+        public bool IsRoundSixtyBoss { get; private set; }
+        public bool IsRoundSeventyBoss { get; private set; }
         /// <summary>Post-R20 elite trash: stronger stats/rewards, 1.3× visual scale applied by factory.</summary>
         public bool IsElite { get; private set; }
         public EnemyMovementMode MovementMode { get; private set; } = EnemyMovementMode.Chase;
@@ -206,7 +212,9 @@ namespace ProjectZx.Enemies
             EnemyMovementMode? forcedMovementMode = null,
             MonsterAnimSet preloadedAnimSet = default,
             Transform player = null,
-            EnemySpecialRole specialRole = EnemySpecialRole.None)
+            EnemySpecialRole specialRole = EnemySpecialRole.None,
+            bool isRoundSixtyBoss = false,
+            bool isRoundSeventyBoss = false)
         {
             _round = round;
             IsBoss = isBoss;
@@ -216,6 +224,8 @@ namespace ProjectZx.Enemies
             IsRoundThirtyBoss = isRoundThirtyBoss;
             IsRoundFortyBoss = isRoundFortyBoss;
             IsRoundFiftyBoss = isRoundFiftyBoss;
+            IsRoundSixtyBoss = isRoundSixtyBoss;
+            IsRoundSeventyBoss = isRoundSeventyBoss;
             _hp = isBoss ? 250 + round * 34 : 18 + round * 6;
             _attack = isBoss ? 20 + round : 6 + Mathf.FloorToInt(round * 0.6f);
             var speedRound = Mathf.Min(round, isBoss ? BossSpeedRoundCap : TrashSpeedRoundCap);
@@ -311,6 +321,18 @@ namespace ProjectZx.Enemies
                     _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * CryptTrashStatScale));
                 }
 
+                if (GameSessionContext.SurvivalMap == SurvivalMapKind.Cinderfen)
+                {
+                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * CinderfenTrashStatScale));
+                    _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * CinderfenTrashStatScale));
+                }
+
+                if (GameSessionContext.SurvivalMap == SurvivalMapKind.HollowChoir)
+                {
+                    _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * HollowChoirTrashStatScale));
+                    _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * HollowChoirTrashStatScale));
+                }
+
                 // Dungeon elites no longer outrun the round cap; a light slow keeps packs readable.
                 if (GameSessionContext.SurvivalMap == SurvivalMapKind.Dungeon && round >= 15)
                 {
@@ -369,6 +391,20 @@ namespace ProjectZx.Enemies
                 _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * 2.5f));
             }
 
+            // Cinderfen bosses: ×2.8 before pressure and the late lerp. RoundToInt stays in this block.
+            if (isBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Cinderfen)
+            {
+                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 2.8f));
+                _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * 2.8f));
+            }
+
+            // Hollow Choir bosses: ×3.2, same position in the curve.
+            if (isBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.HollowChoir)
+            {
+                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 3.2f));
+                _attack = Mathf.Max(1, Mathf.RoundToInt(_attack * 3.2f));
+            }
+
             // Unlimited Survival bosses: 5× HP and damage (every 10th-round boss + R100).
             if (isBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Unlimited)
             {
@@ -423,6 +459,20 @@ namespace ProjectZx.Enemies
             {
                 _renderer.sprite = _idleSprite;
                 _baseColor = Color.white;
+                var tintMap = GameSessionContext.SurvivalMap;
+                if (tintMap == SurvivalMapKind.Cinderfen)
+                {
+                    _baseColor = IsRoundSixtyBoss
+                        ? new Color(1f, 0.55f, 0.28f, 1f)
+                        : new Color(1f, 0.82f, 0.68f, 1f);
+                }
+                else if (tintMap == SurvivalMapKind.HollowChoir)
+                {
+                    _baseColor = IsRoundSeventyBoss
+                        ? new Color(0.62f, 0.48f, 1f, 1f)
+                        : new Color(0.82f, 0.78f, 1f, 1f);
+                }
+
                 _renderer.color = _baseColor;
                 var flash = GetComponent<HitFlash>();
                 if (flash != null) flash.SetBaseColor(_baseColor);
@@ -1981,6 +2031,16 @@ namespace ProjectZx.Enemies
                     GameFactory.CreateEquipmentPickup(pos + Vector2.up * 0.45f + Vector2.left * 0.15f, equipId);
             }
 
+            // Breach Visor is not in the weighted roll. Bosses on the two chapter maps only.
+            if (IsBoss
+                && (GameSessionContext.SurvivalMap == SurvivalMapKind.Cinderfen
+                    || GameSessionContext.SurvivalMap == SurvivalMapKind.HollowChoir)
+                && !GameSave.OwnsEquipment(EquipmentId.BreachVisor)
+                && Random.value < 0.05f)
+            {
+                GameFactory.CreateEquipmentPickup(pos + Vector2.up * 0.9f, EquipmentId.BreachVisor);
+            }
+
             // Boss epic crystal → talent pick (capped per run on the player side).
             if (IsBoss)
                 TryDropEpicCrystal(pos);
@@ -2043,6 +2103,20 @@ namespace ProjectZx.Enemies
             {
                 QuestCatalog.NotifyCryptRoundFiftyCleared();
                 ArenaVictoryGate.Spawn(pos + Vector2.up * 0.5f);
+            }
+
+            if (IsRoundSixtyBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Cinderfen)
+            {
+                QuestCatalog.NotifyCinderfenRoundSixtyCleared();
+                ArenaCinderfenPortal.Spawn(pos + Vector2.up * 0.5f);
+            }
+
+            if (IsRoundSeventyBoss
+                && GameSessionContext.SurvivalMap == SurvivalMapKind.HollowChoir
+                && GameSave.HasPrestiged)
+            {
+                QuestCatalog.NotifyHollowChoirRoundSeventyCleared();
+                ArenaChoirGate.Spawn(pos + Vector2.up * 0.5f);
             }
 
             // Every death counts, including shadowbolts. The body is still intact here.

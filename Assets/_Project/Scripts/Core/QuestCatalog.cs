@@ -46,7 +46,17 @@ namespace ProjectZx.Core
         /// <summary>Bren: hold The Endless Front through round 100.</summary>
         BrensLongWatch = 21,
         /// <summary>Vesper: turn in 450,000 gold to unlock Necromancer.</summary>
-        VespersPrice = 22
+        VespersPrice = 22,
+        /// <summary>Pyre-keeper Bram: walk the ossuary again after the gift.</summary>
+        BramsRoad = 23,
+        /// <summary>Warden Sable: reach Cinderfen round 25.</summary>
+        SablesFen = 24,
+        /// <summary>Warden Sable: kill the Cinderfen round 60 lord and take the gate.</summary>
+        SablesGate = 25,
+        /// <summary>Cantor Iseult: reach Hollow Choir round 35.</summary>
+        IseultsVerse = 26,
+        /// <summary>Cantor Iseult: kill the Hollow Choir round 70 beast and take the gate.</summary>
+        IseultsSilence = 27
     }
 
     public enum QuestProgress
@@ -344,6 +354,61 @@ namespace ProjectZx.Core
             0,
             () => true);
 
+        public static readonly QuestDefinition BramsRoad = new(
+            QuestId.BramsRoad,
+            "The Second Road",
+            "I am Bram. The dark gift took the roads, the gold, and the ranks. It did not take the dead. Walk the ossuary again and kill the round 50 Minotaur. The Front will not open. Come back and I will point you at the fen.",
+            "Silent Ossuary round 50. Kill the Minotaur. The Front stays shut. That is the bargain.",
+            "The beast is down and the gate is taken. Cinderfen is open. Warden Sable stands on the west side of camp.",
+            "Sable has the fen. Round 60 is the gate. The Front is still not yours.",
+            "In progress  ·  Kill the Silent Ossuary round 50 Minotaur",
+            1200,
+            () => GameSave.HasPrestiged);
+
+        public static readonly QuestDefinition SablesFen = new(
+            QuestId.SablesFen,
+            "Sable's Fen",
+            "Warden Sable. The fen is ash that used to be graves. Round 25 is a pincer, Fen Pincer. Live through it and tell me the packs are still marching. Coin for the report.",
+            "Cinderfen — reach round 25, then come back. Fen Pincer is the wave I need counted.",
+            "Round 25 held. Take the gold. The gate is the round 60 boss. Ask me for that when you want it.",
+            "The pincer is marked. The Fen Gate is the next ask.",
+            "In progress  ·  Reach Cinderfen round 25",
+            1600,
+            () => GameSave.CinderfenMapUnlocked);
+
+        public static readonly QuestDefinition SablesGate = new(
+            QuestId.SablesGate,
+            "The Fen Gate",
+            "Round 60 is the lord of that ash. Kill it and take the gate. The choir is under the fen, and the Front does not open from here.",
+            "Cinderfen round 60. Kill the boss and take the gate if it is still there, then talk to me.",
+            "The fen gate is open. Take the gold. Cantor Iseult stands once the choir lets her. Round 70 is her silence, and only that opens the Front.",
+            "I keep the west post. The choir is Iseult's.",
+            "In progress  ·  Cinderfen round 60, then take the gate",
+            2000,
+            () => GameSave.QuestSablesFenCompleted);
+
+        public static readonly QuestDefinition IseultsVerse = new(
+            QuestId.IseultsVerse,
+            "Iseult's Verse",
+            "I am Iseult. The nave still sings. Round 35 is the broken verse, a pincer and a caster line. Live through it and tell me the words are failing. Gold for a true report.",
+            "Hollow Choir — reach round 35, then return. Broken Verse is the wave.",
+            "The verse cracked. Take the gold. When you are ready I will ask you to silence round 70. That is the gate back to the Front.",
+            "The verse is cracked. Round 70 is the silence.",
+            "In progress  ·  Reach Hollow Choir round 35",
+            1800,
+            () => GameSave.HollowChoirMapUnlocked);
+
+        public static readonly QuestDefinition IseultsSilence = new(
+            QuestId.IseultsSilence,
+            "Silence the Choir",
+            "Round 70 is the thing the ossuary was pounding for. Kill it and take the gate. The Front opens, and Bren can count rounds again.",
+            "Hollow Choir round 70. Kill the boss, take the gate, then come back.",
+            "The nave is quiet. Take the gold. The Endless Front is open. Bren has the maps. The gift did not get stronger.",
+            "I keep the east stones. The Front is Bren's watch again.",
+            "In progress  ·  Hollow Choir round 70, then take the gate",
+            2400,
+            () => GameSave.QuestIseultsVerseCompleted);
+
         static readonly QuestDefinition[] AllQuests =
         {
             GrandWizardsPeril,
@@ -367,7 +432,12 @@ namespace ProjectZx.Core
             GarricksEdge,
             TovesDepths,
             BrensLongWatch,
-            VespersPrice
+            VespersPrice,
+            BramsRoad,
+            SablesFen,
+            SablesGate,
+            IseultsVerse,
+            IseultsSilence
         };
 
         public static IReadOnlyList<QuestDefinition> All => AllQuests;
@@ -431,7 +501,7 @@ namespace ProjectZx.Core
                     if (GameSave.QuestBrensWatchCompleted) return QuestProgress.Completed;
                     if (!GameSave.QuestBrensWatchAccepted) return QuestProgress.Available;
                     return GameSave.QuestBrensWatchMilestone
-                        || GameSave.UnlimitedHighestRoundReached >= 50
+                        || (FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 50)
                         ? QuestProgress.ReadyToTurnIn
                         : QuestProgress.Active;
 
@@ -439,7 +509,7 @@ namespace ProjectZx.Core
                     if (GameSave.QuestCorvinsOmenCompleted) return QuestProgress.Completed;
                     if (!GameSave.QuestCorvinsOmenAccepted) return QuestProgress.Available;
                     return GameSave.QuestCorvinsOmenMilestone
-                        || GameSave.UnlimitedHighestRoundReached >= 75
+                        || (FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 75)
                         ? QuestProgress.ReadyToTurnIn
                         : QuestProgress.Active;
 
@@ -538,7 +608,43 @@ namespace ProjectZx.Core
                 case QuestId.BrensLongWatch:
                     if (GameSave.QuestBrensLongWatchCompleted) return QuestProgress.Completed;
                     if (!GameSave.QuestBrensLongWatchAccepted) return QuestProgress.Available;
-                    return GameSave.QuestBrensLongWatchMilestone || GameSave.UnlimitedHighestRoundReached >= 100
+                    return GameSave.QuestBrensLongWatchMilestone
+                        || (FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 100)
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.BramsRoad:
+                    if (GameSave.QuestBramsRoadCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestBramsRoadAccepted) return QuestProgress.Available;
+                    return GameSave.QuestBramsRoadBossDefeated || GameSave.CryptSurvivalCleared
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.SablesFen:
+                    if (GameSave.QuestSablesFenCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestSablesFenAccepted) return QuestProgress.Available;
+                    return GameSave.QuestSablesFenMilestone
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.SablesGate:
+                    if (GameSave.QuestSablesGateCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestSablesGateAccepted) return QuestProgress.Available;
+                    return GameSave.QuestSablesGateBossDefeated || GameSave.CinderfenSurvivalCleared
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.IseultsVerse:
+                    if (GameSave.QuestIseultsVerseCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestIseultsVerseAccepted) return QuestProgress.Available;
+                    return GameSave.QuestIseultsVerseMilestone
+                        ? QuestProgress.ReadyToTurnIn
+                        : QuestProgress.Active;
+
+                case QuestId.IseultsSilence:
+                    if (GameSave.QuestIseultsSilenceCompleted) return QuestProgress.Completed;
+                    if (!GameSave.QuestIseultsSilenceAccepted) return QuestProgress.Available;
+                    return GameSave.QuestIseultsSilenceBossDefeated || GameSave.HollowChoirSurvivalCleared
                         ? QuestProgress.ReadyToTurnIn
                         : QuestProgress.Active;
 
@@ -641,6 +747,32 @@ namespace ProjectZx.Core
             QuestId.VespersPrice
         };
 
+        public static readonly QuestId[] BramQuestIds =
+        {
+            QuestId.BramsRoad
+        };
+
+        public static readonly QuestId[] SableQuestIds =
+        {
+            QuestId.SablesFen,
+            QuestId.SablesGate
+        };
+
+        public static readonly QuestId[] IseultQuestIds =
+        {
+            QuestId.IseultsVerse,
+            QuestId.IseultsSilence
+        };
+
+        /// <summary>
+        /// While the gift is on and either new clear is missing, a kept Front best is not quest credit.
+        /// </summary>
+        static bool FrontHistoricalBestCounts()
+        {
+            if (!GameSave.HasPrestiged) return true;
+            return GameSave.CinderfenSurvivalCleared && GameSave.HollowChoirSurvivalCleared;
+        }
+
         /// <summary>Legacy helper — Thalor pool.</summary>
         public static bool TryGetPrimaryOpenQuest(out QuestDefinition def, out QuestProgress progress)
             => TryGetPrimaryOpenQuest(GetThalorQuestIds(), out def, out progress);
@@ -735,6 +867,11 @@ namespace ProjectZx.Core
                 QuestId.TovesChart => ToveQuestIds,
                 QuestId.TovesDepths => ToveQuestIds,
                 QuestId.VespersPrice => VesperQuestIds,
+                QuestId.BramsRoad => BramQuestIds,
+                QuestId.SablesFen => SableQuestIds,
+                QuestId.SablesGate => SableQuestIds,
+                QuestId.IseultsVerse => IseultQuestIds,
+                QuestId.IseultsSilence => IseultQuestIds,
                 _ => GetThalorQuestIds()
             };
         }
@@ -768,6 +905,9 @@ namespace ProjectZx.Core
             if (pool == GarrickQuestIds) return "Garrick";
             if (pool == ToveQuestIds) return "Tove";
             if (pool == VesperQuestIds) return "Vesper";
+            if (pool == BramQuestIds) return "Bram";
+            if (pool == SableQuestIds) return "Sable";
+            if (pool == IseultQuestIds) return "Iseult";
             return "Thalor";
         }
 
@@ -795,13 +935,33 @@ namespace ProjectZx.Core
                     ? "The sword is home, and so is the oath. I have no further task. Hold the fire."
                     : "Ironvault has not opened to you yet. When it does, I will be waiting to take my sword back.";
             if (pool == LyraQuestIds)
+            {
+                if (GameSave.HasPrestiged && finished)
+                    return "The second vigil is kept. The fen is not my road. I have nothing more to ask.";
                 return finished
                     ? "The vigil is kept. The graves are quiet. I have nothing more to ask."
                     : "The ossuary is still sealed. I will call when its dead start pounding again.";
+            }
             if (pool == BrenQuestIds)
+            {
+                if (GameSave.HasPrestiged && !GameSave.UnlimitedMapUnlocked)
+                    return "The Front is shut. Clear Cinderfen and the Hollow Choir. Then I will open the maps.";
                 return finished
                     ? "The watch is filed. Come back if the Front stirs toward the fire again."
                     : "No briefing yet. The Front opens after the ossuary. That is the war's last open wound.";
+            }
+            if (pool == BramQuestIds)
+                return finished
+                    ? "The second road is marked. Sable has the fen. I have nothing more to ask."
+                    : "The Front stays shut. Walk the ossuary again, then I will point you at the fen.";
+            if (pool == SableQuestIds)
+                return finished
+                    ? "I keep the west post. The choir is Iseult's."
+                    : "The fen is ash. Round 25 is the pincer I need counted.";
+            if (pool == IseultQuestIds)
+                return finished
+                    ? "I keep the east stones. The Front is Bren's watch again."
+                    : "The nave still sings. Live through the verse, then we can talk about silence.";
             if (pool == CorvinQuestIds)
                 return finished
                     ? "The dead are quiet, and the Crown has answered. I have no omen left."
@@ -867,6 +1027,11 @@ namespace ProjectZx.Core
                 QuestId.TovesChart => "Tove",
                 QuestId.TovesDepths => "Tove",
                 QuestId.VespersPrice => "Vesper",
+                QuestId.BramsRoad => "Bram",
+                QuestId.SablesFen => "Sable",
+                QuestId.SablesGate => "Sable",
+                QuestId.IseultsVerse => "Iseult",
+                QuestId.IseultsSilence => "Iseult",
                 _ => "Thalor"
             };
         }
@@ -1036,6 +1201,21 @@ namespace ProjectZx.Core
                 case QuestId.VespersPrice:
                     GameSave.QuestVespersPriceAccepted = true;
                     return true;
+                case QuestId.BramsRoad:
+                    GameSave.QuestBramsRoadAccepted = true;
+                    return true;
+                case QuestId.SablesFen:
+                    GameSave.QuestSablesFenAccepted = true;
+                    return true;
+                case QuestId.SablesGate:
+                    GameSave.QuestSablesGateAccepted = true;
+                    return true;
+                case QuestId.IseultsVerse:
+                    GameSave.QuestIseultsVerseAccepted = true;
+                    return true;
+                case QuestId.IseultsSilence:
+                    GameSave.QuestIseultsSilenceAccepted = true;
+                    return true;
                 default:
                     return false;
             }
@@ -1087,7 +1267,8 @@ namespace ProjectZx.Core
                     return true;
 
                 case QuestId.BrensWatch:
-                    if (!GameSave.QuestBrensWatchMilestone && GameSave.UnlimitedHighestRoundReached < 50)
+                    if (!GameSave.QuestBrensWatchMilestone
+                        && !(FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 50))
                         return false;
                     GameSave.QuestBrensWatchMilestone = true;
                     GameSave.QuestBrensWatchCompleted = true;
@@ -1095,7 +1276,8 @@ namespace ProjectZx.Core
                     return true;
 
                 case QuestId.CorvinsOmen:
-                    if (!GameSave.QuestCorvinsOmenMilestone && GameSave.UnlimitedHighestRoundReached < 75)
+                    if (!GameSave.QuestCorvinsOmenMilestone
+                        && !(FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 75))
                         return false;
                     GameSave.QuestCorvinsOmenMilestone = true;
                     GameSave.QuestCorvinsOmenCompleted = true;
@@ -1188,7 +1370,8 @@ namespace ProjectZx.Core
                     return true;
 
                 case QuestId.BrensLongWatch:
-                    if (!GameSave.QuestBrensLongWatchMilestone && GameSave.UnlimitedHighestRoundReached < 100)
+                    if (!GameSave.QuestBrensLongWatchMilestone
+                        && !(FrontHistoricalBestCounts() && GameSave.UnlimitedHighestRoundReached >= 100))
                         return false;
                     GameSave.QuestBrensLongWatchMilestone = true;
                     GameSave.QuestBrensLongWatchCompleted = true;
@@ -1201,6 +1384,42 @@ namespace ProjectZx.Core
                     GameSave.QuestVespersPriceCompleted = true;
                     GameSave.NecromancerUnlocked = true;
                     goldAwarded = 0;
+                    return true;
+
+                case QuestId.BramsRoad:
+                    if (!GameSave.QuestBramsRoadBossDefeated && !GameSave.CryptSurvivalCleared)
+                        return false;
+                    GameSave.QuestBramsRoadBossDefeated = true;
+                    GameSave.QuestBramsRoadCompleted = true;
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.SablesFen:
+                    if (!GameSave.QuestSablesFenMilestone) return false;
+                    GameSave.QuestSablesFenCompleted = true;
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.SablesGate:
+                    if (!GameSave.QuestSablesGateBossDefeated && !GameSave.CinderfenSurvivalCleared)
+                        return false;
+                    GameSave.QuestSablesGateBossDefeated = true;
+                    GameSave.QuestSablesGateCompleted = true;
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.IseultsVerse:
+                    if (!GameSave.QuestIseultsVerseMilestone) return false;
+                    GameSave.QuestIseultsVerseCompleted = true;
+                    AwardGold(def.GoldReward, out goldAwarded);
+                    return true;
+
+                case QuestId.IseultsSilence:
+                    if (!GameSave.QuestIseultsSilenceBossDefeated && !GameSave.HollowChoirSurvivalCleared)
+                        return false;
+                    GameSave.QuestIseultsSilenceBossDefeated = true;
+                    GameSave.QuestIseultsSilenceCompleted = true;
+                    AwardGold(def.GoldReward, out goldAwarded);
                     return true;
 
                 default:
@@ -1230,6 +1449,17 @@ namespace ProjectZx.Core
         public static void NotifyCryptRoundFiftyCleared()
         {
             GameSave.QuestLyraVigilBossDefeated = true;
+            GameSave.QuestBramsRoadBossDefeated = true;
+        }
+
+        public static void NotifyCinderfenRoundSixtyCleared()
+        {
+            GameSave.QuestSablesGateBossDefeated = true;
+        }
+
+        public static void NotifyHollowChoirRoundSeventyCleared()
+        {
+            GameSave.QuestIseultsSilenceBossDefeated = true;
         }
 
         /// <summary>Call when Endless Front depth is recorded.</summary>
@@ -1325,6 +1555,20 @@ namespace ProjectZx.Core
                 GameSave.QuestTovesDepthsMilestone = true;
             }
 
+            if (mapKind == SurvivalMapKind.Cinderfen
+                && round >= 25
+                && GetProgress(QuestId.SablesFen) == QuestProgress.Active)
+            {
+                GameSave.QuestSablesFenMilestone = true;
+            }
+
+            if (mapKind == SurvivalMapKind.HollowChoir
+                && round >= 35
+                && GetProgress(QuestId.IseultsVerse) == QuestProgress.Active)
+            {
+                GameSave.QuestIseultsVerseMilestone = true;
+            }
+
             if (mapKind == SurvivalMapKind.Unlimited)
                 NotifyUnlimitedRound(round);
         }
@@ -1357,6 +1601,39 @@ namespace ProjectZx.Core
         public static string GetQuestBodyText(QuestId id, QuestProgress progress)
         {
             if (!TryGet(id, out var def)) return "Come back when you are ready for a new task.";
+
+            if (id == QuestId.LyraVigil && GameSave.HasPrestiged)
+            {
+                return progress switch
+                {
+                    QuestProgress.Available => "The ossuary was quiet once. The gift woke the stone under it. Kill the round 50 Minotaur again. The gate will not open the Front. It opens the fen.",
+                    QuestProgress.Active => "Silent Ossuary round 50. The Minotaur again. Do not look for Bren's gate.",
+                    QuestProgress.ReadyToTurnIn => "You silenced it. The Front is still shut. Bram and Sable have the next road. Take the gold.",
+                    QuestProgress.Completed => "The vigil held a second time. The Front is not my gate anymore.",
+                    _ => "Come back when you are ready for a new task."
+                };
+            }
+
+            if (id == QuestId.BramsRoad
+                && progress == QuestProgress.ReadyToTurnIn
+                && !GameSave.CryptSurvivalCleared)
+            {
+                return "The beast is down. Take the gate it dropped. That is what opens Cinderfen. The Front stays shut.";
+            }
+
+            if (id == QuestId.SablesGate
+                && progress == QuestProgress.ReadyToTurnIn
+                && !GameSave.CinderfenSurvivalCleared)
+            {
+                return "The lord is down. Take the gate it dropped. The choir is not open until you do.";
+            }
+
+            if (id == QuestId.IseultsSilence
+                && progress == QuestProgress.ReadyToTurnIn
+                && !GameSave.HollowChoirSurvivalCleared)
+            {
+                return "The thing is down. Take the gate it dropped. The Front is not open until you do.";
+            }
 
             if (id == QuestId.GreyWizardsCrow && progress == QuestProgress.Completed)
             {

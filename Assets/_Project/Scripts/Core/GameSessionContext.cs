@@ -2,19 +2,24 @@ namespace ProjectZx.Core
 {
     public enum SurvivalMapKind
     {
-        Outside,
-        Inside,
-        Dungeon,
+        Outside = 0,
+        Inside = 1,
+        Dungeon = 2,
         /// <summary>Post-Dungeon crypt run: rounds 1–50 ending on the Minotaur.</summary>
-        Crypt,
+        Crypt = 3,
         /// <summary>Post-Crypt endless run: rounds 1–100 with shifting biomes.</summary>
-        Unlimited
+        Unlimited = 4,
+        /// <summary>Post-gift fen. Stage hold round 60. Outside tiles, ash tint.</summary>
+        Cinderfen = 5,
+        /// <summary>Post-gift nave. Stage hold round 70. Dungeon tiles, violet tint.</summary>
+        HollowChoir = 6
     }
 
     /// <summary>
     /// Player-facing map names (Second War lore). Enum values stay stable for saves.
     /// Outside→Emberwilds, Inside→Warded Halls, Dungeon→Ironvault,
-    /// Crypt→Silent Ossuary, Unlimited→The Endless Front.
+    /// Crypt→Silent Ossuary, Unlimited→The Endless Front,
+    /// Cinderfen→Cinderfen, HollowChoir→Hollow Choir.
     /// </summary>
     public static class SurvivalMapNames
     {
@@ -24,6 +29,8 @@ namespace ProjectZx.Core
             SurvivalMapKind.Dungeon => "Ironvault",
             SurvivalMapKind.Crypt => "Silent Ossuary",
             SurvivalMapKind.Unlimited => "The Endless Front",
+            SurvivalMapKind.Cinderfen => "Cinderfen",
+            SurvivalMapKind.HollowChoir => "Hollow Choir",
             _ => "Emberwilds"
         };
 
@@ -34,6 +41,8 @@ namespace ProjectZx.Core
             SurvivalMapKind.Dungeon => "Ironvault",
             SurvivalMapKind.Crypt => "Ossuary",
             SurvivalMapKind.Unlimited => "Endless Front",
+            SurvivalMapKind.Cinderfen => "Cinderfen",
+            SurvivalMapKind.HollowChoir => "Choir",
             _ => "Emberwilds"
         };
 

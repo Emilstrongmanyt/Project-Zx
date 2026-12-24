@@ -142,6 +142,13 @@ namespace ProjectZx.Core
         const string StageFourTalentGrantedKey = "zx_stage_four_talent_granted";
         const string StormBurstKey = "zx_storm_burst";
         const string HeroTalentResetsKey = "zx_hero_talent_resets";
+        const string CinderfenUnlockedKey = "zx_cinderfen_unlocked";
+        const string CinderfenClearedKey = "zx_cinderfen_cleared";
+        const string CinderfenHighestRoundKey = "zx_cinderfen_best";
+        const string HollowChoirUnlockedKey = "zx_choir_unlocked";
+        const string HollowChoirClearedKey = "zx_choir_cleared";
+        const string HollowChoirHighestRoundKey = "zx_choir_best";
+        const string GamepadEnabledKey = "zx_gamepad_enabled";
         const string PrestigeCountKey = "zx_prestige_count";
         const string PrestigeKillBaselineKey = "zx_prestige_kill_baseline";
         const string PrestigeAnnounceKey = "zx_prestige_announce";
@@ -955,6 +962,46 @@ namespace ProjectZx.Core
             }
         }
 
+        public static bool CinderfenMapUnlocked
+        {
+            get => PlayerPrefs.GetInt(CinderfenUnlockedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(CinderfenUnlockedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool CinderfenSurvivalCleared
+        {
+            get => PlayerPrefs.GetInt(CinderfenClearedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(CinderfenClearedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool HollowChoirMapUnlocked
+        {
+            get => PlayerPrefs.GetInt(HollowChoirUnlockedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(HollowChoirUnlockedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool HollowChoirSurvivalCleared
+        {
+            get => PlayerPrefs.GetInt(HollowChoirClearedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(HollowChoirClearedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static bool CampfireBlessingUnlocked
         {
             get => PlayerPrefs.GetInt(CampfireBlessingKey, 0) == 1;
@@ -1222,6 +1269,17 @@ namespace ProjectZx.Core
         public static bool UsesJoystickMovement => SelectedMovementControl == MovementControlType.Joystick;
         public static bool UsesTapHoldMovement => SelectedMovementControl == MovementControlType.TapHold;
 
+        /// <summary>Additive pad. Default off. Not a third movement mode, and prestige does not clear it.</summary>
+        public static bool GamepadEnabled
+        {
+            get => PlayerPrefs.GetInt(GamepadEnabledKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(GamepadEnabledKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         /// <summary>
         /// Saved joystick anchored position (bottom-right anchor space). Missing keys mean default placement.
         /// </summary>
@@ -1422,6 +1480,20 @@ namespace ProjectZx.Core
             set { PlayerPrefs.SetInt(CryptHighestRoundKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Best Cinderfen round reached. Does not feed weapon materials.</summary>
+        public static int CinderfenHighestRoundReached
+        {
+            get => PlayerPrefs.GetInt(CinderfenHighestRoundKey, 0);
+            set { PlayerPrefs.SetInt(CinderfenHighestRoundKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Best Hollow Choir round reached. Does not feed weapon materials.</summary>
+        public static int HollowChoirHighestRoundReached
+        {
+            get => PlayerPrefs.GetInt(HollowChoirHighestRoundKey, 0);
+            set { PlayerPrefs.SetInt(HollowChoirHighestRoundKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
         public static void RecordEnemyKill(bool isBoss)
         {
             if (isBoss)
@@ -1483,6 +1555,39 @@ namespace ProjectZx.Core
             if (round <= CryptHighestRoundReached) return false;
             CryptHighestRoundReached = round;
             return true;
+        }
+
+        /// <summary>Records Cinderfen depth. Returns true if a new personal best was set.</summary>
+        public static bool RecordCinderfenRound(int round)
+        {
+            if (round <= CinderfenHighestRoundReached) return false;
+            CinderfenHighestRoundReached = round;
+            return true;
+        }
+
+        /// <summary>Records Hollow Choir depth. Returns true if a new personal best was set.</summary>
+        public static bool RecordHollowChoirRound(int round)
+        {
+            if (round <= HollowChoirHighestRoundReached) return false;
+            HollowChoirHighestRoundReached = round;
+            return true;
+        }
+
+        /// <summary>
+        /// After the gift, the Front stays shut until both new portals have been entered.
+        /// Re-opens Cinderfen when the Ossuary gate was already taken. Does not touch the Front best.
+        /// Call from camp load only, and only once the Choir gate can set the Front flag again.
+        /// </summary>
+        public static void EnforcePrestigedFrontLock()
+        {
+            if (!HasPrestiged) return;
+            if (CryptSurvivalCleared)
+                CinderfenMapUnlocked = true;
+            if (CinderfenSurvivalCleared && HollowChoirSurvivalCleared) return;
+            var wasUnlocked = UnlimitedMapUnlocked;
+            UnlimitedMapUnlocked = false;
+            if (wasUnlocked)
+                Debug.Log("[ProjectZx] Endless Front locked until Cinderfen and Hollow Choir are cleared.");
         }
 
         public static void BankFromRun(int amount)
@@ -2221,13 +2326,19 @@ namespace ProjectZx.Core
             DungeonMapUnlocked = false;
             CryptMapUnlocked = false;
             UnlimitedMapUnlocked = false;
+            CinderfenMapUnlocked = false;
+            HollowChoirMapUnlocked = false;
             InsideSurvivalCleared = false;
             DungeonSurvivalCleared = false;
             CryptSurvivalCleared = false;
+            CinderfenSurvivalCleared = false;
+            HollowChoirSurvivalCleared = false;
             HighestRoundReached = 0;
             UnlimitedHighestRoundReached = 0;
             DungeonHighestRoundReached = 0;
             CryptHighestRoundReached = 0;
+            CinderfenHighestRoundReached = 0;
+            HollowChoirHighestRoundReached = 0;
             RowZiUnlocked = false;
 
             SpearmanUnlocked = false;
@@ -2336,6 +2447,111 @@ namespace ProjectZx.Core
             QuestGreyWizardCompleted = false;
             QuestKnightsBestFriendAccepted = false;
             QuestKnightsBestFriendCompleted = false;
+            QuestBramsRoadAccepted = false;
+            QuestBramsRoadBossDefeated = false;
+            QuestBramsRoadCompleted = false;
+            QuestSablesFenAccepted = false;
+            QuestSablesFenMilestone = false;
+            QuestSablesFenCompleted = false;
+            QuestSablesGateAccepted = false;
+            QuestSablesGateBossDefeated = false;
+            QuestSablesGateCompleted = false;
+            QuestIseultsVerseAccepted = false;
+            QuestIseultsVerseMilestone = false;
+            QuestIseultsVerseCompleted = false;
+            QuestIseultsSilenceAccepted = false;
+            QuestIseultsSilenceBossDefeated = false;
+            QuestIseultsSilenceCompleted = false;
+        }
+
+        public static bool QuestBramsRoadAccepted
+        {
+            get => ReadFlag("zx_quest_bram_accepted");
+            set => WriteFlag("zx_quest_bram_accepted", value);
+        }
+
+        public static bool QuestBramsRoadBossDefeated
+        {
+            get => ReadFlag("zx_quest_bram_milestone");
+            set => WriteFlag("zx_quest_bram_milestone", value);
+        }
+
+        public static bool QuestBramsRoadCompleted
+        {
+            get => ReadFlag("zx_quest_bram_completed");
+            set => WriteFlag("zx_quest_bram_completed", value);
+        }
+
+        public static bool QuestSablesFenAccepted
+        {
+            get => ReadFlag("zx_quest_sable_fen_accepted");
+            set => WriteFlag("zx_quest_sable_fen_accepted", value);
+        }
+
+        public static bool QuestSablesFenMilestone
+        {
+            get => ReadFlag("zx_quest_sable_fen_milestone");
+            set => WriteFlag("zx_quest_sable_fen_milestone", value);
+        }
+
+        public static bool QuestSablesFenCompleted
+        {
+            get => ReadFlag("zx_quest_sable_fen_completed");
+            set => WriteFlag("zx_quest_sable_fen_completed", value);
+        }
+
+        public static bool QuestSablesGateAccepted
+        {
+            get => ReadFlag("zx_quest_sable_gate_accepted");
+            set => WriteFlag("zx_quest_sable_gate_accepted", value);
+        }
+
+        public static bool QuestSablesGateBossDefeated
+        {
+            get => ReadFlag("zx_quest_sable_gate_milestone");
+            set => WriteFlag("zx_quest_sable_gate_milestone", value);
+        }
+
+        public static bool QuestSablesGateCompleted
+        {
+            get => ReadFlag("zx_quest_sable_gate_completed");
+            set => WriteFlag("zx_quest_sable_gate_completed", value);
+        }
+
+        public static bool QuestIseultsVerseAccepted
+        {
+            get => ReadFlag("zx_quest_iseult_verse_accepted");
+            set => WriteFlag("zx_quest_iseult_verse_accepted", value);
+        }
+
+        public static bool QuestIseultsVerseMilestone
+        {
+            get => ReadFlag("zx_quest_iseult_verse_milestone");
+            set => WriteFlag("zx_quest_iseult_verse_milestone", value);
+        }
+
+        public static bool QuestIseultsVerseCompleted
+        {
+            get => ReadFlag("zx_quest_iseult_verse_completed");
+            set => WriteFlag("zx_quest_iseult_verse_completed", value);
+        }
+
+        public static bool QuestIseultsSilenceAccepted
+        {
+            get => ReadFlag("zx_quest_iseult_silence_accepted");
+            set => WriteFlag("zx_quest_iseult_silence_accepted", value);
+        }
+
+        public static bool QuestIseultsSilenceBossDefeated
+        {
+            get => ReadFlag("zx_quest_iseult_silence_milestone");
+            set => WriteFlag("zx_quest_iseult_silence_milestone", value);
+        }
+
+        public static bool QuestIseultsSilenceCompleted
+        {
+            get => ReadFlag("zx_quest_iseult_silence_completed");
+            set => WriteFlag("zx_quest_iseult_silence_completed", value);
         }
     }
 }

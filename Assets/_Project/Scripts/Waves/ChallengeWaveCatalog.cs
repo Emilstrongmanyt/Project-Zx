@@ -167,6 +167,93 @@ namespace ProjectZx.Waves
                 "Final Pressure!",
                 Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 30, elite: true));
 
+            // --- Cinderfen (stage hold R60) ---
+            t[(SurvivalMapKind.Cinderfen, 5)] = Pressure(
+                "Ash Sprint!",
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 24));
+            t[(SurvivalMapKind.Cinderfen, 10)] = Combo(
+                "Ash Wall!",
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 16, formation: WaveFormation.Wall),
+                Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 12, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.Cinderfen, 15)] = Pressure(
+                "Winged Ash!",
+                Spec(EnemyMovementMode.Fly, EnemyZombieKind.InsideElite, 28));
+            t[(SurvivalMapKind.Cinderfen, 20)] = Combo(
+                "Charge and Kite!",
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 16),
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 12, ranged: true));
+            t[(SurvivalMapKind.Cinderfen, 25)] = Combo(
+                "Fen Pincer!",
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 16, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 14, elite: true, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.Cinderfen, 30)] = Pressure(
+                "Ash Barrage!",
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 26, ranged: true));
+            t[(SurvivalMapKind.Cinderfen, 35)] = Combo(
+                "Crush the Fen!",
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 18, elite: true),
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 12, ranged: true));
+            t[(SurvivalMapKind.Cinderfen, 40)] = Combo(
+                "Sky and Sprint!",
+                Spec(EnemyMovementMode.Fly, EnemyZombieKind.InsideElite, 16),
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 16));
+            t[(SurvivalMapKind.Cinderfen, 45)] = Pressure(
+                "Deadeye Ash!",
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 28, ranged: true, elite: true));
+            t[(SurvivalMapKind.Cinderfen, 50)] = Pressure(
+                "Ash Charge!",
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 30, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.Cinderfen, 55)] = Pressure(
+                "Last Ash!",
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 32, elite: true));
+
+            // --- Hollow Choir (stage hold R70) ---
+            t[(SurvivalMapKind.HollowChoir, 5)] = Pressure(
+                "Choir Sprint!",
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 26));
+            t[(SurvivalMapKind.HollowChoir, 10)] = Combo(
+                "Nave Flank!",
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 16, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 14, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.HollowChoir, 15)] = Pressure(
+                "Winged Nave!",
+                Spec(EnemyMovementMode.Fly, EnemyZombieKind.InsideElite, 28));
+            t[(SurvivalMapKind.HollowChoir, 20)] = Combo(
+                "Charge and Orbit!",
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 16),
+                Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 16));
+            t[(SurvivalMapKind.HollowChoir, 25)] = Pressure(
+                "Deadeye Hymn!",
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 26, ranged: true));
+            t[(SurvivalMapKind.HollowChoir, 30)] = Combo(
+                "Crush the Nave!",
+                Spec(EnemyMovementMode.Chase, EnemyZombieKind.InsideElite, 18, elite: true),
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 12, ranged: true));
+            t[(SurvivalMapKind.HollowChoir, 35)] = Combo(
+                "Broken Verse!",
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 18, elite: true, formation: WaveFormation.Pincer),
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 12, ranged: true, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.HollowChoir, 40)] = Combo(
+                "Sky and Steel!",
+                Spec(EnemyMovementMode.Fly, EnemyZombieKind.InsideElite, 16),
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 16));
+            t[(SurvivalMapKind.HollowChoir, 45)] = Pressure(
+                "Orbit Cage!",
+                Spec(EnemyMovementMode.Orbit, EnemyZombieKind.InsideElite, 30, elite: true));
+            t[(SurvivalMapKind.HollowChoir, 50)] = Pressure(
+                "Charge Line!",
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 32, formation: WaveFormation.Wall));
+            t[(SurvivalMapKind.HollowChoir, 55)] = Combo(
+                "Caster Wall!",
+                Spec(EnemyMovementMode.Kite, EnemyZombieKind.InsideElite, 20, ranged: true, formation: WaveFormation.Wall),
+                Spec(EnemyMovementMode.Strafe, EnemyZombieKind.InsideElite, 16, formation: WaveFormation.Pincer));
+            t[(SurvivalMapKind.HollowChoir, 60)] = Pressure(
+                "Choir Rampage!",
+                Spec(EnemyMovementMode.Charge, EnemyZombieKind.InsideElite, 32, elite: true));
+            t[(SurvivalMapKind.HollowChoir, 65)] = Pressure(
+                "Last Verse!",
+                Spec(EnemyMovementMode.Sprint, EnemyZombieKind.InsideElite, 34, elite: true));
+
             // --- Unlimited: every 5 after R10; trash prelude on decade rounds too ---
             AddUnlimited(t, 15, Pressure(
                 "Endless Front Sprint!",

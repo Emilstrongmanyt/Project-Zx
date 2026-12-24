@@ -28,10 +28,21 @@ namespace ProjectZx.World
             GameSave.CryptSurvivalCleared = true;
             GameSave.TryGrantStageFourHeroTalent();
             GameSave.RecordCryptRound(StatCaps.CryptMaxRound);
-            GameSave.UnlimitedMapUnlocked = true;
             Achievements.UnlockCryptClearer();
-            Achievements.UnlockEndlessHorizon();
             Achievements.EvaluateWeaponTierAchievements();
+
+            string unlockSummary;
+            if (GameSave.HasPrestiged)
+            {
+                GameSave.CinderfenMapUnlocked = true;
+                unlockSummary = "Cinderfen is open.\nThe Endless Front stays shut.\nWarden Sable is at camp.";
+            }
+            else
+            {
+                GameSave.UnlimitedMapUnlocked = true;
+                Achievements.UnlockEndlessHorizon();
+                unlockSummary = "The Endless Front unlocked at camp!\nReturn to Sister Lyra to finish Lyra's Vigil.";
+            }
 
             var stats = player.GetComponent<PlayerStats>();
             stats?.BankRunGoldToSave();
@@ -42,7 +53,7 @@ namespace ProjectZx.World
                 session.BeginStageClearExit(
                     nextMap: null,
                     title: "Silent Ossuary Conquered!",
-                    unlockSummary: "The Endless Front unlocked at camp!\nReturn to Sister Lyra to finish Lyra's Vigil.");
+                    unlockSummary: unlockSummary);
             }
             else
             {

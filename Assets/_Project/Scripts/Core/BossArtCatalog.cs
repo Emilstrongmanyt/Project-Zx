@@ -82,6 +82,25 @@ namespace ProjectZx.Core
                     40 => RogueBossId.TitanGuard,
                     _ => RogueBossId.Abysslime
                 },
+                SurvivalMapKind.Cinderfen => round switch
+                {
+                    10 => RogueBossId.Werewolf,
+                    20 => RogueBossId.AncientBear,
+                    30 => RogueBossId.ToxicVermin,
+                    40 => RogueBossId.Molarbeast,
+                    50 => RogueBossId.Abysslime,
+                    _ => RogueBossId.TitanGuard
+                },
+                SurvivalMapKind.HollowChoir => round switch
+                {
+                    10 => RogueBossId.Osiris,
+                    20 => RogueBossId.PumpkinJack,
+                    30 => RogueBossId.ChompBug,
+                    40 => RogueBossId.TitanGuard,
+                    50 => RogueBossId.Werewolf,
+                    60 => RogueBossId.AncientBear,
+                    _ => RogueBossId.Abysslime
+                },
                 SurvivalMapKind.Unlimited => (round / 10 % 5) switch
                 {
                     0 => RogueBossId.Werewolf,

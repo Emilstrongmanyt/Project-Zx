@@ -96,8 +96,11 @@ namespace ProjectZx.Core
                 // Dungeon + Crypt share Dungeon_Tile floors; Unlimited uses SandTile.
                 else if (mapKind == SurvivalMapKind.Unlimited)
                     sprite = ArtLibrary.GetSandTile(tileIndex);
-                else if (mapKind == SurvivalMapKind.Dungeon || mapKind == SurvivalMapKind.Crypt)
+                else if (mapKind == SurvivalMapKind.Dungeon || mapKind == SurvivalMapKind.Crypt
+                    || mapKind == SurvivalMapKind.HollowChoir)
                     sprite = ArtLibrary.GetDungeonTile(tileIndex);
+                else if (mapKind == SurvivalMapKind.Cinderfen)
+                    sprite = ArtLibrary.GetOutsideTile(tileIndex);
                 else if (mapKind == SurvivalMapKind.Inside)
                     sprite = ArtLibrary.GetInsideTile(tileIndex);
                 else
@@ -116,6 +119,8 @@ namespace ProjectZx.Core
                 var tileRenderer = tile.GetComponent<SpriteRenderer>();
                 // URP 2D needs an explicit sprite material; without it water can vanish on device.
                 ApplyFloorMaterial(tileRenderer);
+                if (tileRenderer != null)
+                    tileRenderer.color = isBorder ? Color.white : FloorTint(mapKind);
                 if (isBorder)
                 {
                     tile.AddComponent<WaterTile>();
@@ -428,6 +433,37 @@ namespace ProjectZx.Core
             return go;
         }
 
+        public static GameObject CreateArenaCinderfenPortal(Vector3 position)
+        {
+            var go = CreateSprite("ArenaCinderfenPortal", ArtLibrary.Gateway, position, 1.18f, 10);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(1.4f, 2.1f);
+            col.isTrigger = true;
+            var sr = go.GetComponent<SpriteRenderer>();
+            if (sr != null)
+                sr.color = new Color(1f, 0.45f, 0.22f, 1f);
+            return go;
+        }
+
+        public static GameObject CreateArenaChoirGate(Vector3 position)
+        {
+            var go = CreateSprite("ArenaChoirGate", ArtLibrary.Gateway, position, 1.2f, 10);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(1.4f, 2.1f);
+            col.isTrigger = true;
+            var sr = go.GetComponent<SpriteRenderer>();
+            if (sr != null)
+                sr.color = new Color(0.72f, 0.62f, 1f, 1f);
+            return go;
+        }
+
+        static Color FloorTint(SurvivalMapKind mapKind) => mapKind switch
+        {
+            SurvivalMapKind.Cinderfen => new Color(0.72f, 0.48f, 0.32f, 1f),
+            SurvivalMapKind.HollowChoir => new Color(0.62f, 0.55f, 0.82f, 1f),
+            _ => Color.white
+        };
+
         /// <summary>
         /// Unlimited mid-run biome transition: restyle streamed props (no underfoot nuke).
         /// </summary>
@@ -622,7 +658,9 @@ namespace ProjectZx.Core
             bool isElite = false,
             EnemyMovementMode? forcedMovementMode = null,
             Transform player = null,
-            EnemySpecialRole specialRole = EnemySpecialRole.None)
+            EnemySpecialRole specialRole = EnemySpecialRole.None,
+            bool isRoundSixtyBoss = false,
+            bool isRoundSeventyBoss = false)
         {
             // Resolve anim pack once — GetEnemyAnimSet rolls randomly; loading again in
             // EnemyActor.ApplySprites caused a second pack pick + hitch on every spawn.
@@ -662,6 +700,21 @@ namespace ProjectZx.Core
             // Post-R20 elites read larger than trash packs.
             if (isElite && !isBoss)
                 scale *= 1.3f;
+            // Chapter maps: trash and bosses grow a little. The hold boss grows again.
+            // These flags are not stage bosses, so they do not take the 2.5× footprint.
+            var chapterMap = GameSessionContext.SurvivalMap;
+            if (chapterMap == SurvivalMapKind.Cinderfen)
+            {
+                scale *= isBoss ? 1.12f : 1.08f;
+                if (isRoundSixtyBoss)
+                    scale *= 2.2f;
+            }
+            else if (chapterMap == SurvivalMapKind.HollowChoir)
+            {
+                scale *= isBoss ? 1.22f : 1.18f;
+                if (isRoundSeventyBoss)
+                    scale *= 2.2f;
+            }
             var go = CreateSprite(
                 isBoss ? "Boss" : isElite ? "EliteDemon" : isRanged ? "RangedDemon" : "Demon",
                 sprite,
@@ -705,7 +758,9 @@ namespace ProjectZx.Core
                 forcedMovementMode,
                 animSet,
                 player,
-                specialRole);
+                specialRole,
+                isRoundSixtyBoss,
+                isRoundSeventyBoss);
             return go;
         }
 

@@ -79,7 +79,8 @@ namespace ProjectZx.Core
         AegisCape = 37,
         GaleCape = 38,
         WyrmCrown = 39,
-        OracleVisor = 40
+        OracleVisor = 40,
+        BreachVisor = 41
     }
 
     public readonly struct EquipmentDef
@@ -226,7 +227,7 @@ namespace ProjectZx.Core
                 "+25% crit damage", EquipmentRarity.Relic, critDamageAdd: 0.25f),
 
             new(EquipmentId.ThornLoop, EquipmentSlot.Ring, "Thorn Loop",
-                "Ranged bolts that hit you strike their shooter for 40%", EquipmentRarity.Rare),
+                "Ranged bolts that hit you strike their shooter for 40%. On a Paladin that reflect is 120%, and a blocked hit returns 75% instead of 25%.", EquipmentRarity.Rare),
             new(EquipmentId.TempestBand, EquipmentSlot.Ring, "Tempest Band",
                 "Taking damage grants +15% attack speed for 4 seconds", EquipmentRarity.Rare),
             new(EquipmentId.MenderLocket, EquipmentSlot.Necklace, "Mender Locket",
@@ -240,7 +241,10 @@ namespace ProjectZx.Core
             new(EquipmentId.WyrmCrown, EquipmentSlot.Helm, "Wyrm Crown",
                 "+6% damage and hits ignite", EquipmentRarity.Rare, damageMultiplier: 1.06f, ignites: true),
             new(EquipmentId.OracleVisor, EquipmentSlot.Helm, "Oracle Visor",
-                "+8% crit chance. Critical hits heal 2 HP", EquipmentRarity.Rare, critChance: 0.08f)
+                "+8% crit chance. Critical hits heal 2 HP", EquipmentRarity.Rare, critChance: 0.08f),
+            new(EquipmentId.BreachVisor, EquipmentSlot.Helm, "Breach Visor",
+                "+12% damage, +18% boss damage, +4% lifesteal", EquipmentRarity.Relic,
+                damageMultiplier: 1.12f, bossDamage: 0.18f, lifesteal: 0.04f)
         };
 
         public static EquipmentDef Get(EquipmentId id)
@@ -306,6 +310,7 @@ namespace ProjectZx.Core
                 EquipmentId.GaleCape => ArtLibrary.GaleCape,
                 EquipmentId.WyrmCrown => ArtLibrary.WyrmCrown,
                 EquipmentId.OracleVisor => ArtLibrary.OracleVisor,
+                EquipmentId.BreachVisor => ArtLibrary.BreachVisor,
                 _ => null
             };
         }
@@ -390,12 +395,15 @@ namespace ProjectZx.Core
             return parts.Count == 0 ? "No set bonus" : string.Join(" · ", parts);
         }
 
+        static bool IsChapterBossOnly(EquipmentId id) => id == EquipmentId.BreachVisor;
+
         static EquipmentId RollWeighted(Func<EquipmentRarity, int> weightFor)
         {
             var total = 0;
             for (var i = 0; i < All.Length; i++)
             {
                 if (GameSave.OwnsEquipment(All[i].Id)) continue;
+                if (IsChapterBossOnly(All[i].Id)) continue;
                 var weight = weightFor(All[i].Rarity) * Scarcity(All[i].Id);
                 if (weight > 0) total += weight;
             }
@@ -405,6 +413,7 @@ namespace ProjectZx.Core
             for (var i = 0; i < All.Length; i++)
             {
                 if (GameSave.OwnsEquipment(All[i].Id)) continue;
+                if (IsChapterBossOnly(All[i].Id)) continue;
                 var weight = weightFor(All[i].Rarity) * Scarcity(All[i].Id);
                 if (weight <= 0) continue;
                 if (roll < weight) return All[i].Id;

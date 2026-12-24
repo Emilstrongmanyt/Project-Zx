@@ -1,4 +1,5 @@
 using ProjectZx.Core;
+using UnityEngine;
 
 namespace ProjectZx.HeroEditor
 {
@@ -38,7 +39,12 @@ namespace ProjectZx.HeroEditor
             EquipmentId.GraveHood => "FantasyHeroes.Basic.Helmet.NecromancerHood",
             EquipmentId.WyrmCrown => "FantasyHeroes.Basic.Helmet.ManticoreHelmet",
             EquipmentId.OracleVisor => "FantasyHeroes.Basic.Helmet.VisorKnightHelm [Paint]",
+            EquipmentId.BreachVisor => "FantasyHeroes.Basic.Helmet.VisorKnightHelm [Paint]",
             _ => null
         };
+
+        /// <summary>Ember paint for Breach Visor. Other helms keep the collection default.</summary>
+        public static Color? GetHelmetPaint(EquipmentId id) =>
+            id == EquipmentId.BreachVisor ? new Color(0.95f, 0.32f, 0.14f, 1f) : null;
     }
 }

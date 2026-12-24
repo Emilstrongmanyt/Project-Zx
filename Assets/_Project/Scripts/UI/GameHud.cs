@@ -494,6 +494,8 @@ namespace ProjectZx.UI
             SurvivalMapKind.Inside => "Enter Warded Halls",
             SurvivalMapKind.Dungeon => "Enter Ironvault",
             SurvivalMapKind.Crypt => "Enter Silent Ossuary",
+            SurvivalMapKind.Cinderfen => "Enter Cinderfen",
+            SurvivalMapKind.HollowChoir => "Enter Hollow Choir",
             SurvivalMapKind.Unlimited => "Enter Endless Front",
             _ => "Next Map"
         };
@@ -1087,10 +1089,16 @@ namespace ProjectZx.UI
         public void ShowBossWarning(bool stageBoss = false)
         {
             string message;
-            if (stageBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Crypt)
+            if (!stageBoss)
+                message = "BOSS INCOMING!";
+            else if (GameSessionContext.SurvivalMap == SurvivalMapKind.Crypt)
                 message = "MINOTAUR — STAGE BOSS!";
+            else if (GameSessionContext.SurvivalMap == SurvivalMapKind.Cinderfen)
+                message = "ASH LORD — STAGE BOSS!";
+            else if (GameSessionContext.SurvivalMap == SurvivalMapKind.HollowChoir)
+                message = "CHOIR BEAST — STAGE BOSS!";
             else
-                message = stageBoss ? "STAGE BOSS!" : "BOSS INCOMING!";
+                message = "STAGE BOSS!";
             PresentBanner(message, 2.5f, sticky: false);
         }
 

@@ -154,7 +154,10 @@ namespace ProjectZx.HeroEditor
         {
             if (_character == null) return;
             EquipById(HeroEditorEquipmentMap.GetCapeSpriteId(GameSave.EquippedCape), EquipmentPart.Cape);
-            EquipById(HeroEditorEquipmentMap.GetHelmetSpriteId(GameSave.EquippedHelm), EquipmentPart.Helmet);
+            EquipById(
+                HeroEditorEquipmentMap.GetHelmetSpriteId(GameSave.EquippedHelm),
+                EquipmentPart.Helmet,
+                HeroEditorEquipmentMap.GetHelmetPaint(GameSave.EquippedHelm));
             _character.GetReady();
         }
 

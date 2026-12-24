@@ -581,7 +581,10 @@ namespace ProjectZx.Player
         void ReflectPaladinBlock(int incoming, EnemyActor source)
         {
             if (!IsPaladin || incoming <= 0) return;
-            var reflected = Mathf.Max(1, Mathf.RoundToInt(incoming * PaladinBlockReflectFraction));
+            var fraction = PaladinBlockReflectFraction;
+            if (EquipmentCatalog.ProjectileThornsFraction() > 0f)
+                fraction *= 3f;
+            var reflected = Mathf.Max(1, Mathf.RoundToInt(incoming * fraction));
             var target = source != null && source.IsAlive ? source : FindNearestLivingEnemy();
             if (target == null) return;
             HolyLightBurst.Spawn(target.transform.position);
@@ -626,6 +629,8 @@ namespace ProjectZx.Player
             if (reduction > 0f)
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * (1f - Mathf.Clamp01(reduction))));
             var thorns = EquipmentCatalog.ProjectileThornsFraction();
+            if (IsPaladin && thorns > 0f)
+                thorns *= 3f;
             var landed = TakeDamage(amount, source);
             if (landed && thorns > 0f && source != null && source.IsAlive)
                 source.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(amount * thorns)));

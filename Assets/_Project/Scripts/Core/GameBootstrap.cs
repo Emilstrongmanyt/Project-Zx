@@ -62,6 +62,7 @@ namespace ProjectZx.Core
 
         static void BuildCampWorld()
         {
+            GameSave.EnforcePrestigedFrontLock();
             GameSave.ResetTimeScale();
             AllowScreenSleep();
             GameSave.TryGrantStageOneHeroTalent();
@@ -103,6 +104,12 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(5.6f, 3.8f), 2.2f);
             GameFactory.ReserveClearing(new Vector2(6.4f, 0.2f), 2.2f);
             ReserveCampProgression();
+            if (GameSave.HasPrestiged)
+            {
+                GameFactory.ReserveClearing(new Vector2(-8.2f, -4.6f), 1.8f);
+                GameFactory.ReserveClearing(new Vector2(10.4f, -2.4f), 1.4f);
+                GameFactory.ReserveClearing(new Vector2(10.4f, -4.8f), 1.4f);
+            }
 
             GameFactory.ScatterArenaObstacles(
                 ArenaBounds.CampWidth - ArenaBounds.WaterMargin * 2f,
@@ -124,6 +131,22 @@ namespace ProjectZx.Core
             PlaceCampSupply("MiraCrate", "prop_01_TX_Props_Crate", new Vector3(-3.25f, 0.48f), 1.45f);
             PlaceCampSupply("MiraCrateSmall", "prop_03_TX_Props_Crate_Small", new Vector3(-3.72f, 1.05f), 1.2f);
             PlaceCampSupply("MiraBarrel", "prop_05_TX_Props_Barrel", new Vector3(-2.72f, 0.18f), 1.35f);
+            if (GameSave.HasPrestiged)
+            {
+                var giftTint = new Color(1f, 0.42f, 0.18f, 1f);
+                PlaceCampSupply(
+                    "CampGiftLanternNorth",
+                    "rock_20_TX_Props_Stone_Lantern",
+                    new Vector3(10.4f, -2.4f),
+                    1.7f,
+                    tint: giftTint);
+                PlaceCampSupply(
+                    "CampGiftLanternSouth",
+                    "rock_20_TX_Props_Stone_Lantern",
+                    new Vector3(10.4f, -4.8f),
+                    1.7f,
+                    tint: giftTint);
+            }
             MedievalNpcLibrary.Create(
                 "CaptainBren",
                 MedievalNpcLibrary.Cast.Bren,
@@ -216,6 +239,40 @@ namespace ProjectZx.Core
                     () => hub.OpenLyraQuestGiver(),
                     MedievalNpcLibrary.QuestScale);
             }
+            if (GameSave.HasPrestiged)
+            {
+                TintCampNpc(
+                    MedievalNpcLibrary.Create(
+                        "PyrekeeperBram",
+                        MedievalNpcLibrary.Cast.Garrick,
+                        new Vector3(-8.2f, -4.6f),
+                        () => hub.OpenBram(),
+                        MedievalNpcLibrary.QuestScale),
+                    new Color(1f, 0.46f, 0.22f, 1f));
+            }
+            if (GameSave.CinderfenMapUnlocked)
+            {
+                TintCampNpc(
+                    MedievalNpcLibrary.Create(
+                        "WardenSable",
+                        MedievalNpcLibrary.Cast.Kael,
+                        new Vector3(-8.4f, 4.2f),
+                        () => hub.OpenSable(),
+                        MedievalNpcLibrary.QuestScale),
+                    new Color(0.55f, 0.52f, 0.48f, 1f));
+            }
+            if (GameSave.HollowChoirMapUnlocked)
+            {
+                TintCampNpc(
+                    MedievalNpcLibrary.Create(
+                        "CantorIseult",
+                        MedievalNpcLibrary.Cast.Lyra,
+                        new Vector3(12.4f, 0.2f),
+                        () => hub.OpenIseult(),
+                        MedievalNpcLibrary.QuestScale,
+                        flipX: true),
+                    new Color(0.72f, 0.62f, 0.95f, 1f));
+            }
             if (GameSave.CanOfferPrestige)
             {
                 var cinder = MedievalNpcLibrary.Create(
@@ -248,16 +305,37 @@ namespace ProjectZx.Core
             CampTipController.EnsureExists();
         }
 
-        static void PlaceCampSupply(string name, string resourceName, Vector3 position, float scale, bool solid = false, float zRotation = 0f)
+        static void PlaceCampSupply(
+            string name,
+            string resourceName,
+            Vector3 position,
+            float scale,
+            bool solid = false,
+            float zRotation = 0f,
+            Color? tint = null)
         {
             var sprite = ArtLibrary.CampSupplySprite(resourceName);
             if (sprite == null) return;
             var prop = GameFactory.CreateSprite(name, sprite, position, scale, 4);
             if (Mathf.Abs(zRotation) > 0.01f)
                 prop.transform.rotation = Quaternion.Euler(0f, 0f, zRotation);
+            if (tint.HasValue)
+            {
+                var sr = prop.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                    sr.color = tint.Value;
+            }
             prop.AddComponent<YSortRenderer>().Configure(2);
             if (solid)
                 AddStructureCollider(prop, sprite);
+        }
+
+        static void TintCampNpc(GameObject npc, Color color)
+        {
+            if (npc == null) return;
+            var renderers = npc.GetComponentsInChildren<SpriteRenderer>();
+            for (var i = 0; i < renderers.Length; i++)
+                renderers[i].color = color;
         }
 
         /// <summary>
@@ -295,6 +373,26 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(-3.6f, 10.65f), 2f);
             GameFactory.ReserveClearing(new Vector2(0f, 10.65f), 2f);
             GameFactory.ReserveClearing(new Vector2(3.6f, 10.65f), 2f);
+
+            if (GameSave.CinderfenMapUnlocked)
+            {
+                GameFactory.ReserveClearing(new Vector2(-8.4f, 4.2f), 1.8f);
+                GameFactory.ReserveClearing(new Vector2(-11.2f, 4.6f), 1.4f);
+                if (GameSave.CinderfenSurvivalCleared)
+                {
+                    GameFactory.ReserveClearing(new Vector2(-11.2f, 3.2f), 1.4f);
+                    GameFactory.ReserveClearing(new Vector2(-12.0f, 4.6f), 1.4f);
+                }
+            }
+
+            if (GameSave.HollowChoirMapUnlocked)
+            {
+                GameFactory.ReserveClearing(new Vector2(12.4f, 0.2f), 1.8f);
+                GameFactory.ReserveClearing(new Vector2(9.8f, 2.0f), 1.4f);
+                GameFactory.ReserveClearing(new Vector2(10.4f, 3.3f), 1.2f);
+                GameFactory.ReserveClearing(new Vector2(11.5f, 3.3f), 1.2f);
+                GameFactory.ReserveClearing(new Vector2(12.6f, 3.3f), 1.2f);
+            }
 
             if (!GameSave.UnlimitedMapUnlocked) return;
             GameFactory.ReserveClearing(new Vector2(-4.8f, -8.6f), 3f);
@@ -367,6 +465,38 @@ namespace ProjectZx.Core
             PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f, true);
             PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f, true);
             PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f, true);
+
+            if (GameSave.CinderfenMapUnlocked)
+            {
+                PlaceCampSupply(
+                    "CampFenSign",
+                    "prop_06_TX_Props_Road_Sign_E",
+                    new Vector3(-11.2f, 4.6f),
+                    1.85f,
+                    tint: new Color(0.7f, 0.55f, 0.4f, 1f));
+            }
+
+            if (GameSave.CinderfenSurvivalCleared)
+            {
+                PlaceCampSupply("CampFenBench", "rock_12_TX_Props_Stone_Bench_W", new Vector3(-11.2f, 3.2f), 1.65f);
+                PlaceCampSupply(
+                    "CampFenPillar",
+                    "rock_21_TX_Props_Pillar",
+                    new Vector3(-12.0f, 4.6f),
+                    2.0f,
+                    tint: new Color(0.85f, 0.55f, 0.35f, 1f));
+            }
+
+            if (GameSave.HollowChoirMapUnlocked)
+            {
+                PlaceCampBrickRun("CampChoirNave", 3.3f, 10.4f, 12.6f, 1.55f, 1.45f, false);
+                PlaceCampSupply(
+                    "CampChoirRune",
+                    "rock_02_TX_Props_Rune_Pillar_X3",
+                    new Vector3(9.8f, 2.0f),
+                    2.0f,
+                    tint: new Color(0.72f, 0.62f, 0.95f, 1f));
+            }
 
             if (!GameSave.UnlimitedMapUnlocked) return;
 
@@ -470,7 +600,12 @@ namespace ProjectZx.Core
                 : Mathf.Max(1, GameSessionContext.CarryRound + 1);
             var visualBiome = GameSessionContext.GetVisualBiome(mapKind, startRound);
 
-            switch (visualBiome)
+            var audioBiome = mapKind == SurvivalMapKind.Cinderfen
+                ? SurvivalMapKind.Outside
+                : mapKind == SurvivalMapKind.HollowChoir
+                    ? SurvivalMapKind.Dungeon
+                    : visualBiome;
+            switch (audioBiome)
             {
                 case SurvivalMapKind.Inside:
                     AudioManager.Instance?.PlayInsideBgm();
@@ -488,10 +623,16 @@ namespace ProjectZx.Core
             var isDungeon = visualBiome == SurvivalMapKind.Dungeon;
             var isCrypt = visualBiome == SurvivalMapKind.Crypt;
             var isUnlimited = mapKind == SurvivalMapKind.Unlimited;
+            var isCinderfen = mapKind == SurvivalMapKind.Cinderfen;
+            var isChoir = mapKind == SurvivalMapKind.HollowChoir;
             // Endless chunk streaming (no torus wrap teleport).
             ArenaBounds.SetStreaming(true);
             SetupCamera(isUnlimited
                 ? new Color(0.55f, 0.45f, 0.28f) // sand-adjacent clear color
+                : isChoir
+                ? new Color(0.07f, 0.05f, 0.12f)
+                : isCinderfen
+                ? new Color(0.22f, 0.12f, 0.08f)
                 : isDungeon || isCrypt
                 ? new Color(0.08f, 0.07f, 0.1f)
                 : isInside
@@ -522,7 +663,13 @@ namespace ProjectZx.Core
                 player.transform,
                 floorKind,
                 propBiome: visualBiome,
-                worldSeed: isUnlimited ? 90210 : isCrypt ? 90213 : isDungeon ? 90212 : isInside ? 90211 : 90210);
+                worldSeed: isCinderfen ? 90214
+                    : isChoir ? 90215
+                    : isUnlimited ? 90210
+                    : isCrypt ? 90213
+                    : isDungeon ? 90212
+                    : isInside ? 90211
+                    : 90210);
 
             var hud = new GameObject("GameHud").AddComponent<GameHud>();
             hud.BindPlayer(player.transform);

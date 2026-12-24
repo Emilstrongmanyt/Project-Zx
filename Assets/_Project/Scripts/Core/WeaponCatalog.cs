@@ -666,7 +666,11 @@ namespace ProjectZx.Core
                 return $"Unlock {GetTierName(tier)} as {who}.";
 
             if (!GameSave.UnlimitedMapUnlocked)
+            {
+                if (GameSave.HasPrestiged)
+                    return $"The Endless Front is locked. Clear Cinderfen round 60 and Hollow Choir round 70, then reach round {round} there as {who}.";
                 return $"The Endless Front is locked. Clear Silent Ossuary round 50, then reach round {round} there as {who}.";
+            }
 
             var frontBest = GameSave.GetWeaponUnlimitedBest(playerClass);
             return $"Reach Endless Front round {round} as {who} (best R{frontBest}). Other classes do not count.";

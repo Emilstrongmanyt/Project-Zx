@@ -151,6 +151,7 @@ namespace ProjectZx.Core
             _galeCape = null;
             _wyrmCrown = null;
             _oracleVisor = null;
+            _breachVisor = null;
             _staff = null;
             _treasureChest = null;
             _gateway = null;
@@ -261,6 +262,7 @@ namespace ProjectZx.Core
         static Sprite _galeCape;
         static Sprite _wyrmCrown;
         static Sprite _oracleVisor;
+        static Sprite _breachVisor;
         static Sprite _staff;
         static Sprite _treasureChest;
         static Sprite _gateway;
@@ -641,6 +643,7 @@ namespace ProjectZx.Core
             TryLoadSprite(HeroEditorItems + "oracle_visor", TilePixelsPerUnit)
             ?? TryLoadSprite(Admurin + "oracle_visor", TilePixelsPerUnit)
             ?? CreateUniqueGearSprite(7);
+        public static Sprite BreachVisor => _breachVisor ??= CreateBreachVisorSprite();
         /// <summary>Camp equipment chest — Layer Lab gold lucky-box when present.</summary>
         public static Sprite TreasureChest => _treasureChest ??= LoadOrCreateTreasureChest();
         public static Sprite Gateway => _gateway ??= LoadOrCreateGateway();
@@ -3481,6 +3484,53 @@ namespace ProjectZx.Core
                 6 => "WyrmCrown",
                 _ => "OracleVisor"
             };
+            return sprite;
+        }
+
+        static Sprite CreateBreachVisorSprite()
+        {
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                tex.SetPixel(x, y, clear);
+
+            void Set(int x, int y, Color c)
+            {
+                if ((uint)x < size && (uint)y < size) tex.SetPixel(x, y, c);
+            }
+
+            void Disc(int cx, int cy, int radius, Color fill, bool edgeOnly = false)
+            {
+                var outer = radius * radius;
+                var inner = (radius - 1) * (radius - 1);
+                for (var y = cy - radius; y <= cy + radius; y++)
+                for (var x = cx - radius; x <= cx + radius; x++)
+                {
+                    var d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    if (d > outer || (edgeOnly && d < inner)) continue;
+                    Set(x, y, fill);
+                }
+            }
+
+            var metal = new Color(0.35f, 0.28f, 0.26f, 1f);
+            var ember = new Color(0.95f, 0.34f, 0.14f, 1f);
+            Disc(16, 15, 8, metal, true);
+            Disc(16, 15, 6, new Color(0.22f, 0.16f, 0.14f, 1f), true);
+            for (var x = 10; x <= 22; x++)
+                Set(x, 15, ember);
+            Set(11, 17, ember);
+            Set(16, 17, ember);
+            Set(21, 17, ember);
+
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), TilePixelsPerUnit);
+            sprite.name = "BreachVisor";
             return sprite;
         }
 

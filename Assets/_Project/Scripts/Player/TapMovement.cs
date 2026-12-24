@@ -44,6 +44,7 @@ namespace ProjectZx.Player
                     ? MovementJoystick.Instance.Direction
                     : Vector2.zero;
                 return joyDir.sqrMagnitude > 0.01f
+                       || PadDrivingHero()
                        || _moveTarget.HasValue
                        || (_rb != null && _rb.linearVelocity.sqrMagnitude > 0.01f);
             }
@@ -55,6 +56,9 @@ namespace ProjectZx.Player
         ArenaGateway _pendingGateway;
         ArenaCryptPortal _pendingCryptPortal;
         ArenaVictoryGate _pendingVictoryGate;
+        ArenaCinderfenPortal _pendingCinderfenPortal;
+        ArenaChoirGate _pendingChoirGate;
+        static bool _loggedGamepad;
         Camera _camera;
         Rigidbody2D _rb;
         SpriteRenderer _renderer;
@@ -138,12 +142,38 @@ namespace ProjectZx.Player
 
         void Update()
         {
+            MaybeLogGamepad();
+            if (GamepadAPressed())
+                HandleGamepadA();
             ReadMouse();
             UpdateSprite();
         }
 
         void FixedUpdate()
         {
+            var padStick = ReadGamepadStick();
+            if (padStick.sqrMagnitude > 0f)
+            {
+                var blocked = (HubUi.Instance != null && HubUi.Instance.IsAnyMenuOpen)
+                    || (GameHud.Instance != null && GameHud.Instance.IsGamePaused);
+                if (!blocked)
+                {
+                    _moveTarget = null;
+                    _pendingNpc = null;
+                    _pendingDoor = null;
+                    _pendingGateway = null;
+                    _pendingCryptPortal = null;
+                    _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
+                    _chaseTouchId = -1;
+                    _chaseMouse = false;
+                    _blockedTimer = 0f;
+                    MoveByDelta(padStick.normalized * GetSpeed() * Time.fixedDeltaTime);
+                    return;
+                }
+            }
+
             if (GameSave.UsesJoystickMovement)
             {
                 var joystick = MovementJoystick.Instance;
@@ -156,6 +186,8 @@ namespace ProjectZx.Player
                     _pendingGateway = null;
                     _pendingCryptPortal = null;
                     _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
                     _chaseTouchId = -1;
                     _chaseMouse = false;
                     _blockedTimer = 0f;
@@ -169,6 +201,8 @@ namespace ProjectZx.Player
                 TryCompletePendingGateway();
                 TryCompletePendingCryptPortal();
                 TryCompletePendingVictoryGate();
+                TryCompletePendingCinderfenPortal();
+                TryCompletePendingChoirGate();
                 return;
             }
 
@@ -181,6 +215,8 @@ namespace ProjectZx.Player
                 TryCompletePendingGateway();
                 TryCompletePendingCryptPortal();
                 TryCompletePendingVictoryGate();
+                TryCompletePendingCinderfenPortal();
+                TryCompletePendingChoirGate();
                 return;
             }
 
@@ -197,6 +233,8 @@ namespace ProjectZx.Player
                 TryCompletePendingGateway();
                 TryCompletePendingCryptPortal();
                 TryCompletePendingVictoryGate();
+                TryCompletePendingCinderfenPortal();
+                TryCompletePendingChoirGate();
                 return;
             }
 
@@ -214,6 +252,8 @@ namespace ProjectZx.Player
             TryCompletePendingGateway();
             TryCompletePendingCryptPortal();
             TryCompletePendingVictoryGate();
+                TryCompletePendingCinderfenPortal();
+                TryCompletePendingChoirGate();
         }
 
         float GetSpeed()
@@ -427,6 +467,8 @@ namespace ProjectZx.Player
                     _pendingGateway = null;
                     _pendingCryptPortal = null;
                     _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
                     _pendingNpc = null;
                     _moveTarget = door.transform.position;
                     return;
@@ -447,6 +489,8 @@ namespace ProjectZx.Player
                     _pendingDoor = null;
                     _pendingCryptPortal = null;
                     _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
                     _pendingNpc = null;
                     _moveTarget = gateway.transform.position;
                     return;
@@ -467,6 +511,8 @@ namespace ProjectZx.Player
                     _pendingDoor = null;
                     _pendingGateway = null;
                     _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
                     _pendingNpc = null;
                     _moveTarget = cryptPortal.transform.position;
                     return;
@@ -487,8 +533,54 @@ namespace ProjectZx.Player
                     _pendingDoor = null;
                     _pendingGateway = null;
                     _pendingCryptPortal = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
                     _pendingNpc = null;
                     _moveTarget = victory.transform.position;
+                    return;
+                }
+
+                var fenPortal = FindCinderfenPortalAtTap(world);
+                if (fenPortal != null)
+                {
+                    if (fenPortal.TryEnter(transform))
+                    {
+                        ClearMovement();
+                        return;
+                    }
+
+                    if (!movementAllowed) return;
+
+                    _pendingCinderfenPortal = fenPortal;
+                    _pendingDoor = null;
+                    _pendingGateway = null;
+                    _pendingCryptPortal = null;
+                    _pendingVictoryGate = null;
+                    _pendingChoirGate = null;
+                    _pendingNpc = null;
+                    _moveTarget = fenPortal.transform.position;
+                    return;
+                }
+
+                var choirGate = FindChoirGateAtTap(world);
+                if (choirGate != null)
+                {
+                    if (choirGate.TryEnter(transform))
+                    {
+                        ClearMovement();
+                        return;
+                    }
+
+                    if (!movementAllowed) return;
+
+                    _pendingChoirGate = choirGate;
+                    _pendingDoor = null;
+                    _pendingGateway = null;
+                    _pendingCryptPortal = null;
+                    _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingNpc = null;
+                    _moveTarget = choirGate.transform.position;
                     return;
                 }
             }
@@ -502,6 +594,8 @@ namespace ProjectZx.Player
                 _pendingGateway = null;
                 _pendingCryptPortal = null;
                 _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
             }
 
             if (IsWaterAt(world)) return;
@@ -542,6 +636,8 @@ namespace ProjectZx.Player
             _pendingGateway = null;
             _pendingCryptPortal = null;
             _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
             _moveTarget = npc.transform.position;
             return true;
         }
@@ -588,6 +684,22 @@ namespace ProjectZx.Player
                 ClearMovement();
         }
 
+        void TryCompletePendingCinderfenPortal()
+        {
+            if (_pendingCinderfenPortal == null) return;
+            if (Vector2.Distance(transform.position, _pendingCinderfenPortal.transform.position) > 2.2f) return;
+            if (_pendingCinderfenPortal.TryEnter(transform))
+                ClearMovement();
+        }
+
+        void TryCompletePendingChoirGate()
+        {
+            if (_pendingChoirGate == null) return;
+            if (Vector2.Distance(transform.position, _pendingChoirGate.transform.position) > 2.2f) return;
+            if (_pendingChoirGate.TryEnter(transform))
+                ClearMovement();
+        }
+
         static ArenaDoor FindDoorAtTap(Vector2 worldPos)
         {
             var doors = UnityEngine.Object.FindObjectsByType<ArenaDoor>();
@@ -610,6 +722,42 @@ namespace ProjectZx.Player
         {
             var gates = UnityEngine.Object.FindObjectsByType<ArenaVictoryGate>();
             ArenaVictoryGate best = null;
+            var bestDist = float.MaxValue;
+
+            foreach (var gate in gates)
+            {
+                if (gate == null) continue;
+                var dist = Vector2.Distance(worldPos, gate.transform.position);
+                if (dist > NpcTapRadius || dist >= bestDist) continue;
+                bestDist = dist;
+                best = gate;
+            }
+
+            return best;
+        }
+
+        static ArenaCinderfenPortal FindCinderfenPortalAtTap(Vector2 worldPos)
+        {
+            var portals = UnityEngine.Object.FindObjectsByType<ArenaCinderfenPortal>();
+            ArenaCinderfenPortal best = null;
+            var bestDist = float.MaxValue;
+
+            foreach (var portal in portals)
+            {
+                if (portal == null) continue;
+                var dist = Vector2.Distance(worldPos, portal.transform.position);
+                if (dist > NpcTapRadius || dist >= bestDist) continue;
+                bestDist = dist;
+                best = portal;
+            }
+
+            return best;
+        }
+
+        static ArenaChoirGate FindChoirGateAtTap(Vector2 worldPos)
+        {
+            var gates = UnityEngine.Object.FindObjectsByType<ArenaChoirGate>();
+            ArenaChoirGate best = null;
             var bestDist = float.MaxValue;
 
             foreach (var gate in gates)
@@ -697,6 +845,15 @@ namespace ProjectZx.Player
                 return false;
             }
 
+            return ActivateDoubleTapAction();
+        }
+
+        bool ActivateDoubleTapAction()
+        {
+            if (GameHud.Instance == null) return false;
+            var id = GameSave.ChosenHeroTalent;
+            if (!HeroTalentCatalog.IsTierOne(id)) return false;
+
             _heroTalentTapTime = -10f;
             ClearMovement();
 
@@ -723,6 +880,8 @@ namespace ProjectZx.Player
             _pendingGateway = null;
             _pendingCryptPortal = null;
             _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
             _chaseTouchId = -1;
             _chaseMouse = false;
             _blockedTimer = 0f;
@@ -781,9 +940,12 @@ namespace ProjectZx.Player
             if (_bowman != null && _bowman.IsDrawing) return;
             if (_magician != null && _magician.IsCasting) return;
 
-            var joyDir = GameSave.UsesJoystickMovement && MovementJoystick.Instance != null
-                ? MovementJoystick.Instance.Direction
-                : Vector2.zero;
+            var padDir = PadDrivingHero() ? ReadGamepadStick() : Vector2.zero;
+            var joyDir = padDir.sqrMagnitude > 0f
+                ? padDir
+                : GameSave.UsesJoystickMovement && MovementJoystick.Instance != null
+                    ? MovementJoystick.Instance.Direction
+                    : Vector2.zero;
             var moving = joyDir.sqrMagnitude > 0.01f || _moveTarget != null || _rb.linearVelocity.sqrMagnitude > 0.01f;
 
             if (useHeroEditor)
@@ -828,6 +990,151 @@ namespace ProjectZx.Player
             if (faceX == 0f) return;
 
             _renderer.flipX = _facesRightByDefault ? faceX < 0f : faceX < 0f;
+        }
+
+        static Vector2 ReadGamepadStick()
+        {
+            if (!GameSave.GamepadEnabled) return Vector2.zero;
+            var pad = Gamepad.current;
+            if (pad == null) return Vector2.zero;
+            var stick = pad.leftStick.ReadValue();
+            if (stick.sqrMagnitude < 0.19f * 0.19f) return Vector2.zero;
+            return Vector2.ClampMagnitude(stick, 1f);
+        }
+
+        static bool GamepadAPressed()
+        {
+            if (!GameSave.GamepadEnabled) return false;
+            var pad = Gamepad.current;
+            return pad != null && pad.buttonSouth.wasPressedThisFrame;
+        }
+
+        static bool PadDrivingHero()
+        {
+            if (!GameSave.GamepadEnabled) return false;
+            if (HubUi.Instance != null && HubUi.Instance.IsAnyMenuOpen) return false;
+            if (GameHud.Instance != null && GameHud.Instance.IsGamePaused) return false;
+            return ReadGamepadStick().sqrMagnitude > 0f;
+        }
+
+        static void MaybeLogGamepad()
+        {
+            if (_loggedGamepad) return;
+            var pad = Gamepad.current;
+            if (pad == null) return;
+            _loggedGamepad = true;
+            Debug.Log($"[ProjectZx] Controller connected: {pad.displayName}");
+        }
+
+        void HandleGamepadA()
+        {
+            if (HubUi.Instance != null && HubUi.Instance.IsAnyMenuOpen) return;
+            if (GameHud.Instance != null && GameHud.Instance.IsGamePaused) return;
+            if (TryInteractNearest()) return;
+            ActivateDoubleTapAction();
+        }
+
+        bool TryInteractNearest()
+        {
+            var origin = (Vector2)transform.position;
+            var bestDist = float.MaxValue;
+            var kind = 0;
+            NpcInteractable npcHit = null;
+            ArenaDoor doorHit = null;
+            ArenaGateway gatewayHit = null;
+            ArenaCryptPortal cryptHit = null;
+            ArenaVictoryGate victoryHit = null;
+            ArenaCinderfenPortal fenHit = null;
+            ArenaChoirGate choirHit = null;
+
+            var npcs = UnityEngine.Object.FindObjectsByType<NpcInteractable>();
+            foreach (var npc in npcs)
+            {
+                if (npc == null) continue;
+                var dist = Vector2.Distance(origin, npc.transform.position);
+                if (dist > npc.InteractRangeWorld || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 1;
+                npcHit = npc;
+            }
+
+            var doors = UnityEngine.Object.FindObjectsByType<ArenaDoor>();
+            foreach (var door in doors)
+            {
+                if (door == null) continue;
+                var dist = Vector2.Distance(origin, door.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 2;
+                doorHit = door;
+            }
+
+            var gateways = UnityEngine.Object.FindObjectsByType<ArenaGateway>();
+            foreach (var gateway in gateways)
+            {
+                if (gateway == null) continue;
+                var dist = Vector2.Distance(origin, gateway.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 3;
+                gatewayHit = gateway;
+            }
+
+            var crypts = UnityEngine.Object.FindObjectsByType<ArenaCryptPortal>();
+            foreach (var portal in crypts)
+            {
+                if (portal == null) continue;
+                var dist = Vector2.Distance(origin, portal.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 4;
+                cryptHit = portal;
+            }
+
+            var victories = UnityEngine.Object.FindObjectsByType<ArenaVictoryGate>();
+            foreach (var gate in victories)
+            {
+                if (gate == null) continue;
+                var dist = Vector2.Distance(origin, gate.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 5;
+                victoryHit = gate;
+            }
+
+            var fens = UnityEngine.Object.FindObjectsByType<ArenaCinderfenPortal>();
+            foreach (var portal in fens)
+            {
+                if (portal == null) continue;
+                var dist = Vector2.Distance(origin, portal.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 6;
+                fenHit = portal;
+            }
+
+            var choirs = UnityEngine.Object.FindObjectsByType<ArenaChoirGate>();
+            foreach (var gate in choirs)
+            {
+                if (gate == null) continue;
+                var dist = Vector2.Distance(origin, gate.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 7;
+                choirHit = gate;
+            }
+
+            switch (kind)
+            {
+                case 1: return npcHit.TryInteract(transform);
+                case 2: return doorHit.TryEnter(transform);
+                case 3: return gatewayHit.TryEnter(transform);
+                case 4: return cryptHit.TryEnter(transform);
+                case 5: return victoryHit.TryEnter(transform);
+                case 6: return fenHit.TryEnter(transform);
+                case 7: return choirHit.TryEnter(transform);
+                default: return false;
+            }
         }
     }
 }

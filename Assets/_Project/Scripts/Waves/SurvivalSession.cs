@@ -78,6 +78,10 @@ namespace ProjectZx.Waves
                 CurrentRound++;
                 if (MapKind == SurvivalMapKind.Crypt && CurrentRound > StatCaps.CryptMaxRound)
                     break;
+                if (MapKind == SurvivalMapKind.Cinderfen && CurrentRound > 60)
+                    break;
+                if (MapKind == SurvivalMapKind.HollowChoir && CurrentRound > 70)
+                    break;
                 if (MapKind == SurvivalMapKind.Unlimited && CurrentRound > StatCaps.UnlimitedMaxRound)
                     break;
 
@@ -340,6 +344,8 @@ namespace ProjectZx.Waves
             if (round == 30 && MapKind == SurvivalMapKind.Inside) return true;
             if (round == 40 && MapKind == SurvivalMapKind.Dungeon) return true;
             if (round == StatCaps.CryptMaxRound && MapKind == SurvivalMapKind.Crypt) return true;
+            if (round == 60 && MapKind == SurvivalMapKind.Cinderfen) return true;
+            if (round == 70 && MapKind == SurvivalMapKind.HollowChoir) return true;
             return false;
         }
 
@@ -352,7 +358,15 @@ namespace ProjectZx.Waves
             if (round == 40 && MapKind == SurvivalMapKind.Dungeon)
                 return "Enter the portal to Silent Ossuary Survival!";
             if (round == StatCaps.CryptMaxRound && MapKind == SurvivalMapKind.Crypt)
-                return "Enter the victory portal — The Endless Front awaits!";
+            {
+                return GameSave.HasPrestiged
+                    ? "Enter the gate. That opens Cinderfen. The Front stays shut."
+                    : "Enter the victory portal — The Endless Front awaits!";
+            }
+            if (round == 60 && MapKind == SurvivalMapKind.Cinderfen)
+                return "Enter the gate. That opens the Hollow Choir.";
+            if (round == 70 && MapKind == SurvivalMapKind.HollowChoir)
+                return "Enter the gate. That opens the Endless Front again.";
             return "Stage cleared!";
         }
 
@@ -367,10 +381,12 @@ namespace ProjectZx.Waves
             var roundThirtyBoss = round == 30 && MapKind == SurvivalMapKind.Inside;
             var roundFortyBoss = round == 40 && MapKind == SurvivalMapKind.Dungeon;
             var roundFiftyBoss = round == StatCaps.CryptMaxRound && MapKind == SurvivalMapKind.Crypt;
+            var roundSixtyBoss = round == 60 && MapKind == SurvivalMapKind.Cinderfen;
+            var roundSeventyBoss = round == 70 && MapKind == SurvivalMapKind.HollowChoir;
             // Unlimited uses standard bosses on every 10th round (not stage portals).
             if (MapKind == SurvivalMapKind.Unlimited && round == 100)
                 bossRound = true;
-            if (roundFiftyBoss)
+            if (roundFiftyBoss || roundSixtyBoss || roundSeventyBoss)
                 bossRound = true;
 
             var milestone = BuildMilestoneLine(round);
@@ -394,9 +410,18 @@ namespace ProjectZx.Waves
             if (bossRound)
             {
                 yield return new WaitForSeconds(0.35f);
-                SpawnEnemy(round, true, roundTwentyBoss, roundThirtyBoss, roundFortyBoss, roundFiftyBoss);
+                SpawnEnemy(
+                    round,
+                    true,
+                    roundTwentyBoss,
+                    roundThirtyBoss,
+                    roundFortyBoss,
+                    roundFiftyBoss,
+                    roundSixtyBoss: roundSixtyBoss,
+                    roundSeventyBoss: roundSeventyBoss);
                 _hud?.ShowBossWarning(
-                    roundTwentyBoss || roundThirtyBoss || roundFortyBoss || roundFiftyBoss);
+                    roundTwentyBoss || roundThirtyBoss || roundFortyBoss || roundFiftyBoss
+                    || roundSixtyBoss || roundSeventyBoss);
             }
 
             _spawning = false;
@@ -534,7 +559,9 @@ namespace ProjectZx.Waves
 
         string BuildMilestoneLine(int round)
         {
-            if (round != 10 && round != 20 && round != 30) return null;
+            var holdRound = (MapKind == SurvivalMapKind.Cinderfen && round == 60)
+                || (MapKind == SurvivalMapKind.HollowChoir && round == 70);
+            if (round != 10 && round != 20 && round != 30 && !holdRound) return null;
 
             var door = MilestoneDoor(round);
             var weapon = WeaponCatalog.GetRunWeaponMilestone(GameSessionContext.SelectedClass);
@@ -559,7 +586,13 @@ namespace ProjectZx.Waves
                 case SurvivalMapKind.Dungeon:
                     return "Round 40 drops the portal to the Silent Ossuary.";
                 case SurvivalMapKind.Crypt:
-                    return "Round 50 drops the gate to the Endless Front.";
+                    return GameSave.HasPrestiged
+                        ? "Round 50 drops the gate to Cinderfen. The Front stays shut."
+                        : "Round 50 drops the gate to the Endless Front.";
+                case SurvivalMapKind.Cinderfen:
+                    return "Round 60 drops the gate to the Hollow Choir.";
+                case SurvivalMapKind.HollowChoir:
+                    return "Round 70 drops the gate to the Endless Front.";
                 default:
                     return null;
             }
@@ -585,6 +618,8 @@ namespace ProjectZx.Waves
                 SurvivalMapKind.Inside => EnemySpecialRole.Hexer,
                 SurvivalMapKind.Dungeon => EnemySpecialRole.Bulwark,
                 SurvivalMapKind.Crypt => EnemySpecialRole.Volatile,
+                SurvivalMapKind.Cinderfen => EnemySpecialRole.Hexer,
+                SurvivalMapKind.HollowChoir => EnemySpecialRole.Volatile,
                 _ => EnemySpecialRole.None
             };
         }
@@ -631,7 +666,9 @@ namespace ProjectZx.Waves
             int formationIndex = 0,
             int formationCount = 1,
             Vector2 formationSide = default,
-            EnemySpecialRole specialRole = EnemySpecialRole.None)
+            EnemySpecialRole specialRole = EnemySpecialRole.None,
+            bool roundSixtyBoss = false,
+            bool roundSeventyBoss = false)
         {
             var origin = _player != null ? (Vector2)_player.position : Vector2.zero;
             var spawnPos = boss || formation == WaveFormation.Scattered
@@ -655,7 +692,9 @@ namespace ProjectZx.Waves
                 isElite: elite,
                 forcedMovementMode: forcedMode,
                 player: _player,
-                specialRole: specialRole);
+                specialRole: specialRole,
+                isRoundSixtyBoss: roundSixtyBoss,
+                isRoundSeventyBoss: roundSeventyBoss);
             EnemiesRemaining++;
         }
 
@@ -723,6 +762,20 @@ namespace ProjectZx.Waves
                 return Random.value < chance;
             }
 
+            if (MapKind == SurvivalMapKind.Cinderfen)
+            {
+                if (round < 6) return false;
+                var chance = Mathf.Clamp(0.12f + (round - 6) * 0.008f, 0.12f, 0.36f);
+                return Random.value < chance;
+            }
+
+            if (MapKind == SurvivalMapKind.HollowChoir)
+            {
+                if (round < 4) return false;
+                var chance = Mathf.Clamp(0.14f + (round - 4) * 0.008f, 0.14f, 0.40f);
+                return Random.value < chance;
+            }
+
             if (MapKind == SurvivalMapKind.Unlimited)
             {
                 if (round < 20) return false;
@@ -762,6 +815,8 @@ namespace ProjectZx.Waves
             {
                 SurvivalMapKind.Dungeon => EnemyZombieKind.InsideElite,
                 SurvivalMapKind.Crypt => EnemyZombieKind.InsideElite,
+                SurvivalMapKind.Cinderfen => EnemyZombieKind.InsideElite,
+                SurvivalMapKind.HollowChoir => EnemyZombieKind.InsideElite,
                 _ => EnemyZombieKind.Outside
             };
         }
@@ -835,7 +890,27 @@ namespace ProjectZx.Waves
             if (MapKind == SurvivalMapKind.Crypt)
             {
                 if (GameSave.RecordCryptRound(round) && round >= StatCaps.CryptMaxRound)
-                    _hud?.ShowBanner("Silent Ossuary conquered! The Endless Front unlocked at camp.", 4.5f);
+                {
+                    _hud?.ShowBanner(
+                        GameSave.HasPrestiged
+                            ? "Silent Ossuary conquered. Cinderfen is the next road. The Front stays shut."
+                            : "Silent Ossuary conquered! The Endless Front unlocked at camp.",
+                        4.5f);
+                }
+                Achievements.EvaluateWeaponTierAchievements();
+                return;
+            }
+
+            if (MapKind == SurvivalMapKind.Cinderfen)
+            {
+                GameSave.RecordCinderfenRound(round);
+                Achievements.EvaluateWeaponTierAchievements();
+                return;
+            }
+
+            if (MapKind == SurvivalMapKind.HollowChoir)
+            {
+                GameSave.RecordHollowChoirRound(round);
                 Achievements.EvaluateWeaponTierAchievements();
                 return;
             }

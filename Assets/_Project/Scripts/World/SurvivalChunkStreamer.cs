@@ -388,6 +388,12 @@ namespace ProjectZx.World
                 sr.sprite = sprite;
                 sr.sortingOrder = ArenaBounds.FloorSortOrder;
                 GameFactory.ApplyFloorMaterialPublic(sr);
+                sr.color = _floorKind switch
+                {
+                    SurvivalMapKind.Cinderfen => new Color(0.72f, 0.48f, 0.32f, 1f),
+                    SurvivalMapKind.HollowChoir => new Color(0.62f, 0.55f, 0.82f, 1f),
+                    _ => Color.white
+                };
                 var scale = ArtLibrary.GetTileScale(sprite, TileSize);
                 tile.transform.localScale = Vector3.one * scale;
                 chunk.Tiles.Add(tile);
@@ -413,8 +419,10 @@ namespace ProjectZx.World
             var densityThreshold = _propBiome switch
             {
                 SurvivalMapKind.Inside => 48,
+                SurvivalMapKind.HollowChoir => 48,
                 SurvivalMapKind.Dungeon => 42,
                 SurvivalMapKind.Crypt => 42,
+                SurvivalMapKind.Cinderfen => 32,
                 _ => 38
             };
 
@@ -479,6 +487,30 @@ namespace ProjectZx.World
                         : ArtLibrary.GetCainosPropSprite(seed ^ 23) ?? ArtLibrary.GetRockSprite(seed);
                     scale = 2.4f;
                     break;
+                case SurvivalMapKind.HollowChoir:
+                    sprite = roll < 0.5f
+                        ? ArtLibrary.GetRockSprite(seed) ?? ArtLibrary.GetCainosPropSprite(seed)
+                        : ArtLibrary.GetCainosPropSprite(seed ^ 23) ?? ArtLibrary.GetRockSprite(seed);
+                    scale = 2.7f;
+                    break;
+                case SurvivalMapKind.Cinderfen:
+                    if (roll < 0.42f)
+                    {
+                        sprite = ArtLibrary.GetTreeSprite(seed);
+                        scale = 2.0f;
+                    }
+                    else if (roll < 0.62f)
+                    {
+                        sprite = ArtLibrary.GetBushSprite(seed ^ 44) ?? ArtLibrary.GetRockSprite(seed ^ 44);
+                        scale = 1.5f;
+                    }
+                    else
+                    {
+                        sprite = ArtLibrary.GetRockSprite(seed ^ 91);
+                        scale = 1.8f;
+                    }
+
+                    break;
                 case SurvivalMapKind.Unlimited:
                     // Same Cainos language as Outside — sparse desert props (rocks / dry bush).
                     if (roll < 0.35f)
@@ -520,6 +552,12 @@ namespace ProjectZx.World
             }
 
             sr.sprite = sprite;
+            sr.color = _propBiome switch
+            {
+                SurvivalMapKind.Cinderfen => new Color(0.85f, 0.62f, 0.45f, 1f),
+                SurvivalMapKind.HollowChoir => new Color(0.78f, 0.74f, 0.95f, 1f),
+                _ => Color.white
+            };
             sr.sortingOrder = ArenaBounds.GetYSortOrder(unityPos.y, 1);
             prop.transform.localScale = Vector3.one * scale;
             if (col != null)
@@ -620,6 +658,8 @@ namespace ProjectZx.World
             ShiftAll<ArenaGateway>(delta);
             ShiftAll<ArenaCryptPortal>(delta);
             ShiftAll<ArenaVictoryGate>(delta);
+            ShiftAll<ArenaCinderfenPortal>(delta);
+            ShiftAll<ArenaChoirGate>(delta);
             ShiftAll<DarkBirdRescue>(delta);
             ShiftAll<DungeonKnightEncounter>(delta);
             ShiftAll<ArrowProjectile>(delta);
@@ -726,6 +766,8 @@ namespace ProjectZx.World
             SurvivalMapKind.Unlimited => ArtLibrary.GetSandTile(tileIndex),
             SurvivalMapKind.Dungeon => ArtLibrary.GetDungeonTile(tileIndex),
             SurvivalMapKind.Crypt => ArtLibrary.GetDungeonTile(tileIndex),
+            SurvivalMapKind.HollowChoir => ArtLibrary.GetDungeonTile(tileIndex),
+            SurvivalMapKind.Cinderfen => ArtLibrary.GetOutsideTile(tileIndex),
             SurvivalMapKind.Inside => ArtLibrary.GetInsideTile(tileIndex),
             _ => ArtLibrary.GetOutsideTile(tileIndex)
         };

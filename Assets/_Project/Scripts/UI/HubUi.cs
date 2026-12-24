@@ -21,6 +21,7 @@ namespace ProjectZx.UI
             || IsPanelOpen(_equipmentPanel) || IsPanelOpen(_settingsPanel) || IsPanelOpen(_questPanel)
             || IsPanelOpen(_onboardingPanel) || IsPanelOpen(_heroTalentPanel)
             || IsPanelOpen(_weaponPathPanel)
+            || IsPanelOpen(_prestigePanel)
             || CharacterCreatorUi.IsOpen;
 
         static bool IsPanelOpen(GameObject panel) => panel != null && panel.activeSelf;
@@ -469,6 +470,12 @@ namespace ProjectZx.UI
                 return MedievalNpcLibrary.Cast.Tove;
             if (id == QuestId.VespersPrice)
                 return MedievalNpcLibrary.Cast.Lyra;
+            if (id == QuestId.BramsRoad)
+                return MedievalNpcLibrary.Cast.Garrick;
+            if (id == QuestId.SablesFen || id == QuestId.SablesGate)
+                return MedievalNpcLibrary.Cast.Kael;
+            if (id == QuestId.IseultsVerse || id == QuestId.IseultsSilence)
+                return MedievalNpcLibrary.Cast.Lyra;
             return MedievalNpcLibrary.Cast.Thalor;
         }
 
@@ -607,11 +614,14 @@ namespace ProjectZx.UI
             subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
             var path = CreateText(
                 panel.transform,
-                "Emberwilds → Halls → Ironvault → Ossuary → Front",
+                GameSave.HasPrestiged
+                    ? "Emberwilds → Halls → Ironvault → Ossuary → Cinderfen → Choir → Front"
+                    : "Emberwilds → Halls → Ironvault → Ossuary → Front",
                 20,
                 TextAnchor.MiddleCenter,
                 new Vector2(0, 222),
-                new Vector2(760, 32));
+                new Vector2(760, 48));
+            path.horizontalOverflow = HorizontalWrapMode.Wrap;
             path.color = new Color(0.95f, 0.88f, 0.62f);
 
             var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-12f, -40f), new Vector2(748f, 400f), 632f);
@@ -629,8 +639,17 @@ namespace ProjectZx.UI
             center += cardStep;
             CreateMapCard(content, SurvivalMapKind.Crypt, center);
             center += cardStep;
+            var contentHeight = 632f;
+            if (GameSave.HasPrestiged)
+            {
+                CreateMapCard(content, SurvivalMapKind.Cinderfen, center);
+                center += cardStep;
+                CreateMapCard(content, SurvivalMapKind.HollowChoir, center);
+                center += cardStep;
+                contentHeight = 900f;
+            }
             CreateMapCard(content, SurvivalMapKind.Unlimited, center);
-            content.sizeDelta = new Vector2(0f, 632f);
+            content.sizeDelta = new Vector2(0f, contentHeight);
             CreateButton(panel.transform, "Close", new Vector2(0, HubLayout.FooterCenterY), () => panel.SetActive(false), large: true);
             panel.SetActive(false);
             return panel;
@@ -1105,6 +1124,24 @@ namespace ProjectZx.UI
             OpenQuestGiverWithPool(QuestCatalog.LyraQuestIds, QuestId.LyraVigil);
         }
 
+        /// <summary>Pyre-keeper Bram — the second road after the gift.</summary>
+        public void OpenBram()
+        {
+            OpenQuestGiverWithPool(QuestCatalog.BramQuestIds, QuestId.BramsRoad);
+        }
+
+        /// <summary>Warden Sable — Cinderfen report and the fen gate.</summary>
+        public void OpenSable()
+        {
+            OpenQuestGiverWithPool(QuestCatalog.SableQuestIds, QuestId.SablesFen);
+        }
+
+        /// <summary>Cantor Iseult — the nave verse and the choir silence.</summary>
+        public void OpenIseult()
+        {
+            OpenQuestGiverWithPool(QuestCatalog.IseultQuestIds, QuestId.IseultsVerse);
+        }
+
         /// <summary>Scout Kael — Emberwilds recon / flank side quests.</summary>
         public void OpenKaelQuestGiver()
         {
@@ -1506,6 +1543,8 @@ namespace ProjectZx.UI
             if (mapKind == SurvivalMapKind.Inside && !GameSave.InsideMapUnlocked) return;
             if (mapKind == SurvivalMapKind.Dungeon && !GameSave.DungeonMapUnlocked) return;
             if (mapKind == SurvivalMapKind.Crypt && !GameSave.CryptMapUnlocked) return;
+            if (mapKind == SurvivalMapKind.Cinderfen && !GameSave.CinderfenMapUnlocked) return;
+            if (mapKind == SurvivalMapKind.HollowChoir && !GameSave.HollowChoirMapUnlocked) return;
             if (mapKind == SurvivalMapKind.Unlimited && !GameSave.UnlimitedMapUnlocked) return;
 
             GameSessionContext.ClearPendingNextMap();
@@ -1628,7 +1667,7 @@ namespace ProjectZx.UI
                 $"Campfire Blessing: {(GameSave.CampfireBlessingUnlocked ? "Owned" : "Locked")}\n" +
                 $"Achievement XP: x{Achievements.AchievementXpMultiplier:0.##}\n" +
                 $"Silent Ossuary: {(GameSave.CryptMapUnlocked ? "Unlocked" : "Locked")}\n" +
-                $"Endless Front: {(GameSave.UnlimitedMapUnlocked ? "Unlocked" : "Clear Silent Ossuary R50")}\n" +
+                $"Endless Front: {(GameSave.UnlimitedMapUnlocked ? "Unlocked" : GameSave.HasPrestiged ? "Locked · clear Cinderfen round 60 and Hollow Choir round 70" : "Clear Silent Ossuary R50")}\n" +
                 $"Ring: {EquipName(GameSave.EquippedRing)}\n" +
                 $"Necklace: {EquipName(GameSave.EquippedNecklace)}\n" +
                 $"Cape: {EquipName(GameSave.EquippedCape)}\n" +
@@ -1650,6 +1689,8 @@ namespace ProjectZx.UI
                 $"Highest Round: {GameSave.HighestRoundReached}\n" +
                 $"Ironvault Best: {GameSave.DungeonHighestRoundReached}\n" +
                 $"Ossuary Best: {GameSave.CryptHighestRoundReached}\n" +
+                $"Cinderfen Best: {GameSave.CinderfenHighestRoundReached}\n" +
+                $"Hollow Choir Best: {GameSave.HollowChoirHighestRoundReached}\n" +
                 $"Endless Front Best: {GameSave.UnlimitedHighestRoundReached}";
         }
 
@@ -1732,7 +1773,9 @@ namespace ProjectZx.UI
                         var status = unlocked
                             ? GameSave.CryptSurvivalCleared
                                 ? $"Best R{GameSave.CryptHighestRoundReached}. The Minotaur is silenced."
-                                : $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens the Front."
+                                : GameSave.HasPrestiged
+                                    ? $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens Cinderfen. The Front stays shut."
+                                    : $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens the Front."
                             : "Locked · clear Ironvault round 40";
                         SetMapCard(tag, "Silent Ossuary", "The war's graves, pounding to get out.", status, unlocked && recommendedHere, !unlocked);
                         break;
@@ -1743,8 +1786,46 @@ namespace ProjectZx.UI
                         button.interactable = unlocked;
                         var status = unlocked
                             ? $"Best R{GameSave.UnlimitedHighestRoundReached}. No ending."
-                            : "Locked · clear Silent Ossuary round 50";
+                            : GameSave.HasPrestiged
+                                ? "Locked · clear Cinderfen round 60 and Hollow Choir round 70"
+                                : "Locked · clear Silent Ossuary round 50";
                         SetMapCard(tag, "The Endless Front", "Where the Second War never ended.", status, unlocked && recommendedHere, !unlocked);
+                        break;
+                    }
+                    case SurvivalMapKind.Cinderfen:
+                    {
+                        var unlocked = GameSave.CinderfenMapUnlocked;
+                        button.interactable = unlocked;
+                        var status = unlocked
+                            ? GameSave.CinderfenSurvivalCleared
+                                ? $"Best R{GameSave.CinderfenHighestRoundReached}. Gate cleared."
+                                : $"Best R{GameSave.CinderfenHighestRoundReached}. Round 60 opens the choir."
+                            : "Locked · clear Silent Ossuary round 50 after the dark gift";
+                        SetMapCard(
+                            tag,
+                            "Cinderfen",
+                            "Ash ground past the ossuary. Round 60 opens the choir.",
+                            status,
+                            unlocked && recommendedHere,
+                            !unlocked);
+                        break;
+                    }
+                    case SurvivalMapKind.HollowChoir:
+                    {
+                        var unlocked = GameSave.HollowChoirMapUnlocked;
+                        button.interactable = unlocked;
+                        var status = unlocked
+                            ? GameSave.HollowChoirSurvivalCleared
+                                ? $"Best R{GameSave.HollowChoirHighestRoundReached}. Gate cleared."
+                                : $"Best R{GameSave.HollowChoirHighestRoundReached}. Round 70 opens the Front."
+                            : "Locked · clear Cinderfen round 60";
+                        SetMapCard(
+                            tag,
+                            "Hollow Choir",
+                            "The nave under the graves. Round 70 opens the Front.",
+                            status,
+                            unlocked && recommendedHere,
+                            !unlocked);
                         break;
                     }
                 }
@@ -1779,7 +1860,11 @@ namespace ProjectZx.UI
             if (!GameSave.InsideMapUnlocked) return SurvivalMapKind.Outside;
             if (!GameSave.DungeonMapUnlocked) return SurvivalMapKind.Inside;
             if (!GameSave.CryptMapUnlocked) return SurvivalMapKind.Dungeon;
-            if (!GameSave.UnlimitedMapUnlocked) return SurvivalMapKind.Crypt;
+            if (!GameSave.HasPrestiged)
+                return GameSave.UnlimitedMapUnlocked ? SurvivalMapKind.Unlimited : SurvivalMapKind.Crypt;
+            if (!GameSave.CinderfenMapUnlocked) return SurvivalMapKind.Crypt;
+            if (!GameSave.CinderfenSurvivalCleared) return SurvivalMapKind.Cinderfen;
+            if (!GameSave.HollowChoirSurvivalCleared) return SurvivalMapKind.HollowChoir;
             return SurvivalMapKind.Unlimited;
         }
 
