@@ -99,9 +99,11 @@ jobs:
 
   upload-testflight:
     name: Sign IPA and upload TestFlight
-    # xcode-27 image includes the iOS 27 SDK. App Store Connect rejects
-    # uploads built with the iOS 26 SDK after April 2027 (ITMS-90725).
-    runs-on: xcode-27
+    # xcode-27 is the only hosted image with the iOS 27 SDK, and GitHub is
+    # cancelling those jobs before a runner is assigned. macos-latest is the
+    # warm macOS 26 pool. Prefer Xcode 27 when it is installed. Until April
+    # 2027, App Store Connect still accepts the iOS 26 SDK (ITMS-90725).
+    runs-on: macos-latest
     needs: build-unity-ios
     if: ${{ always() && (needs.build-unity-ios.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.sign_only)) }}
     steps:
@@ -110,14 +112,24 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Select Xcode 27
+      - name: Select Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i candidate | sort -V | tail -1)
+          pick_xcode() {
+            local pattern="$1"
+            local app
+            app=$(ls -d /Applications/Xcode_${pattern}*.app 2>/dev/null | grep -v -i candidate | sort -V | tail -1 || true)
+            if [ -z "$app" ]; then
+              app=$(ls -d /Applications/Xcode_${pattern}*.app 2>/dev/null | sort -V | tail -1 || true)
+            fi
+            printf '%s' "$app"
+          }
+          XCODE_APP=$(pick_xcode 27)
           if [ -z "$XCODE_APP" ]; then
-            XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+            echo "Xcode 27 is not on this image. Using the newest Xcode 26."
+            XCODE_APP=$(pick_xcode 26)
           fi
           if [ -z "$XCODE_APP" ]; then
-            echo "Xcode 27 not found. Installed Xcode apps:"
+            echo "No usable Xcode found. Installed Xcode apps:"
             ls /Applications | grep Xcode || true
             exit 1
           fi
@@ -127,10 +139,16 @@ jobs:
           SDK_LINE=$(xcodebuild -showsdks | grep iphoneos | tail -1)
           echo "$SDK_LINE"
           case "$SDK_LINE" in
+            *iphoneos2[6-9]*|*iphoneos[3-9][0-9]*) ;;
+            *)
+              echo "Need the iOS 26 SDK or later. Got: $SDK_LINE"
+              exit 1
+              ;;
+          esac
+          case "$SDK_LINE" in
             *iphoneos2[7-9]*|*iphoneos[3-9][0-9]*) ;;
             *)
-              echo "Need the iOS 27 SDK or later (ITMS-90725). Got: $SDK_LINE"
-              exit 1
+              echo "::warning::Signing with an iOS 26 SDK. App Store Connect requires the iOS 27 SDK from April 2027 (ITMS-90725)."
               ;;
           esac
 
