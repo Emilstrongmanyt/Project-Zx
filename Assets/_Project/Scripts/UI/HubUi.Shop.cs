@@ -499,7 +499,7 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Elementalist)
             {
                 if (_techniqueStatusText != null)
-                    _techniqueStatusText.text = "No weapon. The three elements answer the tithe on their own.";
+                    _techniqueStatusText.text = "The three elements cast on their own.";
                 if (_techniqueStandardButton != null) _techniqueStandardButton.gameObject.SetActive(false);
                 if (_techniqueSpecialButton != null) _techniqueSpecialButton.gameObject.SetActive(false);
                 return;
@@ -558,14 +558,14 @@ namespace ProjectZx.UI
         {
             return selected switch
             {
-                PlayerClass.Spearman => "Kael's reach on the Emberwilds trail, a long jab and a sweep across the path.",
-                PlayerClass.Bowman => "The eye past the tree line, killing them before they reach the fire.",
-                PlayerClass.Samurai => "Aldric's blade school, close cuts that wait on the killing stroke.",
-                PlayerClass.Magician => "Thalor's circle, a focused bolt that splashes and hunts the next body.",
-                PlayerClass.Paladin => "The oath that stayed at the fire, a short mace and a shield that answers.",
-                PlayerClass.Elementalist => "No blade. Thalor's tithe lets the three elements cast on their own.",
-                PlayerClass.Necromancer => "Vesper's price, a shadowbolt that raises the dead to hold the line.",
-                _ => "First warden of the campfire, swinging for whatever has reached the flame."
+                PlayerClass.Spearman => "A long jab, and a sweep when they bunch up.",
+                PlayerClass.Bowman => "Picks them off before they can close in.",
+                PlayerClass.Samurai => "Close cuts with a katana. The last one finishes it.",
+                PlayerClass.Magician => "A bolt that hits the group and jumps to the next.",
+                PlayerClass.Paladin => "A short mace and a shield. A blocked hit hits back.",
+                PlayerClass.Elementalist => "No weapon. The three elements cast by themselves.",
+                PlayerClass.Necromancer => "A shadowbolt. Enough kills, and the dead fight for you.",
+                _ => "A bat for anything that gets in close."
             };
         }
 

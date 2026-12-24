@@ -65,30 +65,30 @@ namespace ProjectZx.Core
             return mode switch
             {
                 AttackMode.Whirlwind when playerClass == PlayerClass.Samurai =>
-                    "Three katana cuts, the drill that held Ironvault's gate.",
+                    "Three katana cuts, one after another.",
                 AttackMode.Whirlwind when playerClass == PlayerClass.Spearman =>
-                    "A wide spear sweep across the trail in front of you.",
+                    "A wide spear sweep in front of you.",
                 AttackMode.Whirlwind =>
-                    "The weapon comes full circle around the fire.",
+                    "The weapon swings all the way around you.",
                 AttackMode.PiercingShot =>
-                    "One arrow that keeps going through the pack beyond the trees.",
+                    "One arrow that keeps going through the line.",
                 AttackMode.StormBurst =>
-                    "Thalor's storm, broken into bolts in every direction.",
+                    "Bolts scatter out in every direction.",
                 AttackMode.Standard when playerClass == PlayerClass.Bowman =>
-                    "One aimed arrow before they reach the fire.",
+                    "One aimed shot.",
                 AttackMode.Standard when playerClass == PlayerClass.Spearman =>
-                    "One spear jab down the Emberwilds trail.",
+                    "One straight spear jab.",
                 AttackMode.Standard when playerClass == PlayerClass.Samurai =>
-                    "Two katana arcs, Aldric's first lesson.",
+                    "Two quick cuts with the katana.",
                 AttackMode.Standard when playerClass == PlayerClass.Magician =>
-                    "A focused bolt that splashes the pack and hunts the next body.",
+                    "A bolt that hits the group and jumps to the next.",
                 AttackMode.Standard when playerClass == PlayerClass.Necromancer =>
-                    "A shadowbolt, the price Vesper named.",
+                    "One shadowbolt. Kills raise the dead.",
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
-                    "A short mace kept for the oath. Blocked hits answer back.",
+                    "A short mace swing. Blocked hits hit back.",
                 AttackMode.Standard when playerClass == PlayerClass.Elementalist =>
-                    "No weapon. The three elements answer the tithe on their own.",
-                _ => "One bat swing for whatever has reached the fire."
+                    "The three elements cast on their own.",
+                _ => "One swing of the bat."
             };
         }
 

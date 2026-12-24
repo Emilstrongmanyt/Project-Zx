@@ -11,24 +11,22 @@ namespace ProjectZx.UI
         Text _prestigeBody;
 
         const string PrestigeOffer =
-            "The hundredth round is behind you, and the Second War is still feeding on this fire. " +
-            "I can take the camp's memory: the roads you opened, the gold you held, the ranks you bought, and the classes you earned. " +
-            "What you already pulled from the dead stays with you.\n\n" +
-            "Hellbound remains. It is the heavenly weapon, burning red, for every class that carries steel. " +
-            "The Elementalist carries the same burn in the three elements. Hits stay lit, and each survival begins with one free blessing.";
+            "Round 100 is done. I can clear what the camp still keeps: the roads, the gold, the ranks, and the classes you unlocked. Gear you already found stays.\n\n" +
+            "Hellbound stays too. Every class with a weapon gets it, and the Elementalist gets the same edge. Hits ignite, and the next run starts with one free level-up.";
 
         const string PrestigeOfferAgain =
-            "You already carry Hellbound. Another bargain wipes the camp again: the roads, the gold, the ranks, and the classes. The gift does not grow.";
+            "You already have Hellbound. Take the bargain again and the camp is wiped the same way. The gift does not get any stronger.";
 
         GameObject BuildPrestigePanel(Transform parent)
         {
-            var panel = CreateDialogPanel(parent, "PrestigePanel", Vector2.zero, new Vector2(920f, 700f), ArtLibrary.ShopUi);
-            CreateText(panel.transform, "Cinder", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 290), new Vector2(700, 48));
-            _prestigeBody = CreateText(panel.transform, "", 22, TextAnchor.UpperCenter, new Vector2(0, 30), new Vector2(800, 380));
+            var panel = CreateDialogPanel(parent, "PrestigePanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
+            CreateText(panel.transform, "Cinder", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 316), new Vector2(700, 48));
+            _prestigeBody = CreateText(panel.transform, "", 22, TextAnchor.UpperCenter, new Vector2(0, 16), new Vector2(720, 460));
             _prestigeBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _prestigeBody.verticalOverflow = VerticalWrapMode.Truncate;
-            CreateButton(panel.transform, "Take the dark gift", new Vector2(-190f, -270f), AcceptPrestige, large: true, size: new Vector2(360f, 76f));
-            CreateButton(panel.transform, "Not now", new Vector2(200f, -270f), ClosePrestige, large: true, size: new Vector2(280f, 76f));
+            var footer = HubLayout.FooterCenterY;
+            CreateButton(panel.transform, "Take the dark gift", new Vector2(-180f, footer), AcceptPrestige, large: true, size: new Vector2(340f, 72f));
+            CreateButton(panel.transform, "Not now", new Vector2(180f, footer), ClosePrestige, large: true, size: new Vector2(240f, 72f));
             panel.SetActive(false);
             return panel;
         }
@@ -62,7 +60,7 @@ namespace ProjectZx.UI
         {
             if (!GameSave.PrestigeAnnouncementPending) return;
             GameSave.PrestigeAnnouncementPending = false;
-            ShowCampQuestToast("Hellbound is yours. The camp forgot the roads, the gold, and the ranks. The fire did not.");
+            ShowCampQuestToast("Hellbound is yours. The camp lost the roads, the gold, and the ranks.");
         }
     }
 }
