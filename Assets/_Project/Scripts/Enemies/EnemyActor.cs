@@ -2005,6 +2005,9 @@ namespace ProjectZx.Enemies
                     1);
             }
 
+            var killer = _player != null ? _player.GetComponent<PlayerStats>() : null;
+            killer?.OnEnemyDefeated();
+
             var session = UnityEngine.Object.FindAnyObjectByType<SurvivalSession>();
             session?.NotifyEnemyKilled(this);
 

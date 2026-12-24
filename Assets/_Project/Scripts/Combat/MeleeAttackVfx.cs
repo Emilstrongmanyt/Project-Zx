@@ -13,43 +13,57 @@ namespace ProjectZx.Combat
 
         float _age;
         float _life;
+        float _scale = 1f;
         SpriteRenderer[] _bits;
 
         public static void Slash(Vector3 origin, Vector2 direction)
+            => Slash(origin, direction, new Color(0.96f, 0.98f, 1f, 0.95f), 1f);
+
+        public static void Slash(Vector3 origin, Vector2 direction, Color tint, float scale)
         {
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
             var go = new GameObject("SlashVfx");
-            go.transform.position = origin + (Vector3)(dir * 0.85f);
+            // Arc center sits at torso height, straight along the swing.
+            var sized = Mathf.Max(0.2f, scale);
+            go.transform.position = origin + Vector3.up * 0.34f + (Vector3)(dir * (0.62f * sized));
+            go.transform.localScale = Vector3.one * sized;
             var vfx = go.AddComponent<MeleeAttackVfx>();
+            vfx._scale = sized;
             vfx._life = SlashLife;
             vfx._bits = new SpriteRenderer[7];
             var baseAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             for (var i = 0; i < vfx._bits.Length; i++)
             {
                 var t = i / (float)(vfx._bits.Length - 1);
-                var angle = baseAngle + Mathf.Lerp(-78f, 78f, t);
-                var bit = vfx.MakeBit(angle, new Color(0.96f, 0.98f, 1f, 0.95f));
-                var reach = Mathf.Lerp(0.35f, 1.55f, Mathf.Sin(t * Mathf.PI));
-                bit.transform.localPosition = Quaternion.Euler(0f, 0f, angle) * Vector3.right * reach;
-                bit.transform.localScale = new Vector3(1.85f, 0.42f, 1f);
+                var angle = baseAngle + Mathf.Lerp(-70f, 70f, t);
+                // Tangent to the arc so the bright edge follows the attack, not a spoke.
+                var bit = vfx.MakeBit(angle + 90f, tint);
+                bit.transform.localPosition = Quaternion.Euler(0f, 0f, angle) * Vector3.right * 0.92f;
+                bit.transform.localScale = new Vector3(0.78f, 0.32f, 1f);
                 vfx._bits[i] = bit;
             }
         }
 
         public static void Thrust(Vector3 origin, Vector2 direction)
+            => Thrust(origin, direction, new Color(1f, 0.97f, 0.86f, 0.95f), 1f);
+
+        public static void Thrust(Vector3 origin, Vector2 direction, Color tint, float scale)
         {
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
             var go = new GameObject("ThrustVfx");
-            go.transform.position = origin + (Vector3)(dir * 0.45f);
+            var sized = Mathf.Max(0.2f, scale);
+            go.transform.position = origin + Vector3.up * 0.34f;
+            go.transform.localScale = Vector3.one * sized;
             var vfx = go.AddComponent<MeleeAttackVfx>();
+            vfx._scale = sized;
             vfx._life = ThrustLife;
             vfx._bits = new SpriteRenderer[4];
             var angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             for (var i = 0; i < vfx._bits.Length; i++)
             {
-                var bit = vfx.MakeBit(angle, new Color(1f, 0.97f, 0.86f, 0.95f));
-                bit.transform.localPosition = (Vector3)(dir * (0.35f + i * 0.62f));
-                bit.transform.localScale = new Vector3(1.35f - i * 0.12f, 0.26f, 1f);
+                var bit = vfx.MakeBit(angle, tint);
+                bit.transform.localPosition = (Vector3)(dir * (0.42f + i * 0.48f));
+                bit.transform.localScale = new Vector3(1.05f, 0.2f, 1f);
                 vfx._bits[i] = bit;
             }
         }
@@ -82,7 +96,7 @@ namespace ProjectZx.Combat
                 }
             }
 
-            transform.localScale = Vector3.one * Mathf.Lerp(0.92f, 1.18f, u);
+            transform.localScale = Vector3.one * (_scale * Mathf.Lerp(0.92f, 1.18f, u));
             if (u >= 1f)
                 Destroy(gameObject);
         }

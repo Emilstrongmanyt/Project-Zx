@@ -71,7 +71,15 @@ namespace ProjectZx.Core
         VampireCape = 29,
         PathfinderHelm = 30,
         FireHood = 31,
-        GraveHood = 32
+        GraveHood = 32,
+        ThornLoop = 33,
+        TempestBand = 34,
+        MenderLocket = 35,
+        HexCharm = 36,
+        AegisCape = 37,
+        GaleCape = 38,
+        WyrmCrown = 39,
+        OracleVisor = 40
     }
 
     public readonly struct EquipmentDef
@@ -215,7 +223,24 @@ namespace ProjectZx.Core
             new(EquipmentId.FireHood, EquipmentSlot.Helm, "Fire Hood",
                 "+8% crit chance", EquipmentRarity.Relic, critChance: 0.08f),
             new(EquipmentId.GraveHood, EquipmentSlot.Helm, "Grave Hood",
-                "+25% crit damage", EquipmentRarity.Relic, critDamageAdd: 0.25f)
+                "+25% crit damage", EquipmentRarity.Relic, critDamageAdd: 0.25f),
+
+            new(EquipmentId.ThornLoop, EquipmentSlot.Ring, "Thorn Loop",
+                "Ranged bolts that hit you strike their shooter for 40%", EquipmentRarity.Rare),
+            new(EquipmentId.TempestBand, EquipmentSlot.Ring, "Tempest Band",
+                "Taking damage grants +15% attack speed for 4 seconds", EquipmentRarity.Rare),
+            new(EquipmentId.MenderLocket, EquipmentSlot.Necklace, "Mender Locket",
+                "Heal 3 HP whenever you defeat an enemy", EquipmentRarity.Rare),
+            new(EquipmentId.HexCharm, EquipmentSlot.Necklace, "Hex Charm",
+                "25% chance on hit to chill for 1.2 seconds", EquipmentRarity.Rare),
+            new(EquipmentId.AegisCape, EquipmentSlot.Cape, "Aegis Cape",
+                "20% less damage from enemy projectiles", EquipmentRarity.Rare),
+            new(EquipmentId.GaleCape, EquipmentSlot.Cape, "Gale Cape",
+                "+16% move speed while under half health", EquipmentRarity.Rare),
+            new(EquipmentId.WyrmCrown, EquipmentSlot.Helm, "Wyrm Crown",
+                "+6% damage and hits ignite", EquipmentRarity.Rare, damageMultiplier: 1.06f, ignites: true),
+            new(EquipmentId.OracleVisor, EquipmentSlot.Helm, "Oracle Visor",
+                "+8% crit chance. Critical hits heal 2 HP", EquipmentRarity.Rare, critChance: 0.08f)
         };
 
         public static EquipmentDef Get(EquipmentId id)
@@ -273,6 +298,14 @@ namespace ProjectZx.Core
                 EquipmentId.BastionHelm => ArtLibrary.BastionHelm,
                 EquipmentId.FireHood => ArtLibrary.FireHood,
                 EquipmentId.GraveHood => ArtLibrary.GraveHood,
+                EquipmentId.ThornLoop => ArtLibrary.ThornLoop,
+                EquipmentId.TempestBand => ArtLibrary.TempestBand,
+                EquipmentId.MenderLocket => ArtLibrary.MenderLocket,
+                EquipmentId.HexCharm => ArtLibrary.HexCharm,
+                EquipmentId.AegisCape => ArtLibrary.AegisCape,
+                EquipmentId.GaleCape => ArtLibrary.GaleCape,
+                EquipmentId.WyrmCrown => ArtLibrary.WyrmCrown,
+                EquipmentId.OracleVisor => ArtLibrary.OracleVisor,
                 _ => null
             };
         }
@@ -363,7 +396,7 @@ namespace ProjectZx.Core
             for (var i = 0; i < All.Length; i++)
             {
                 if (GameSave.OwnsEquipment(All[i].Id)) continue;
-                var weight = weightFor(All[i].Rarity);
+                var weight = weightFor(All[i].Rarity) * Scarcity(All[i].Id);
                 if (weight > 0) total += weight;
             }
 
@@ -372,7 +405,7 @@ namespace ProjectZx.Core
             for (var i = 0; i < All.Length; i++)
             {
                 if (GameSave.OwnsEquipment(All[i].Id)) continue;
-                var weight = weightFor(All[i].Rarity);
+                var weight = weightFor(All[i].Rarity) * Scarcity(All[i].Id);
                 if (weight <= 0) continue;
                 if (roll < weight) return All[i].Id;
                 roll -= weight;
@@ -584,5 +617,37 @@ namespace ProjectZx.Core
             ForEachEquipped(d => ignites |= d.Ignites);
             return ignites;
         }
+
+        /// <summary>Newer named pieces are half as likely as other gear of the same rarity.</summary>
+        public static int Scarcity(EquipmentId id) => id switch
+        {
+            EquipmentId.ThornLoop or EquipmentId.TempestBand
+                or EquipmentId.MenderLocket or EquipmentId.HexCharm
+                or EquipmentId.AegisCape or EquipmentId.GaleCape
+                or EquipmentId.WyrmCrown or EquipmentId.OracleVisor => 1,
+            _ => 2
+        };
+
+        public static float CombinedProjectileReduction() =>
+            Wearing(EquipmentId.AegisCape) ? 0.20f : 0f;
+
+        public static float ProjectileThornsFraction() =>
+            Wearing(EquipmentId.ThornLoop) ? 0.40f : 0f;
+
+        public static int HealOnKillAmount() =>
+            Wearing(EquipmentId.MenderLocket) ? 3 : 0;
+
+        public static bool HasTempestBand() => Wearing(EquipmentId.TempestBand);
+
+        public const float TempestAttackSpeed = 1.15f;
+
+        public static float LowHealthMoveMultiplier(float hpRatio) =>
+            hpRatio <= 0.5f && Wearing(EquipmentId.GaleCape) ? 1.16f : 1f;
+
+        public static float HexChillChance() =>
+            Wearing(EquipmentId.HexCharm) ? 0.25f : 0f;
+
+        public static int CritHealAmount() =>
+            Wearing(EquipmentId.OracleVisor) ? 2 : 0;
     }
 }

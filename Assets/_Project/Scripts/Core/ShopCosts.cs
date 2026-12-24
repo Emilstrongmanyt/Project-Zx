@@ -32,10 +32,24 @@ namespace ProjectZx.Core
             return Mathf.Max(1, baseCost * tier);
         }
 
-        public static int NextHpCost => Linear(HpUpgrade, GameSave.HpUpgradeLevel);
-        public static int NextDamageCost => Linear(DamageUpgrade, GameSave.DamageUpgradeLevel);
-        public static int NextSpeedCost => Linear(SpeedUpgrade, GameSave.SpeedUpgradeLevel);
-        public static int NextRangeCost => Linear(RangeUpgrade, GameSave.RangeUpgradeLevel);
+        /// <summary>First three ranks of a stat upgrade are cheaper. Later ranks use the full curve.</summary>
+        public static int EarlyLinear(int baseCost, int ownedLevel)
+        {
+            var cost = Linear(baseCost, ownedLevel);
+            if (ownedLevel >= 3) return cost;
+            var discount = ownedLevel switch
+            {
+                0 => 0.65f,
+                1 => 0.75f,
+                _ => 0.85f
+            };
+            return Mathf.Max(1, Mathf.RoundToInt(cost * discount));
+        }
+
+        public static int NextHpCost => EarlyLinear(HpUpgrade, GameSave.HpUpgradeLevel);
+        public static int NextDamageCost => EarlyLinear(DamageUpgrade, GameSave.DamageUpgradeLevel);
+        public static int NextSpeedCost => EarlyLinear(SpeedUpgrade, GameSave.SpeedUpgradeLevel);
+        public static int NextRangeCost => EarlyLinear(RangeUpgrade, GameSave.RangeUpgradeLevel);
 
         /// <summary>Cost to buy the next Thick Hide tier (ownedLevel is current level 0–2).</summary>
         public static int NextThickHideCost => Linear(ThickHide, GameSave.ThickHideLevel);

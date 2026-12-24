@@ -143,6 +143,14 @@ namespace ProjectZx.Core
             _pathfinderHelm = null;
             _fireHood = null;
             _graveHood = null;
+            _thornLoop = null;
+            _tempestBand = null;
+            _menderLocket = null;
+            _hexCharm = null;
+            _aegisCape = null;
+            _galeCape = null;
+            _wyrmCrown = null;
+            _oracleVisor = null;
             _staff = null;
             _treasureChest = null;
             _gateway = null;
@@ -245,6 +253,14 @@ namespace ProjectZx.Core
         static Sprite _pathfinderHelm;
         static Sprite _fireHood;
         static Sprite _graveHood;
+        static Sprite _thornLoop;
+        static Sprite _tempestBand;
+        static Sprite _menderLocket;
+        static Sprite _hexCharm;
+        static Sprite _aegisCape;
+        static Sprite _galeCape;
+        static Sprite _wyrmCrown;
+        static Sprite _oracleVisor;
         static Sprite _staff;
         static Sprite _treasureChest;
         static Sprite _gateway;
@@ -593,6 +609,38 @@ namespace ProjectZx.Core
             TryLoadSprite(HeroEditorItems + "fire_hood", TilePixelsPerUnit) ?? GuardHelm;
         public static Sprite GraveHood => _graveHood ??=
             TryLoadSprite(HeroEditorItems + "grave_hood", TilePixelsPerUnit) ?? GuardHelm;
+        public static Sprite ThornLoop => _thornLoop ??=
+            TryLoadSprite(HeroEditorItems + "thorn_loop", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "thorn_loop", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(0);
+        public static Sprite TempestBand => _tempestBand ??=
+            TryLoadSprite(HeroEditorItems + "tempest_band", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "tempest_band", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(1);
+        public static Sprite MenderLocket => _menderLocket ??=
+            TryLoadSprite(HeroEditorItems + "mender_locket", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "mender_locket", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(2);
+        public static Sprite HexCharm => _hexCharm ??=
+            TryLoadSprite(HeroEditorItems + "hex_charm", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "hex_charm", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(3);
+        public static Sprite AegisCape => _aegisCape ??=
+            TryLoadSprite(HeroEditorItems + "aegis_cape", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "aegis_cape", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(4);
+        public static Sprite GaleCape => _galeCape ??=
+            TryLoadSprite(HeroEditorItems + "gale_cape", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "gale_cape", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(5);
+        public static Sprite WyrmCrown => _wyrmCrown ??=
+            TryLoadSprite(HeroEditorItems + "wyrm_crown", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "wyrm_crown", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(6);
+        public static Sprite OracleVisor => _oracleVisor ??=
+            TryLoadSprite(HeroEditorItems + "oracle_visor", TilePixelsPerUnit)
+            ?? TryLoadSprite(Admurin + "oracle_visor", TilePixelsPerUnit)
+            ?? CreateUniqueGearSprite(7);
         /// <summary>Camp equipment chest — Layer Lab gold lucky-box when present.</summary>
         public static Sprite TreasureChest => _treasureChest ??= LoadOrCreateTreasureChest();
         public static Sprite Gateway => _gateway ??= LoadOrCreateGateway();
@@ -3222,6 +3270,217 @@ namespace ProjectZx.Core
             tex.Apply();
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), TilePixelsPerUnit);
             sprite.name = style switch { 1 => "WarBeads", 2 => "FocusPendant", _ => "GoldChain" };
+            return sprite;
+        }
+
+        /// <summary>32×32 icons for the rarer named pieces. Each style is a different shape.</summary>
+        static Sprite CreateUniqueGearSprite(int style)
+        {
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var clear = new Color(0f, 0f, 0f, 0f);
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                tex.SetPixel(x, y, clear);
+
+            void Set(int x, int y, Color c)
+            {
+                if ((uint)x < size && (uint)y < size) tex.SetPixel(x, y, c);
+            }
+
+            void Disc(int cx, int cy, int radius, Color fill, bool edgeOnly = false)
+            {
+                var outer = radius * radius;
+                var inner = (radius - 1) * (radius - 1);
+                for (var y = cy - radius; y <= cy + radius; y++)
+                for (var x = cx - radius; x <= cx + radius; x++)
+                {
+                    var d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    if (d > outer || (edgeOnly && d < inner)) continue;
+                    Set(x, y, fill);
+                }
+            }
+
+            void Line(int x0, int y0, int x1, int y1, Color c)
+            {
+                var steps = Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0));
+                if (steps <= 0)
+                {
+                    Set(x0, y0, c);
+                    return;
+                }
+
+                for (var i = 0; i <= steps; i++)
+                {
+                    var t = i / (float)steps;
+                    Set(Mathf.RoundToInt(Mathf.Lerp(x0, x1, t)), Mathf.RoundToInt(Mathf.Lerp(y0, y1, t)), c);
+                }
+            }
+
+            switch (style)
+            {
+                case 0:
+                {
+                    var metal = new Color(0.55f, 0.42f, 0.28f, 1f);
+                    var thorn = new Color(0.72f, 0.16f, 0.14f, 1f);
+                    Disc(16, 15, 8, metal, true);
+                    Disc(16, 15, 6, new Color(0.28f, 0.2f, 0.12f, 1f), true);
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var a = i * Mathf.PI * 0.25f;
+                        var x = 16 + Mathf.RoundToInt(Mathf.Cos(a) * 11f);
+                        var y = 15 + Mathf.RoundToInt(Mathf.Sin(a) * 11f);
+                        Disc(x, y, 2, thorn);
+                    }
+
+                    break;
+                }
+                case 1:
+                {
+                    Disc(16, 15, 9, new Color(0.72f, 0.78f, 0.86f, 1f), true);
+                    Disc(16, 15, 7, new Color(0.22f, 0.32f, 0.55f, 1f), true);
+                    var bolt = new Color(0.85f, 0.95f, 1f, 1f);
+                    Line(20, 24, 14, 16, bolt);
+                    Line(14, 16, 19, 15, bolt);
+                    Line(19, 15, 12, 6, bolt);
+                    Set(15, 16, Color.white);
+                    Set(18, 15, Color.white);
+                    break;
+                }
+                case 2:
+                {
+                    var chain = new Color(0.78f, 0.66f, 0.28f, 1f);
+                    for (var y = 28; y >= 20; y -= 3)
+                    {
+                        Set(15, y, chain);
+                        Set(16, y, chain);
+                        Set(14, y - 1, chain);
+                        Set(17, y - 1, chain);
+                    }
+
+                    Disc(16, 12, 7, new Color(0.86f, 0.72f, 0.28f, 1f));
+                    Disc(16, 12, 5, new Color(0.28f, 0.62f, 0.38f, 1f));
+                    for (var y = 9; y <= 15; y++) Set(16, y, new Color(0.9f, 0.95f, 0.82f, 1f));
+                    for (var x = 13; x <= 19; x++) Set(x, 12, new Color(0.9f, 0.95f, 0.82f, 1f));
+                    break;
+                }
+                case 3:
+                {
+                    var cord = new Color(0.35f, 0.16f, 0.42f, 1f);
+                    Line(16, 29, 16, 22, cord);
+                    var gem = new Color(0.55f, 0.22f, 0.78f, 1f);
+                    var edge = new Color(0.18f, 0.06f, 0.28f, 1f);
+                    for (var y = 6; y <= 20; y++)
+                    {
+                        var span = y < 13 ? 4 + (y - 6) / 2 : 4 + (20 - y) / 2;
+                        for (var x = 16 - span; x <= 16 + span; x++)
+                            Set(x, y, x == 16 - span || x == 16 + span || y == 6 || y == 20 ? edge : gem);
+                    }
+
+                    Disc(16, 13, 2, new Color(0.95f, 0.85f, 0.25f, 1f));
+                    Set(16, 13, new Color(0.15f, 0.05f, 0.08f, 1f));
+                    break;
+                }
+                case 4:
+                {
+                    var cloth = new Color(0.28f, 0.4f, 0.62f, 1f);
+                    var dark = new Color(0.12f, 0.18f, 0.32f, 1f);
+                    for (var y = 4; y <= 26; y++)
+                    {
+                        var inset = y > 22 ? 0 : (26 - y) / 6;
+                        for (var x = 8 + inset; x <= 23 - inset; x++)
+                            Set(x, y, x == 8 + inset || x == 23 - inset ? dark : cloth);
+                    }
+
+                    for (var x = 10; x <= 21; x++) Set(x, 26, new Color(0.75f, 0.62f, 0.28f, 1f));
+                    Disc(16, 15, 4, new Color(0.82f, 0.86f, 0.92f, 1f));
+                    Disc(16, 15, 4, new Color(0.2f, 0.28f, 0.4f, 1f), true);
+                    Line(16, 18, 16, 12, dark);
+                    Line(13, 15, 19, 15, dark);
+                    break;
+                }
+                case 5:
+                {
+                    var cloth = new Color(0.55f, 0.82f, 0.72f, 1f);
+                    var dark = new Color(0.16f, 0.38f, 0.34f, 1f);
+                    for (var y = 5; y <= 26; y++)
+                    {
+                        var lean = (26 - y) / 5;
+                        for (var x = 7 + lean; x <= 20 + lean; x++)
+                            Set(x, y, cloth);
+                        Set(7 + lean, y, dark);
+                    }
+
+                    var wind = new Color(0.95f, 1f, 0.95f, 1f);
+                    Line(4, 20, 12, 18, wind);
+                    Line(5, 15, 14, 14, wind);
+                    Line(6, 10, 15, 9, wind);
+                    break;
+                }
+                case 6:
+                {
+                    var gold = new Color(0.92f, 0.72f, 0.22f, 1f);
+                    var dark = new Color(0.45f, 0.28f, 0.08f, 1f);
+                    for (var y = 8; y <= 16; y++)
+                    for (var x = 7; x <= 24; x++)
+                        Set(x, y, y == 8 || y == 16 ? dark : gold);
+                    for (var y = 17; y <= 26; y++)
+                    {
+                        Set(8, y, gold);
+                        Set(9, y, gold);
+                        Set(15, y, gold);
+                        Set(16, y, gold);
+                        Set(22, y, gold);
+                        Set(23, y, gold);
+                    }
+
+                    Disc(5, 20, 3, new Color(0.72f, 0.18f, 0.12f, 1f));
+                    Disc(26, 20, 3, new Color(0.72f, 0.18f, 0.12f, 1f));
+                    Line(16, 18, 16, 24, new Color(1f, 0.45f, 0.12f, 1f));
+                    Set(15, 23, new Color(1f, 0.85f, 0.3f, 1f));
+                    Set(17, 22, new Color(1f, 0.85f, 0.3f, 1f));
+                    break;
+                }
+                default:
+                {
+                    var steel = new Color(0.68f, 0.72f, 0.78f, 1f);
+                    var dark = new Color(0.22f, 0.24f, 0.3f, 1f);
+                    for (var y = 8; y <= 24; y++)
+                    for (var x = 6; x <= 25; x++)
+                    {
+                        var dx = x - 15.5f;
+                        var dy = y - 14f;
+                        if (dx * dx * 0.7f + dy * dy <= 70f)
+                            Set(x, y, y > 21 ? new Color(0.86f, 0.9f, 0.94f, 1f) : steel);
+                    }
+
+                    for (var y = 12; y <= 16; y++)
+                    for (var x = 8; x <= 23; x++)
+                        Set(x, y, new Color(0.35f, 0.85f, 0.95f, 1f));
+                    Disc(16, 20, 2, new Color(0.45f, 0.95f, 1f, 1f));
+                    Set(16, 20, dark);
+                    for (var x = 8; x <= 23; x++) Set(x, 8, dark);
+                    break;
+                }
+            }
+
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), TilePixelsPerUnit);
+            sprite.name = style switch
+            {
+                0 => "ThornLoop",
+                1 => "TempestBand",
+                2 => "MenderLocket",
+                3 => "HexCharm",
+                4 => "AegisCape",
+                5 => "GaleCape",
+                6 => "WyrmCrown",
+                _ => "OracleVisor"
+            };
             return sprite;
         }
 

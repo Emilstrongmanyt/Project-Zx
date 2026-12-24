@@ -20,6 +20,8 @@ namespace ProjectZx.HeroEditor
             EquipmentId.IronweaveCape => "FantasyHeroes.Basic.Cape.RoyalCape [Paint]",
             EquipmentId.BatCape => "FantasyHeroes.Basic.Cape.BatCape [Paint]",
             EquipmentId.VampireCape => "FantasyHeroes.Basic.Cape.VampireCape [Paint]",
+            EquipmentId.AegisCape => "FantasyHeroes.Basic.Cape.HeroicCape2 [Paint]",
+            EquipmentId.GaleCape => "FantasyHeroes.Basic.Cape.GrandmaCape [Paint]",
             _ => null
         };
 
@@ -34,6 +36,8 @@ namespace ProjectZx.HeroEditor
             EquipmentId.BastionHelm => "FantasyHeroes.Knights.Helmet.EliteKnightHelm",
             EquipmentId.FireHood => "FantasyHeroes.Basic.Helmet.FireAdeptHood",
             EquipmentId.GraveHood => "FantasyHeroes.Basic.Helmet.NecromancerHood",
+            EquipmentId.WyrmCrown => "FantasyHeroes.Basic.Helmet.ManticoreHelmet",
+            EquipmentId.OracleVisor => "FantasyHeroes.Basic.Helmet.VisorKnightHelm [Paint]",
             _ => null
         };
     }

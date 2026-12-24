@@ -220,8 +220,10 @@ namespace ProjectZx.Player
         {
             var stats = GetComponent<PlayerStats>();
             var runSpeed = stats != null ? stats.RunSpeedMultiplier : 1f;
+            var hpRatio = stats != null && stats.MaxHp > 0 ? (float)stats.CurrentHp / stats.MaxHp : 1f;
             return baseSpeed * GameSave.SpeedMultiplier * runSpeed
                    * EquipmentCatalog.CombinedMoveSpeedMultiplier()
+                   * EquipmentCatalog.LowHealthMoveMultiplier(hpRatio)
                    * HeroTalentController.MoveSpeedMultiplier;
         }
 

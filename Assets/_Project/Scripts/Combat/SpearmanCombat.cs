@@ -185,7 +185,7 @@ namespace ProjectZx.Combat
                 if (!_whirlwindDamageApplied && progress >= 0.5f)
                 {
                     _whirlwindDamageApplied = true;
-                    MeleeAttackVfx.Slash(transform.position, _thrustDir);
+                    MeleeAttackVfx.Slash(transform.position, _thrustDir, new Color(1f, 0.92f, 0.48f, 0.96f), 0.80f);
                     DamageEnemiesInWhirlwindArc(WhirlwindAttackRange);
                 }
             }
@@ -210,7 +210,7 @@ namespace ProjectZx.Combat
                 if (!_standardDamageApplied && progress >= 0.45f)
                 {
                     _standardDamageApplied = true;
-                    MeleeAttackVfx.Thrust(transform.position, _thrustDir);
+                    MeleeAttackVfx.Thrust(transform.position, _thrustDir, new Color(1f, 0.94f, 0.55f, 0.96f), 0.80f);
                     DamagePrimaryTarget(BaseAttackRange);
                 }
             }

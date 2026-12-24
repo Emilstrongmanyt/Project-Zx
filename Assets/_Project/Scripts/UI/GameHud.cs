@@ -26,6 +26,7 @@ namespace ProjectZx.UI
         Image _hpFill;
         Image _xpFill;
         Text _bannerText;
+        GameObject _bannerPlate;
         Text _levelUpTitle;
         Text _epicTitle;
         Text _achievementToastTitle;
@@ -138,11 +139,7 @@ namespace ProjectZx.UI
             BuildHudDpsChip(canvasGo.transform, new Vector2(SafeLeft, -SafeTop - 208f));
             BuildObjectiveTracker(canvasGo.transform);
 
-            _bannerText = CreateText(canvasGo.transform, "", 36, Vector2.zero, TextAnchor.MiddleCenter);
-            _bannerText.rectTransform.sizeDelta = new Vector2(1500f, 110f);
-            _bannerText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _bannerText.verticalOverflow = VerticalWrapMode.Overflow;
-            _bannerText.color = new Color(1f, 0.85f, 0.3f);
+            BuildAnnouncementBanner(canvasGo.transform);
 
             _levelUpPanel = BuildLevelUpPanel(canvasGo.transform);
             _epicPanel = BuildEpicTalentPanel(canvasGo.transform);
@@ -1009,8 +1006,8 @@ namespace ProjectZx.UI
             if (_bannerTimer > 0f && !_stickyBanner)
             {
                 _bannerTimer -= Time.deltaTime;
-                if (_bannerTimer <= 0f && _bannerText != null)
-                    _bannerText.text = "";
+                if (_bannerTimer <= 0f)
+                    PresentBanner(null, 0f, sticky: false);
             }
         }
 
@@ -1057,51 +1054,83 @@ namespace ProjectZx.UI
 
         public void SetRoundComplete(int round)
         {
-            _bannerText.text = $"Round {round} cleared!";
-            _bannerTimer = 2f;
+            PresentBanner($"Round {round} cleared!", 2f, sticky: false);
         }
 
         public void ShowBanner(string message, float duration = 2f)
         {
-            if (_bannerText == null || string.IsNullOrEmpty(message)) return;
-            _stickyBanner = false;
-            _bannerText.text = message;
-            _bannerTimer = duration;
+            if (string.IsNullOrEmpty(message)) return;
+            PresentBanner(message, duration, sticky: false);
         }
 
         /// <summary>Stage-hold portal guidance — stays until cleared or a normal banner replaces it.</summary>
         public void ShowStickyBanner(string message)
         {
-            if (_bannerText == null || string.IsNullOrEmpty(message)) return;
-            _stickyBanner = true;
-            _bannerText.text = message;
-            _bannerTimer = 9999f;
+            if (string.IsNullOrEmpty(message)) return;
+            PresentBanner(message, 9999f, sticky: true);
             RefreshObjectiveTracker(force: true);
         }
 
         public void ClearStickyBanner()
         {
-            _stickyBanner = false;
-            _bannerTimer = 0f;
-            if (_bannerText != null)
-                _bannerText.text = "";
+            PresentBanner(null, 0f, sticky: false);
         }
 
         public void ShowWaveIncoming(int wave = 1, int totalWaves = 1)
         {
-            _bannerText.text = totalWaves > 1
-                ? $"Wave {wave}/{totalWaves} — Zombies incoming!"
-                : "Zombies incoming!";
-            _bannerTimer = totalWaves > 1 ? 1.8f : 1.5f;
+            PresentBanner(
+                totalWaves > 1 ? $"Wave {wave}/{totalWaves} — Zombies incoming!" : "Zombies incoming!",
+                totalWaves > 1 ? 1.8f : 1.5f,
+                sticky: false);
         }
 
         public void ShowBossWarning(bool stageBoss = false)
         {
+            string message;
             if (stageBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Crypt)
-                _bannerText.text = "MINOTAUR — STAGE BOSS!";
+                message = "MINOTAUR — STAGE BOSS!";
             else
-                _bannerText.text = stageBoss ? "STAGE BOSS!" : "BOSS INCOMING!";
-            _bannerTimer = 2.5f;
+                message = stageBoss ? "STAGE BOSS!" : "BOSS INCOMING!";
+            PresentBanner(message, 2.5f, sticky: false);
+        }
+
+        void BuildAnnouncementBanner(Transform parent)
+        {
+            var plate = new GameObject("AnnouncementBanner");
+            plate.transform.SetParent(parent, false);
+            var rect = plate.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -SafeTop - 268f);
+            rect.sizeDelta = new Vector2(680f, 78f);
+
+            var bg = plate.AddComponent<Image>();
+            bg.color = new Color(0.05f, 0.04f, 0.03f, 0.9f);
+            bg.raycastTarget = false;
+
+            _bannerText = CreatePanelText(plate.transform, "", 29, Vector2.zero, new Vector2(640f, 64f));
+            _bannerText.color = new Color(0.98f, 0.94f, 0.84f);
+            _bannerText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _bannerText.verticalOverflow = VerticalWrapMode.Truncate;
+            var outline = _bannerText.gameObject.AddComponent<Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.useGraphicAlpha = false;
+
+            _bannerPlate = plate;
+            plate.SetActive(false);
+        }
+
+        void PresentBanner(string message, float duration, bool sticky)
+        {
+            if (_bannerText == null) return;
+            var show = !string.IsNullOrEmpty(message);
+            _stickyBanner = show && sticky;
+            _bannerTimer = show ? duration : 0f;
+            _bannerText.text = show ? message : "";
+            if (_bannerPlate != null)
+                _bannerPlate.SetActive(show);
         }
 
         static void CreateUiIcon(Transform parent, Sprite sprite, Vector2 pos, Vector2 size, TextAnchor anchor)

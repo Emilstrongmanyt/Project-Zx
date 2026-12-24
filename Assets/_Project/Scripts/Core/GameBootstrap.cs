@@ -264,7 +264,7 @@ namespace ProjectZx.Core
         {
             if (!GameSave.InsideMapUnlocked) return;
 
-            GameFactory.ReserveClearing(new Vector2(0f, -8.85f), 1.9f);
+            GameFactory.ReserveClearing(new Vector2(0f, -7.85f), 1.9f);
             GameFactory.ReserveClearing(new Vector2(-10.6f, 0.2f), 2.15f);
             GameFactory.ReserveClearing(new Vector2(5.9f, -6.2f), 1.2f);
 
@@ -322,7 +322,7 @@ namespace ProjectZx.Core
 
             // The castle ring replaces this smaller south gate.
             if (!GameSave.UnlimitedMapUnlocked)
-                PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -8.85f), 2.8f, true);
+                PlaceCampSupply("CampGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, -7.85f), 2.8f, true);
             PlaceCampSupply("CampWell", "prop_18_TX_Props_Well", new Vector3(-10.6f, 0.35f), 2.15f, true);
             PlaceCampSupply("CampPotA", "prop_08_TX_Props_Pot_A", new Vector3(-9.7f, -0.55f), 1.25f);
             PlaceCampSupply("CampPotB", "prop_09_TX_Props_Pot_B", new Vector3(-11.45f, -0.15f), 1.2f);
@@ -384,7 +384,7 @@ namespace ProjectZx.Core
             PlaceCampSupply("CampCastleGateEast", "prop_15_TX_Props_Brick_03", new Vector3(1.15f, south, 0f), scale, true);
             PlaceCampSupply("CampCastleGateWestInner", "prop_15_TX_Props_Brick_03", new Vector3(-1.15f, south + inset, 0f), scale, true);
             PlaceCampSupply("CampCastleGateEastInner", "prop_15_TX_Props_Brick_03", new Vector3(1.15f, south + inset, 0f), scale, true);
-            PlaceCampSupply("CampCastleGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, south + inset * 0.5f), 3.5f, true);
+            PlaceCampSupply("CampCastleGate", "prop_16_TX_Props_Wooden_Gate", new Vector3(0f, south + inset * 0.5f + 1f), 3.5f, true);
             PlaceCampSupply("CampCastleCornerNW", "rock_21_TX_Props_Pillar", new Vector3(west, north), 2.45f, true);
             PlaceCampSupply("CampCastleCornerNE", "rock_21_TX_Props_Pillar", new Vector3(east, north), 2.45f, true);
             PlaceCampSupply("CampCastleCornerSW", "rock_21_TX_Props_Pillar", new Vector3(west, south), 2.45f, true);

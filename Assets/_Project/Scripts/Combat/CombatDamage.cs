@@ -38,6 +38,17 @@ namespace ProjectZx.Combat
             else if (kindle && damage > 0)
                 target.ApplyIgnite(Mathf.Max(1, Mathf.RoundToInt(damage * 0.35f)));
 
+            if (!attacker.IsCompanion && damage > 0 && !target.IsSlowImmune
+                && UnityEngine.Random.value < EquipmentCatalog.HexChillChance())
+                target.ApplyChill(1.2f);
+
+            if (!attacker.IsCompanion && isCrit)
+            {
+                var critHeal = EquipmentCatalog.CritHealAmount();
+                if (critHeal > 0)
+                    attacker.Heal(critHeal);
+            }
+
             // Bloodletting epic: 20% of hit as bleed over 2s.
             if (attacker.RunBloodletting && damage > 0)
                 target.ApplyBleed(damage);

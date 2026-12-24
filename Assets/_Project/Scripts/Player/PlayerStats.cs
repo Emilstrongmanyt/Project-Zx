@@ -241,6 +241,7 @@ namespace ProjectZx.Player
         float _ironVeilCooldown;
         float _invulnTimer;
         float _hexTimer;
+        float _tempestTimer;
         int _phoenixChargesRemaining;
         int _selfBleedDamageRemaining;
         int _selfBleedTicksRemaining;
@@ -445,6 +446,8 @@ namespace ProjectZx.Player
                 _invulnTimer -= Time.deltaTime;
             if (_hexTimer > 0f)
                 _hexTimer = Mathf.Max(0f, _hexTimer - Time.deltaTime);
+            if (_tempestTimer > 0f)
+                _tempestTimer = Mathf.Max(0f, _tempestTimer - Time.deltaTime);
 
             _timeSinceDamaged += Time.deltaTime;
 
@@ -506,7 +509,7 @@ namespace ProjectZx.Player
                 : Mathf.Max(1, _selfBleedDamageRemaining / ticksLeft);
             _selfBleedDamageRemaining = Mathf.Max(0, _selfBleedDamageRemaining - tickDamage);
             _selfBleedTicksRemaining--;
-            ApplyDirectHpLoss(tickDamage, isBleed: true);
+            ApplyDirectHpLoss(tickDamage, isBleed: true, out _);
         }
 
         /// <summary>Bloodletting: 20% of a hit as self-bleed over 2 seconds (2 ticks).</summary>
@@ -585,14 +588,39 @@ namespace ProjectZx.Player
             _hexTimer = Mathf.Max(_hexTimer, seconds);
         }
 
-        public void TakeDamage(int amount, EnemyActor source = null)
+        /// <summary>
+        /// Enemy bolts. Melee heroes take 30% less. Aegis and Thorn Loop apply here.
+        /// </summary>
+        public void TakeProjectileDamage(int amount, EnemyActor source)
         {
-            if (IsDead || amount <= 0 || IsCompanion) return;
-            if (_invulnTimer > 0f) return;
+            if (amount <= 0 || IsDead) return;
+            if (!IsCompanion && IsMeleeClass)
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.7f));
+            var reduction = EquipmentCatalog.CombinedProjectileReduction();
+            if (reduction > 0f)
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * (1f - Mathf.Clamp01(reduction))));
+            var thorns = EquipmentCatalog.ProjectileThornsFraction();
+            var landed = TakeDamage(amount, source);
+            if (landed && thorns > 0f && source != null && source.IsAlive)
+                source.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(amount * thorns)));
+        }
+
+        public void OnEnemyDefeated()
+        {
+            if (IsDead || IsCompanion) return;
+            var heal = EquipmentCatalog.HealOnKillAmount();
+            if (heal > 0)
+                Heal(heal);
+        }
+
+        public bool TakeDamage(int amount, EnemyActor source = null)
+        {
+            if (IsDead || amount <= 0 || IsCompanion) return false;
+            if (_invulnTimer > 0f) return false;
             if (HeroTalentController.IsAbsorbing)
             {
                 FloatingDamageNumber.SpawnBlock(transform.position);
-                return;
+                return false;
             }
 
             if (RunShieldUnlocked && _shieldReady)
@@ -601,7 +629,7 @@ namespace ProjectZx.Player
                 _shieldCooldown = ShieldCooldownSeconds;
                 FloatingDamageNumber.SpawnBlock(transform.position);
                 ReflectPaladinBlock(amount, source);
-                return;
+                return false;
             }
 
             // Chance block: run talents + equipped capes (hard cap 50% total).
@@ -611,7 +639,7 @@ namespace ProjectZx.Player
                 _timeSinceDamaged = 0f;
                 FloatingDamageNumber.SpawnBlock(transform.position);
                 ReflectPaladinBlock(amount, source);
-                return;
+                return false;
             }
 
             if (GameSave.ThickHideLevel > 0)
@@ -648,21 +676,23 @@ namespace ProjectZx.Player
                 if (amount <= 0)
                 {
                     _timeSinceDamaged = 0f;
-                    return;
+                    return false;
                 }
             }
 
             // If Phoenix consumed the lethal hit, do not re-apply Bloodletting from that blow.
-            var revived = ApplyDirectHpLoss(amount, isBleed: false);
-            if (!revived && !IsDead)
+            var landed = ApplyDirectHpLoss(amount, isBleed: false, out var revived);
+            if (landed && !revived && !IsDead)
                 ApplySelfBleedFromHit(amount);
+            return landed;
         }
 
         /// <summary>
-        /// Applies HP loss. Returns true if Phoenix Heart prevented death on this hit.
+        /// Applies HP loss. Returns true when the hit actually reduced HP, killed, or was caught by Phoenix.
         /// </summary>
-        bool ApplyDirectHpLoss(int amount, bool isBleed)
+        bool ApplyDirectHpLoss(int amount, bool isBleed, out bool revived)
         {
+            revived = false;
             if (IsDead || amount <= 0 || IsCompanion) return false;
             if (_invulnTimer > 0f) return false;
             if (HeroTalentController.IsAbsorbing)
@@ -683,14 +713,19 @@ namespace ProjectZx.Player
             if (nextHp <= 0)
             {
                 if (TryTriggerPhoenixHeart())
+                {
+                    revived = true;
                     return true;
+                }
 
                 CurrentHp = 0;
                 Die();
-                return false;
+                return true;
             }
 
             CurrentHp = nextHp;
+            if (!IsCompanion && EquipmentCatalog.HasTempestBand())
+                _tempestTimer = 4f;
 
             var maxCharges = GameSave.SecondWindMaxCharges;
             if (maxCharges > 0
@@ -701,7 +736,7 @@ namespace ProjectZx.Player
                 Heal(Mathf.Max(1, Mathf.RoundToInt(MaxHp * 0.3f)));
             }
 
-            return false;
+            return true;
         }
 
         /// <summary>
@@ -1450,7 +1485,8 @@ namespace ProjectZx.Player
             * WeaponCatalog.AttackSpeedMultiplier()
             * (IsBerserkActive ? 1f + RunBerserkBonus : 1f)
             * (IsStandingFirmActive ? Mathf.Pow(StandingFirmMultiplier, RunStandingFirmStacks) : 1f)
-            * HeroTalentController.AttackSpeedMultiplier;
+            * HeroTalentController.AttackSpeedMultiplier
+            * (_tempestTimer > 0f && EquipmentCatalog.HasTempestBand() ? EquipmentCatalog.TempestAttackSpeed : 1f);
 
         /// <summary>Brief i-frames after talent/epic picks so the player can reposition safely.</summary>
         public void GrantTalentSelectionIFrames(float seconds = 1f)

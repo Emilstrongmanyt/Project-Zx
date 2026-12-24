@@ -189,7 +189,7 @@ namespace ProjectZx.Combat
         void ApplyArcHit()
         {
             _hitsApplied++;
-            MeleeAttackVfx.Slash(transform.position, _slashDir);
+            MeleeAttackVfx.Slash(transform.position, _slashDir, new Color(1f, 0.32f, 0.26f, 0.96f), 0.70f);
             if (_hitsApplied > 1)
                 AudioManager.Instance?.PlaySwingSfx();
 

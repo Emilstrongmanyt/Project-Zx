@@ -76,7 +76,7 @@ namespace ProjectZx.Combat
             if (stats == null || stats.IsDead) return;
 
             _hit = true;
-            stats.TakeDamage(_damage, _source);
+            stats.TakeProjectileDamage(_damage, _source);
             Destroy(gameObject);
         }
     }
