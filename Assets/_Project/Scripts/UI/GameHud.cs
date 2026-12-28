@@ -35,6 +35,13 @@ namespace ProjectZx.UI
         GameObject _epicPanel;
         GameObject _retreatPanel;
         GameObject _runResultsPanel;
+        GameObject _fieldQuestPanel;
+        Text _fieldQuestTitle;
+        Text _fieldQuestBody;
+        QuestId _fieldQuestReady;
+        QuestId _fieldQuestFollow;
+        System.Action<bool> _fieldQuestClosed;
+        bool _fieldQuestOpen;
         GameObject _achievementToast;
         Transform _choiceButtonRoot;
         Transform _epicChoiceRoot;
@@ -72,8 +79,8 @@ namespace ProjectZx.UI
         public bool IsChoosingUpgrade => _choosingLevelUp || _choosingEpic;
         public bool IsRetreatMenuOpen => _retreatPanel != null && _retreatPanel.activeSelf;
         public bool IsRunResultsOpen => _runResultsOpen;
-        /// <summary>Talent pick, retreat, or death results — freezes combat and blocks movement.</summary>
-        public bool IsGamePaused => IsChoosingUpgrade || IsRetreatMenuOpen || IsRunResultsOpen;
+        /// <summary>Talent pick, quest handoff, retreat, or death results — freezes combat and blocks movement.</summary>
+        public bool IsGamePaused => IsChoosingUpgrade || _fieldQuestOpen || IsRetreatMenuOpen || IsRunResultsOpen;
 
         void Awake()
         {
@@ -144,6 +151,7 @@ namespace ProjectZx.UI
             _levelUpPanel = BuildLevelUpPanel(canvasGo.transform);
             _epicPanel = BuildEpicTalentPanel(canvasGo.transform);
             _retreatPanel = BuildRetreatPanel(canvasGo.transform);
+            _fieldQuestPanel = BuildFieldQuestPanel(canvasGo.transform);
             _runResultsPanel = BuildRunResultsPanel(canvasGo.transform);
             _achievementToast = BuildAchievementToast(canvasGo.transform);
             CreateRetreatButton(canvasGo.transform);
@@ -274,7 +282,7 @@ namespace ProjectZx.UI
 
         void FlushPendingAchievementToasts()
         {
-            if (_pendingAchievementToasts.Count == 0 || IsChoosingUpgrade) return;
+            if (_pendingAchievementToasts.Count == 0 || IsChoosingUpgrade || _fieldQuestOpen) return;
             ShowAchievementToast(_pendingAchievementToasts.Dequeue());
         }
 
@@ -348,9 +356,87 @@ namespace ProjectZx.UI
             return panel;
         }
 
+        GameObject BuildFieldQuestPanel(Transform parent)
+        {
+            var panel = CreateDialogPanel(parent, "FieldQuestPanel", Vector2.zero, new Vector2(760, 760), ArtLibrary.ChallengeBoardUi);
+            _fieldQuestTitle = CreatePanelText(panel.transform, "Quest", 36, new Vector2(0, 310), new Vector2(680, 52));
+            _fieldQuestTitle.color = new Color(1f, 0.9f, 0.55f);
+            _fieldQuestBody = CreatePanelText(panel.transform, "", 22, new Vector2(0, 20), new Vector2(660, 460));
+            _fieldQuestBody.alignment = TextAnchor.UpperCenter;
+            _fieldQuestBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _fieldQuestBody.verticalOverflow = VerticalWrapMode.Truncate;
+            _fieldQuestBody.color = new Color(0.94f, 0.95f, 0.98f);
+            CreateHudButton(panel.transform, "Turn in", new Vector2(-150, -300), ConfirmFieldQuest);
+            CreateHudButton(panel.transform, "Not now", new Vector2(150, -300), () => CloseFieldQuest(false));
+            panel.SetActive(false);
+            return panel;
+        }
+
+        /// <summary>
+        /// Pauses the run the same way a level-up does. The callback runs after the panel closes.
+        /// </summary>
+        public bool OpenFieldQuest(QuestId ready, QuestId follow, System.Action<bool> onClosed)
+        {
+            if (_fieldQuestPanel == null || _fieldQuestOpen || IsGamePaused) return false;
+            if (QuestCatalog.GetProgress(ready) != QuestProgress.ReadyToTurnIn) return false;
+
+            _fieldQuestReady = ready;
+            _fieldQuestFollow = follow;
+            _fieldQuestClosed = onClosed;
+            _fieldQuestOpen = true;
+            Time.timeScale = 0f;
+            FloatingDamageNumber.ClearAll();
+            SuppressAchievementToastForTalentMenu();
+            if (_fieldQuestTitle != null)
+                _fieldQuestTitle.text = QuestCatalog.GetGiverDisplayName(ready);
+            if (_fieldQuestBody != null)
+                _fieldQuestBody.text = QuestCatalog.BuildFieldHandoffBody(ready, follow);
+            _fieldQuestPanel.transform.SetAsLastSibling();
+            _fieldQuestPanel.SetActive(true);
+            return true;
+        }
+
+        void ConfirmFieldQuest()
+        {
+            if (!QuestCatalog.TryTurnIn(_fieldQuestReady, out _))
+            {
+                if (_fieldQuestBody != null)
+                    _fieldQuestBody.text = "This report is not ready yet.";
+                return;
+            }
+
+            string followNote = null;
+            if (QuestCatalog.GetProgress(_fieldQuestFollow) == QuestProgress.Available
+                && QuestCatalog.TryAccept(_fieldQuestFollow)
+                && QuestCatalog.GetProgress(_fieldQuestFollow) == QuestProgress.ReadyToTurnIn
+                && QuestCatalog.TryTurnIn(_fieldQuestFollow, out var followGold)
+                && QuestCatalog.TryGet(_fieldQuestFollow, out var followDef))
+            {
+                followNote = $"{followDef.Title} complete. +{followGold} gold.";
+            }
+
+            CloseFieldQuest(true);
+            if (!string.IsNullOrEmpty(followNote))
+                ShowBanner(followNote, 3.2f);
+        }
+
+        void CloseFieldQuest(bool accepted)
+        {
+            _fieldQuestOpen = false;
+            if (_fieldQuestPanel != null)
+                _fieldQuestPanel.SetActive(false);
+            if (!IsChoosingUpgrade && !IsRetreatMenuOpen && !IsRunResultsOpen)
+                GameSave.ApplySurvivalTimeScale();
+            var closed = _fieldQuestClosed;
+            _fieldQuestClosed = null;
+            closed?.Invoke(accepted);
+            if (!IsGamePaused)
+                FlushPendingAchievementToasts();
+        }
+
         void ShowRetreatConfirm()
         {
-            if (IsChoosingUpgrade || IsRunResultsOpen || _stats == null || _stats.IsDead) return;
+            if (IsChoosingUpgrade || IsRunResultsOpen || _fieldQuestOpen || _stats == null || _stats.IsDead) return;
             Time.timeScale = 0f;
             FloatingDamageNumber.ClearAll();
             SuppressAchievementToastForTalentMenu();
@@ -640,7 +726,7 @@ namespace ProjectZx.UI
         {
             if (_retreatPanel != null)
                 _retreatPanel.SetActive(false);
-            if (!IsChoosingUpgrade && !IsRunResultsOpen)
+            if (!IsChoosingUpgrade && !IsRunResultsOpen && !_fieldQuestOpen)
                 GameSave.ApplySurvivalTimeScale();
         }
 
@@ -913,8 +999,6 @@ namespace ProjectZx.UI
             // Phoenix needs a clear "armed" signal so players know the revive is ready.
             if (choice == EpicTalentId.PhoenixHeart)
                 ShowBanner("Phoenix Heart armed — first death revives you!", 2.8f);
-            else
-                ShowBanner($"{EpicTalentCatalog.GetTitle(choice)}!", 2f);
 
             if (_stats.PendingEpicChoices > 0)
             {
@@ -939,7 +1023,7 @@ namespace ProjectZx.UI
 
         void ResumeAfterTalentSelection()
         {
-            if (!IsRetreatMenuOpen && !IsRunResultsOpen)
+            if (!IsRetreatMenuOpen && !IsRunResultsOpen && !_fieldQuestOpen)
                 GameSave.ApplySurvivalTimeScale();
             _stats?.GrantTalentSelectionIFrames(1f);
             FlushPendingAchievementToasts();

@@ -35,7 +35,7 @@ namespace ProjectZx.World
             if (GameSave.HasPrestiged)
             {
                 GameSave.CinderfenMapUnlocked = true;
-                unlockSummary = "Cinderfen is open.\nThe Endless Front stays shut.\nWarden Sable is at camp.";
+                unlockSummary = "Cinderfen is open.\nWarden Sable is at camp.";
             }
             else
             {

@@ -357,10 +357,10 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition BramsRoad = new(
             QuestId.BramsRoad,
             "The Second Road",
-            "I am Bram. The dark gift took the roads, the gold, and the ranks. It did not take the dead. Walk the ossuary again and kill the round 50 Minotaur. The Front will not open. Come back and I will point you at the fen.",
-            "Silent Ossuary round 50. Kill the Minotaur. The Front stays shut. That is the bargain.",
+            "I am Bram. The dark gift took the roads, the gold, and the ranks. It did not take the dead. Walk the ossuary again and kill the round 50 Minotaur. Come back and I will point you at the fen.",
+            "Silent Ossuary round 50. Kill the Minotaur, then take the gate to Cinderfen.",
             "The beast is down and the gate is taken. Cinderfen is open. Warden Sable stands on the west side of camp.",
-            "Sable has the fen. Round 60 is the gate. The Front is still not yours.",
+            "Sable has the fen. Round 60 opens the Hollow Choir.",
             "In progress  ·  Kill the Silent Ossuary round 50 Minotaur",
             1200,
             () => GameSave.HasPrestiged);
@@ -379,7 +379,7 @@ namespace ProjectZx.Core
         public static readonly QuestDefinition SablesGate = new(
             QuestId.SablesGate,
             "The Fen Gate",
-            "Round 60 is the lord of that ash. Kill it and take the gate. The choir is under the fen, and the Front does not open from here.",
+            "Round 60 is the lord of that ash. Kill it and take the gate. That opens the Hollow Choir.",
             "Cinderfen round 60. Kill the boss and take the gate if it is still there, then talk to me.",
             "The fen gate is open. Take the gold. Cantor Iseult stands once the choir lets her. Round 70 is her silence, and only that opens the Front.",
             "I keep the west post. The choir is Iseult's.",
@@ -945,7 +945,7 @@ namespace ProjectZx.Core
             if (pool == BrenQuestIds)
             {
                 if (GameSave.HasPrestiged && !GameSave.UnlimitedMapUnlocked)
-                    return "The Front is shut. Clear Cinderfen and the Hollow Choir. Then I will open the maps.";
+                    return "Clear Cinderfen and the Hollow Choir. Then I will open the maps.";
                 return finished
                     ? "The watch is filed. Come back if the Front stirs toward the fire again."
                     : "No briefing yet. The Front opens after the ossuary. That is the war's last open wound.";
@@ -953,7 +953,7 @@ namespace ProjectZx.Core
             if (pool == BramQuestIds)
                 return finished
                     ? "The second road is marked. Sable has the fen. I have nothing more to ask."
-                    : "The Front stays shut. Walk the ossuary again, then I will point you at the fen.";
+                    : "Walk the ossuary again. The gate there opens Cinderfen.";
             if (pool == SableQuestIds)
                 return finished
                     ? "I keep the west post. The choir is Iseult's."
@@ -1573,6 +1573,73 @@ namespace ProjectZx.Core
                 NotifyUnlimitedRound(round);
         }
 
+        /// <summary>A finished task whose giver also has the next task, so it can be handed off in the run.</summary>
+        public readonly struct FieldQuestHandoff
+        {
+            public QuestId Ready { get; }
+            public QuestId Follow { get; }
+
+            public FieldQuestHandoff(QuestId ready, QuestId follow)
+            {
+                Ready = ready;
+                Follow = follow;
+            }
+        }
+
+        static readonly (SurvivalMapKind Map, QuestId Ready, QuestId Follow)[] FieldHandoffRules =
+        {
+            (SurvivalMapKind.Outside, QuestId.KaelsRecon, QuestId.KaelsFlank),
+            (SurvivalMapKind.Outside, QuestId.MirasStock, QuestId.MirasWardrobe),
+            (SurvivalMapKind.Outside, QuestId.GrandWizardsPeril, QuestId.WardensPath),
+            (SurvivalMapKind.Inside, QuestId.NessasSalve, QuestId.NessasLongBrew),
+            (SurvivalMapKind.Dungeon, QuestId.GarricksAnvil, QuestId.GarricksEdge),
+            (SurvivalMapKind.Crypt, QuestId.TovesChart, QuestId.TovesDepths),
+            (SurvivalMapKind.Unlimited, QuestId.BrensWatch, QuestId.BrensLongWatch),
+            (SurvivalMapKind.Unlimited, QuestId.CorvinsOmen, QuestId.CorvinsShade),
+            (SurvivalMapKind.Unlimited, QuestId.CorvinsShade, QuestId.AshCrownRising),
+            (SurvivalMapKind.Cinderfen, QuestId.SablesFen, QuestId.SablesGate),
+            (SurvivalMapKind.HollowChoir, QuestId.IseultsVerse, QuestId.IseultsSilence)
+        };
+
+        static readonly List<FieldQuestHandoff> FieldHandoffBuffer = new();
+
+        /// <summary>
+        /// Ready quests on this map whose next task opens the moment they are turned in.
+        /// The returned list is reused on the next call.
+        /// </summary>
+        public static List<FieldQuestHandoff> GetFieldHandoffs(SurvivalMapKind map)
+        {
+            FieldHandoffBuffer.Clear();
+            for (var i = 0; i < FieldHandoffRules.Length; i++)
+            {
+                var rule = FieldHandoffRules[i];
+                if (rule.Map != map) continue;
+                TryAddFieldHandoff(rule.Ready, rule.Follow);
+            }
+
+            if (map == SurvivalMapKind.Inside
+                && GameSave.QuestBrensWatchCompleted)
+            {
+                TryAddFieldHandoff(QuestId.GreyWizardsCrow, QuestId.CorvinsOmen);
+            }
+
+            return FieldHandoffBuffer;
+        }
+
+        static void TryAddFieldHandoff(QuestId ready, QuestId follow)
+        {
+            if (GetProgress(ready) != QuestProgress.ReadyToTurnIn) return;
+            if (GetProgress(follow) == QuestProgress.Completed) return;
+            FieldHandoffBuffer.Add(new FieldQuestHandoff(ready, follow));
+        }
+
+        public static string BuildFieldHandoffBody(QuestId ready, QuestId follow)
+        {
+            var body = GetQuestBodyText(ready, QuestProgress.ReadyToTurnIn);
+            if (!TryGet(follow, out var next)) return body;
+            return $"{body}\n\nNext: {next.Title}\n{next.ActiveStatusHint}";
+        }
+
         public static bool ShouldSpawnDarkBird(SurvivalMapKind mapKind, int round)
         {
             if (mapKind != SurvivalMapKind.Inside) return false;
@@ -1606,10 +1673,10 @@ namespace ProjectZx.Core
             {
                 return progress switch
                 {
-                    QuestProgress.Available => "The ossuary was quiet once. The gift woke the stone under it. Kill the round 50 Minotaur again. The gate will not open the Front. It opens the fen.",
-                    QuestProgress.Active => "Silent Ossuary round 50. The Minotaur again. Do not look for Bren's gate.",
-                    QuestProgress.ReadyToTurnIn => "You silenced it. The Front is still shut. Bram and Sable have the next road. Take the gold.",
-                    QuestProgress.Completed => "The vigil held a second time. The Front is not my gate anymore.",
+                    QuestProgress.Available => "The ossuary was quiet once. The gift woke the stone under it. Kill the round 50 Minotaur again. The gate opens Cinderfen.",
+                    QuestProgress.Active => "Silent Ossuary round 50. The Minotaur again. The gate opens Cinderfen.",
+                    QuestProgress.ReadyToTurnIn => "You silenced it. Cinderfen is open. Bram and Sable have the next road. Take the gold.",
+                    QuestProgress.Completed => "The vigil held a second time. Cinderfen is the next road.",
                     _ => "Come back when you are ready for a new task."
                 };
             }
@@ -1618,21 +1685,21 @@ namespace ProjectZx.Core
                 && progress == QuestProgress.ReadyToTurnIn
                 && !GameSave.CryptSurvivalCleared)
             {
-                return "The beast is down. Take the gate it dropped. That is what opens Cinderfen. The Front stays shut.";
+                return "The beast is down. Take the gate it dropped. That opens Cinderfen.";
             }
 
             if (id == QuestId.SablesGate
                 && progress == QuestProgress.ReadyToTurnIn
                 && !GameSave.CinderfenSurvivalCleared)
             {
-                return "The lord is down. Take the gate it dropped. The choir is not open until you do.";
+                return "The lord is down. Take the gate it dropped. That opens the Hollow Choir.";
             }
 
             if (id == QuestId.IseultsSilence
                 && progress == QuestProgress.ReadyToTurnIn
                 && !GameSave.HollowChoirSurvivalCleared)
             {
-                return "The thing is down. Take the gate it dropped. The Front is not open until you do.";
+                return "The thing is down. Take the gate it dropped. That opens the Endless Front.";
             }
 
             if (id == QuestId.GreyWizardsCrow && progress == QuestProgress.Completed)

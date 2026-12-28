@@ -212,7 +212,7 @@ namespace ProjectZx.World
                     CollectEpicCrystal(stats);
                     break;
                 case PickupType.TwinLightningPendant:
-                    CollectTwinLightningPendant();
+                    CollectTwinLightningPendant(stats.transform.position);
                     break;
                 case PickupType.KnightsGreatsword:
                     CollectKnightsGreatsword();
@@ -231,14 +231,9 @@ namespace ProjectZx.World
             stats = stats != null ? stats.LootCreditTarget : null;
             if (stats == null) return;
 
-            if (!stats.CanAcceptEpicCrystal)
-            {
-                GameHud.Instance?.ShowBanner("Epic talents full for this run.", 2f);
-                return;
-            }
+            if (!stats.CanAcceptEpicCrystal) return;
 
             stats.OfferEpicTalentChoice();
-            GameHud.Instance?.ShowBanner("Epic Crystal!", 1.6f);
         }
 
         void CollectEquipment()
@@ -249,22 +244,18 @@ namespace ProjectZx.World
             var def = EquipmentCatalog.Get(id);
             if (def.Id == EquipmentId.None) return;
 
-            if (GameSave.UnlockEquipment(id))
-            {
-                GameHud.Instance?.ShowBanner($"Found {def.DisplayName}! Equip it at the camp chest.", 3.2f);
-            }
-            else
-            {
-                GameHud.Instance?.ShowBanner($"Already own {def.DisplayName}.", 2f);
-            }
+            GameSave.UnlockEquipment(id);
         }
 
-        void CollectTwinLightningPendant()
+        void CollectTwinLightningPendant(Vector2 nearPlayer)
         {
             GameSave.HasTwinLightningPendant = true;
-            GameHud.Instance?.ShowBanner(
-                $"{QuestCatalog.TwinLightningPendantName} recovered! Return it to Archmage Thalor at camp.",
-                3.4f);
+            if (FieldQuestVisit.TrySpawn(GameSessionContext.SurvivalMap, nearPlayer) == 0)
+            {
+                GameHud.Instance?.ShowBanner(
+                    $"{QuestCatalog.TwinLightningPendantName} recovered! Return it to Archmage Thalor at camp.",
+                    3.4f);
+            }
         }
 
         void CollectKnightsGreatsword()

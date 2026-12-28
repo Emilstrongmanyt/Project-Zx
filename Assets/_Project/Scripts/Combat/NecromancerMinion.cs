@@ -54,11 +54,13 @@ namespace ProjectZx.Combat
             _kills++;
             if (_kills % KillsPerMinion != 0) return;
 
-            if (_regulars >= MaxRegulars && _bosses < MaxBosses)
+            // A full pack of 20 becomes one grave champion. The level-up cap can hold more
+            // regulars afterwards. It does not delay the champion.
+            if (_regulars >= BaseMaxRegulars && _bosses < MaxBosses)
             {
                 if (!NecromancerBossMinion.TrySpawn(victim)) return;
-                NecromancerMinion.DismissAll();
-                _regulars = 0;
+                var removed = NecromancerMinion.DismissCount(BaseMaxRegulars);
+                _regulars = Mathf.Max(0, _regulars - removed);
                 _bosses++;
                 return;
             }
@@ -170,17 +172,27 @@ namespace ProjectZx.Combat
             return true;
         }
 
-        public static void DismissAll()
+        public static void DismissAll() => DismissCount(Alive.Count);
+
+        /// <summary>Removes up to <paramref name="count"/> living regulars. Their roster count is the caller's job.</summary>
+        public static int DismissCount(int count)
         {
-            for (var i = Alive.Count - 1; i >= 0; i--)
+            var removed = 0;
+            while (removed < count && Alive.Count > 0)
             {
-                var minion = Alive[i];
-                if (minion == null) continue;
+                var minion = Alive[0];
+                if (minion == null)
+                {
+                    Alive.RemoveAt(0);
+                    continue;
+                }
+
                 minion.ReleaseFromRoster();
                 Destroy(minion.gameObject);
+                removed++;
             }
 
-            Alive.Clear();
+            return removed;
         }
 
         public void ReleaseFromRoster()

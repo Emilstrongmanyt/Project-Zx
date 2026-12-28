@@ -860,15 +860,7 @@ namespace ProjectZx.Player
             var talent = GetComponent<HeroTalentController>();
             if (talent == null)
                 talent = gameObject.AddComponent<HeroTalentController>();
-            if (talent.TryActivate())
-                return true;
-
-            if (talent.CooldownRemaining > 0f)
-            {
-                var seconds = Mathf.Max(1, Mathf.CeilToInt(talent.CooldownRemaining));
-                GameHud.Instance.ShowBanner($"{HeroTalentCatalog.ShortLabel(id)} is cooling down ({seconds}s).", 1.25f);
-            }
-
+            talent.TryActivate();
             return true;
         }
 
@@ -909,7 +901,7 @@ namespace ProjectZx.Player
                 var name = result.gameObject.name;
                 if (name == "ShopPanel" || name == "LoadoutPanel" || name == "StatsPanel"
                     || name == "AchievementsPanel" || name == "MapPanel" || name == "LevelUpPanel"
-                    || name == "EpicTalentPanel" || name == "CampfirePanel" || name == "RetreatPanel"
+                    || name == "EpicTalentPanel" || name == "FieldQuestPanel" || name == "CampfirePanel" || name == "RetreatPanel"
                     || name == "MenuPanel" || name == "WeaponPathPanel"
                     || name == "EquipmentPanel" || name == "SettingsPanel" || name == "QuestPanel"
                     || name == "ShopInfoPanel" || name == "HeroTalentPanel")

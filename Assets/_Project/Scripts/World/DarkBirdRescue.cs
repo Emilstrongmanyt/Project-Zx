@@ -86,25 +86,34 @@ namespace ProjectZx.World
                 if (QuestCatalog.GetProgress(QuestId.AshCrownRising) != QuestProgress.Active) return;
                 _rescued = true;
                 GameSave.QuestAshCrownBanished = true;
-                GameHud.Instance?.ShowBanner("The Ash Wraith scatters! Return to Corvin at camp.", 3.5f);
+                if (FieldQuestVisit.TrySpawn(GameSessionContext.SurvivalMap, PlayerSpot()) == 0)
+                    GameHud.Instance?.ShowBanner("The Ash Wraith scatters! Return to Corvin at camp.", 3.5f);
             }
             else if (_kind == DarkBirdKind.FrontShade)
             {
                 if (QuestCatalog.GetProgress(QuestId.CorvinsShade) != QuestProgress.Active) return;
                 _rescued = true;
                 GameSave.QuestCorvinsShadeBanished = true;
-                GameHud.Instance?.ShowBanner("The ash shade scatters! Return to Corvin at camp.", 3.5f);
+                if (FieldQuestVisit.TrySpawn(GameSessionContext.SurvivalMap, PlayerSpot()) == 0)
+                    GameHud.Instance?.ShowBanner("The ash shade scatters! Return to Corvin at camp.", 3.5f);
             }
             else
             {
                 if (QuestCatalog.GetProgress(QuestId.GreyWizardsCrow) != QuestProgress.Active) return;
                 _rescued = true;
                 GameSave.QuestGreyWizardRescued = true;
-                GameHud.Instance?.ShowBanner("The crow is free! Return to Corvin at camp.", 3.5f);
+                if (FieldQuestVisit.TrySpawn(GameSessionContext.SurvivalMap, PlayerSpot()) == 0)
+                    GameHud.Instance?.ShowBanner("The crow is free! Return to Corvin at camp.", 3.5f);
             }
 
             WorldSparkle.Play(transform.position, 10);
             StartCoroutine(FlyAway());
+        }
+
+        Vector2 PlayerSpot()
+        {
+            var player = GameObject.FindGameObjectWithTag("Player");
+            return player != null ? (Vector2)player.transform.position : (Vector2)transform.position;
         }
 
         IEnumerator FlyAway()

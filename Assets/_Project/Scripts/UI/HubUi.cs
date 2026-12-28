@@ -1774,7 +1774,7 @@ namespace ProjectZx.UI
                             ? GameSave.CryptSurvivalCleared
                                 ? $"Best R{GameSave.CryptHighestRoundReached}. The Minotaur is silenced."
                                 : GameSave.HasPrestiged
-                                    ? $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens Cinderfen. The Front stays shut."
+                                    ? $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens Cinderfen."
                                     : $"Best R{GameSave.CryptHighestRoundReached}. Round 50 opens the Front."
                             : "Locked · clear Ironvault round 40";
                         SetMapCard(tag, "Silent Ossuary", "The war's graves, pounding to get out.", status, unlocked && recommendedHere, !unlocked);

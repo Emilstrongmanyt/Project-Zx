@@ -38,7 +38,7 @@ namespace ProjectZx.World
                 session.BeginStageClearExit(
                     nextMap: SurvivalMapKind.HollowChoir,
                     title: "Cinderfen Cleared!",
-                    unlockSummary: "The Hollow Choir is open.\nThe Endless Front stays shut.");
+                    unlockSummary: "The Hollow Choir is open.");
             }
             else
             {

@@ -271,6 +271,8 @@ namespace ProjectZx.World
             ShiftAllAndRewrap<ArenaVictoryGate>(wrapDelta);
             ShiftAllAndRewrap<DarkBirdRescue>(wrapDelta);
             ShiftAllAndRewrap<DungeonKnightEncounter>(wrapDelta);
+            ShiftAllAndRewrap<FieldQuestVisit>(wrapDelta);
+            ShiftAllAndRewrap<FieldQuestPortal>(wrapDelta);
             ShiftAllAndRewrap<ArrowProjectile>(wrapDelta);
             ShiftAllAndRewrap<BossFireProjectile>(wrapDelta);
             ShiftAllAndRewrap<EnemyRangedProjectile>(wrapDelta);

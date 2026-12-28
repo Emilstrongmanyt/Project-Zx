@@ -662,6 +662,8 @@ namespace ProjectZx.World
             ShiftAll<ArenaChoirGate>(delta);
             ShiftAll<DarkBirdRescue>(delta);
             ShiftAll<DungeonKnightEncounter>(delta);
+            ShiftAll<FieldQuestVisit>(delta);
+            ShiftAll<FieldQuestPortal>(delta);
             ShiftAll<ArrowProjectile>(delta);
             ShiftAll<LightningBoltProjectile>(delta);
             ShiftAll<NecromancerMinion>(delta);

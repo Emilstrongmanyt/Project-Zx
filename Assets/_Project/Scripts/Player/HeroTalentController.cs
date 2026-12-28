@@ -151,7 +151,6 @@ namespace ProjectZx.Player
                     _enrageRemaining = HeroTalentCatalog.EnrageDuration * durationScale;
                     _effectRemaining = _enrageRemaining;
                     _cooldown = HeroTalentCatalog.EnrageCooldown * cooldownScale;
-                    GameHud.Instance?.ShowBanner("Enrage! Attack speed, move speed, and lifesteal up.", 1.6f);
                     break;
                 case HeroTalentId.IcyChill:
                     var freeze = HeroTalentCatalog.IcyChillFreezeDuration * durationScale;
@@ -159,7 +158,6 @@ namespace ProjectZx.Player
                     IceWave.Spawn(transform.position);
                     _effectRemaining = freeze;
                     _cooldown = HeroTalentCatalog.IcyChillCooldown * cooldownScale;
-                    GameHud.Instance?.ShowBanner("Icy Chill! Enemies frozen.", 1.4f);
                     break;
                 case HeroTalentId.DesperatePrayer:
                     var absorb = HeroTalentCatalog.DesperatePrayerAbsorbDuration * durationScale;
@@ -167,7 +165,6 @@ namespace ProjectZx.Player
                     _absorbRemaining = absorb;
                     _effectRemaining = absorb;
                     _cooldown = HeroTalentCatalog.DesperatePrayerCooldown * cooldownScale;
-                    GameHud.Instance?.ShowBanner("Desperate Prayer! Fully healed.", 1.4f);
                     break;
                 default:
                     return false;

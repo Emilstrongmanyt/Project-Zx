@@ -44,6 +44,7 @@ namespace ProjectZx.Waves
         {
             EnemyRegistry.Clear();
             NecromancerRoster.Reset();
+            FieldQuestVisit.ResetRun();
             LootPickup.InvalidatePlayerCache();
             _player = player;
             _hud = hud;
@@ -101,13 +102,9 @@ namespace ProjectZx.Waves
                         _hud?.SetRoundComplete(CurrentRound);
                         GameSave.RecordHighestRound(CurrentRound);
                         TryRecordWeaponProgress(CurrentRound);
-                        // Banner while quest is still Active — NotifySurvivalRound flips milestone to Ready.
-                        var unlimitedQuestBanner = MapKind == SurvivalMapKind.Unlimited
-                            ? QuestCatalog.TryBuildUnlimitedQuestBanner(CurrentRound)
-                            : string.Empty;
                         QuestCatalog.NotifySurvivalRound(MapKind, CurrentRound);
-                        if (!string.IsNullOrEmpty(unlimitedQuestBanner))
-                            _hud?.ShowBanner(unlimitedQuestBanner, 3.8f);
+                        if (_player != null)
+                            FieldQuestVisit.TrySpawn(MapKind, _player.position);
                         TryUnlockBowman(CurrentRound);
                         TryUnlockMagician(CurrentRound);
 
@@ -304,15 +301,6 @@ namespace ProjectZx.Waves
             var biome = GameSessionContext.GetUnlimitedBiome(round);
             if (biome == _activeBiome) yield break;
 
-            var crossing = biome switch
-            {
-                SurvivalMapKind.Inside => "Crossing into the Warded Halls…",
-                SurvivalMapKind.Dungeon => "The Front shifts — Ironvault rises…",
-                _ => "The Front shifts — Emberwilds ahead…"
-            };
-            _hud?.ShowStickyBanner(crossing);
-            yield return new WaitForSeconds(0.85f);
-
             _activeBiome = biome;
             GameFactory.RebuildSurvivalEnvironment(biome);
             switch (biome)
@@ -328,14 +316,6 @@ namespace ProjectZx.Waves
                     break;
             }
 
-            _hud?.ClearStickyBanner();
-            _hud?.ShowBanner(biome switch
-            {
-                SurvivalMapKind.Inside => "Entering the Warded Halls…",
-                SurvivalMapKind.Dungeon => "Descending into Ironvault…",
-                _ => "Back to the Emberwilds…"
-            }, 2.5f);
-            yield return new WaitForSeconds(0.35f);
         }
 
         bool IsStageHoldRound(int round)
@@ -360,13 +340,13 @@ namespace ProjectZx.Waves
             if (round == StatCaps.CryptMaxRound && MapKind == SurvivalMapKind.Crypt)
             {
                 return GameSave.HasPrestiged
-                    ? "Enter the gate. That opens Cinderfen. The Front stays shut."
-                    : "Enter the victory portal — The Endless Front awaits!";
+                    ? "Enter the gate to Cinderfen."
+                    : "Enter the gate to the Endless Front.";
             }
             if (round == 60 && MapKind == SurvivalMapKind.Cinderfen)
                 return "Enter the gate. That opens the Hollow Choir.";
             if (round == 70 && MapKind == SurvivalMapKind.HollowChoir)
-                return "Enter the gate. That opens the Endless Front again.";
+                return "Enter the gate to the Endless Front.";
             return "Stage cleared!";
         }
 
@@ -389,23 +369,10 @@ namespace ProjectZx.Waves
             if (roundFiftyBoss || roundSixtyBoss || roundSeventyBoss)
                 bossRound = true;
 
-            var milestone = BuildMilestoneLine(round);
             if (ChallengeWaveCatalog.TryGet(MapKind, round, out var challenge))
-            {
-                var banner = challenge.Banner;
-                if (!string.IsNullOrEmpty(milestone))
-                    banner = string.IsNullOrEmpty(banner) ? milestone : milestone + "\n" + banner;
-                if (!string.IsNullOrEmpty(banner))
-                    _hud?.ShowBanner(banner, 3.2f);
-
                 yield return StartCoroutine(SpawnChallengeTrash(round, challenge));
-            }
             else
-            {
-                if (!string.IsNullOrEmpty(milestone))
-                    _hud?.ShowBanner(milestone, 2.8f);
                 yield return StartCoroutine(SpawnProbabilisticTrash(round, bossRound));
-            }
 
             if (bossRound)
             {
@@ -481,16 +448,12 @@ namespace ProjectZx.Waves
             var remainder = total % waveCount;
 
             var lateRole = LateRoundRole(round);
-            if (lateRole != EnemySpecialRole.None && string.IsNullOrEmpty(BuildMilestoneLine(round)))
-                _hud?.ShowBanner(LateRoleBanner(lateRole), 2.4f);
 
             for (var wave = 0; wave < waveCount; wave++)
             {
                 var count = basePerWave + (wave < remainder ? 1 : 0) + waveBonus;
                 var formation = PickFormation(round);
                 var side = RandomFormationSide();
-                if (formation == WaveFormation.Pincer)
-                    _hud?.ShowBanner("Enemies close in from both sides!", 1.6f);
 
                 for (var i = 0; i < count; i++)
                 {
@@ -557,47 +520,6 @@ namespace ProjectZx.Waves
 
         static float GetWaveDelay(int round) => Mathf.Clamp(2.8f - round * 0.03f, 1.2f, 2.8f);
 
-        string BuildMilestoneLine(int round)
-        {
-            var holdRound = (MapKind == SurvivalMapKind.Cinderfen && round == 60)
-                || (MapKind == SurvivalMapKind.HollowChoir && round == 70);
-            if (round != 10 && round != 20 && round != 30 && !holdRound) return null;
-
-            var door = MilestoneDoor(round);
-            var weapon = WeaponCatalog.GetRunWeaponMilestone(GameSessionContext.SelectedClass);
-            if (string.IsNullOrEmpty(door)) return weapon;
-            if (string.IsNullOrEmpty(weapon)) return door;
-            return door + " " + weapon;
-        }
-
-        string MilestoneDoor(int round)
-        {
-            switch (MapKind)
-            {
-                case SurvivalMapKind.Outside:
-                    if (_emberwildsExtendsTo30) return null;
-                    if (round == 10) return "Round 20 drops the door to the Warded Halls.";
-                    if (round == 20) return "This boss drops the door to the Warded Halls.";
-                    return null;
-                case SurvivalMapKind.Inside:
-                    return round == 30
-                        ? "This boss drops the gateway to Ironvault."
-                        : "Round 30 drops the gateway to Ironvault.";
-                case SurvivalMapKind.Dungeon:
-                    return "Round 40 drops the portal to the Silent Ossuary.";
-                case SurvivalMapKind.Crypt:
-                    return GameSave.HasPrestiged
-                        ? "Round 50 drops the gate to Cinderfen. The Front stays shut."
-                        : "Round 50 drops the gate to the Endless Front.";
-                case SurvivalMapKind.Cinderfen:
-                    return "Round 60 drops the gate to the Hollow Choir.";
-                case SurvivalMapKind.HollowChoir:
-                    return "Round 70 drops the gate to the Endless Front.";
-                default:
-                    return null;
-            }
-        }
-
         EnemySpecialRole LateRoundRole(int round)
         {
             if (round < 16) return EnemySpecialRole.None;
@@ -621,18 +543,6 @@ namespace ProjectZx.Waves
                 SurvivalMapKind.Cinderfen => EnemySpecialRole.Hexer,
                 SurvivalMapKind.HollowChoir => EnemySpecialRole.Volatile,
                 _ => EnemySpecialRole.None
-            };
-        }
-
-        static string LateRoleBanner(EnemySpecialRole role)
-        {
-            return role switch
-            {
-                EnemySpecialRole.Mender => "A mender is healing the pack. Kill it first.",
-                EnemySpecialRole.Hexer => "A hexer is marking you. Close in and cut it down.",
-                EnemySpecialRole.Bulwark => "A bulwark leads this wave. Hits from the front do less.",
-                EnemySpecialRole.Volatile => "An unstable enemy will burst when it falls.",
-                _ => null
             };
         }
 
@@ -893,7 +803,7 @@ namespace ProjectZx.Waves
                 {
                     _hud?.ShowBanner(
                         GameSave.HasPrestiged
-                            ? "Silent Ossuary conquered. Cinderfen is the next road. The Front stays shut."
+                            ? "Silent Ossuary conquered. Cinderfen is open."
                             : "Silent Ossuary conquered! The Endless Front unlocked at camp.",
                         4.5f);
                 }

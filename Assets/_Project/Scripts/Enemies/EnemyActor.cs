@@ -1700,6 +1700,7 @@ namespace ProjectZx.Enemies
 
         void BurstOnDeath()
         {
+            FireBurst.Spawn(transform.position);
             var burstChampion = TauntChampion;
             if (burstChampion != null)
             {

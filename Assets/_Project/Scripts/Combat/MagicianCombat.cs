@@ -52,8 +52,11 @@ namespace ProjectZx.Combat
             }
         }
 
-        /// <summary>Storm Burst stays a quarter of the staff's base reach. Chain and range picks do not stretch it.</summary>
-        float StormBurstRange => attackRange * StormBurstRangeMultiplier;
+        /// <summary>
+        /// Quarter of the focused bolt, including shop and level-up range.
+        /// Chain picks add chance only. They do not add reach.
+        /// </summary>
+        float StormBurstRange => AttackRange * StormBurstRangeMultiplier;
 
         void Awake()
         {
