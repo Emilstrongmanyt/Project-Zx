@@ -6,6 +6,7 @@ using ProjectZx.UI;
 using ProjectZx.Waves;
 using ProjectZx.World;
 using UnityEngine;
+using StairBoss = ProjectZx.Waves.StackedBossId;
 
 namespace ProjectZx.Enemies
 {
@@ -96,6 +97,36 @@ namespace ProjectZx.Enemies
         const int BleedTickCount = 2;
         /// <summary>First boss crystal guaranteed when the player can still pick; later bosses 45%.</summary>
         const float BossEpicCrystalDropChance = 0.45f;
+        const float KilnEnragedBreathCooldown = 8f;
+        const float AshMaulEnragedChargeCooldown = 3f;
+        const float AshMaulImpactRadius = 2.2f;
+        const float AshMaulImpactScale = 0.6f;
+        const float HeraldRingRadius = 7.5f;
+        const float HeraldPlayerClearance = 4f;
+        const float HeraldAddSeparation = 3f;
+        const float HeraldJitter = 0.4f;
+        const float CinderInterval = 8f;
+        const float CinderEnragedInterval = 6f;
+        const float CinderRadius = 5.5f;
+        const float CinderEnragedRadius = 7.5f;
+        const float CinderTelegraphSeconds = 1f;
+        const float ChoirInterval = 7f;
+        const float ChoirDamageScale = 0.8f;
+        const float OssuaryInterval = 9f;
+        const float OssuaryWindupSeconds = 1f;
+        const float OssuaryCleaveRange = 3.5f;
+        const float OssuaryOpenSeconds = 1.2f;
+        const float OssuaryFrontScale = 0.45f;
+        const float BellInterval = 10f;
+        const float BellHasteRadius = 16f;
+        const float BellCommitRadius = 12f;
+        const float BellHasteScale = 1.4f;
+        const float BellHasteSeconds = 2f;
+        const float BellShotGap = 0.35f;
+        const int BellShotCount = 3;
+        const float StackedBossPatrolRadius = 4f;
+        /// <summary>First placement uses the ring. The next eight retry at 6, 8, and 9.</summary>
+        static readonly float[] HeraldPlaceRadii = { HeraldRingRadius, 6f, 8f, 9f, 6f, 8f, 9f, 6f, 8f };
 
         public bool IsAlive { get; private set; } = true;
         public bool IsBoss { get; private set; }
@@ -114,6 +145,17 @@ namespace ProjectZx.Enemies
         /// <summary>Post-R20 elite trash: stronger stats/rewards, 1.3× visual scale applied by factory.</summary>
         public bool IsElite { get; private set; }
         public EnemyMovementMode MovementMode { get; private set; } = EnemyMovementMode.Chase;
+        public StairBoss StackedBossId { get; private set; }
+        /// <summary>Regulars keep StackedBossId.None, so the stair test is this flag.</summary>
+        public bool IsStackedFront { get; private set; }
+        public bool SuppressEpicCrystal { get; private set; }
+        public StackedPack StackedPack => _stackedPack;
+        /// <summary>Session clears this during the spawn lock. Boss timers do not advance while it is false.</summary>
+        public bool AllowStackedTicks { get; set; } = true;
+        /// <summary>
+        /// Real stair deaths. Null still skips SurvivalSession. The session type does not exist yet.
+        /// </summary>
+        public static System.Action<EnemyActor> StackedFrontKilled;
 
         int _hp;
         int _maxHp;
@@ -179,6 +221,50 @@ namespace ProjectZx.Enemies
         int _curseTicksRemaining;
         float _curseTickTimer;
         int _curseDamageRemaining;
+        // EndFireBreath assigns this. An 8s write on the live cooldown would be replaced by the 12s const.
+        float _fireBreathCooldownDuration = FireBreathCooldown;
+        // Recover assigns this. Ash Maul's 3s would be replaced by the 4.5s const.
+        float _chargeCooldownDuration = ChargeCooldown;
+        StackedPack _stackedPack;
+        Vector2 _stackedHome;
+        Vector2 _roamPoint;
+        float _roamTimer;
+        bool _roamPointValid;
+        bool _stackedBossHunting;
+        bool _kilnHeat;
+        bool _ashMaulEnraged;
+        bool _ashMaulImpactPending;
+        float _heraldTimer;
+        int _heraldSlotsLeft;
+        int _heraldNextIndex;
+        int _heraldSkipped;
+        bool _heraldPulsing;
+        bool _heraldCapBlocked;
+        Vector2 _heraldCentroidSum;
+        StackedPack _heraldPack;
+        List<Vector2> _heraldPlaced;
+        int _livingNonBossCap;
+        float _cinderTimer;
+        float _cinderInterval = CinderInterval;
+        float _cinderRadius = CinderRadius;
+        float _cinderTelegraph;
+        bool _cinderTelegraphing;
+        bool _cinderEnraged;
+        float _choirTimer;
+        StackedDetonationMark _choirMark;
+        float _ossuaryTimer;
+        float _ossuaryWindup;
+        bool _ossuaryWinding;
+        float _ossuaryOpenTimer;
+        bool _ossuaryAnnounced;
+        float _bellTimer;
+        int _bellShotsLeft;
+        float _bellShotGap;
+        List<StackedPack> _bellPacks;
+        float _stackedHasteTimer;
+        float _stackedHasteMultiplier = 1f;
+        static readonly Collider2D[] SolidHits = new Collider2D[8];
+        static readonly Collider2D[] ImpactHits = new Collider2D[16];
 
         readonly List<RaycastHit2D> _castHits = new();
         const float BodyAnimFrameSeconds = 0.1f;
@@ -534,6 +620,151 @@ namespace ProjectZx.Enemies
                 CapFlyingMoveSpeed();
 
             EnemyRegistry.Register(this);
+        }
+
+        /// <summary>
+        /// Stair stats and mode. Does not call Initialize: that forces every boss to Chase.
+        /// </summary>
+        public void InitializeStackedFront(
+            StackedFrontStatRow stats,
+            int lootAliasRound,
+            bool isBoss,
+            StairBoss bossId,
+            bool isRanged,
+            MonsterAnimSet animSet)
+        {
+            if (!isBoss)
+                bossId = StairBoss.None;
+
+            _round = lootAliasRound;
+            IsBoss = isBoss;
+            IsStackedFront = true;
+            SuppressEpicCrystal = true;
+            StackedBossId = bossId;
+            IsElite = false;
+            SpecialRole = EnemySpecialRole.None;
+
+            var ranged = isRanged;
+            var mode = EnemyMovementMode.Chase;
+            if (bossId == StairBoss.AshMaul)
+                mode = EnemyMovementMode.Charge;
+            else if (bossId == StairBoss.AshHerald)
+            {
+                mode = EnemyMovementMode.Kite;
+                ranged = true;
+            }
+            else if (ranged)
+                mode = EnemyMovementMode.Kite;
+
+            if (isBoss && bossId != StairBoss.AshHerald)
+                ranged = false;
+
+            _hp = Mathf.Max(1, stats.Hp);
+            _attack = Mathf.Max(1, stats.Attack);
+            _speed = stats.Speed;
+            if (!isBoss && ranged)
+            {
+                _hp = Mathf.Max(1, Mathf.RoundToInt(_hp * 0.85f));
+                _speed *= 0.9f;
+            }
+
+            _speed *= TapMovement.MovePaceScale;
+            IsRanged = ranged;
+            MovementMode = mode;
+
+            _rb = GetComponent<Rigidbody2D>();
+            _renderer = GetComponent<SpriteRenderer>();
+            _player = GameObject.FindGameObjectWithTag("Player")?.transform;
+            _playerStats = _player != null ? _player.GetComponent<PlayerStats>() : null;
+            _maxHp = Mathf.Max(1, _hp);
+            _stackedHome = transform.position;
+            ApplyAnimSet(animSet);
+            IsFlying = false;
+
+            if (_renderer != null)
+            {
+                _renderer.sprite = _idleSprite;
+                _baseColor = isBoss ? StackedBossTint(bossId) : Color.white;
+                _renderer.color = _baseColor;
+                var flash = GetComponent<HitFlash>();
+                if (flash != null) flash.SetBaseColor(_baseColor);
+            }
+
+            if (bossId == StairBoss.KilnWarden)
+                SetupFireBreathFx();
+
+            if (IsRanged || MovementMode == EnemyMovementMode.Kite)
+                _rangedProjectileCooldown = Random.Range(0.4f, RangedProjectileInterval * 0.6f);
+
+            var col = GetComponent<CircleCollider2D>();
+            if (col != null)
+            {
+                var worldRadius = col.radius * Mathf.Abs(transform.lossyScale.x);
+                _contactRange = Mathf.Max(BaseContactRange, worldRadius + 0.25f);
+            }
+            else
+            {
+                _contactRange = IsBoss ? 1.2f : BaseContactRange;
+            }
+
+            _chargeCooldown = Random.Range(0.8f, _chargeCooldownDuration * 0.5f);
+            if (TryFloorOf(bossId, out var floor))
+                _livingNonBossCap = floor.LivingNonBossCap;
+            if (bossId == StairBoss.AshHerald)
+                _heraldTimer = StackedFrontCatalog.HeraldIntervalSeconds;
+            if (bossId == StairBoss.CinderMaul)
+                _cinderTimer = _cinderInterval;
+            if (bossId == StairBoss.ChoirOfCinders)
+                _choirTimer = ChoirInterval;
+            if (bossId == StairBoss.IronOssuary)
+                _ossuaryTimer = OssuaryInterval;
+            if (bossId == StairBoss.GraveBell)
+                _bellTimer = BellInterval;
+
+            EnemyRegistry.Register(this);
+        }
+
+        public void AssignStackedPack(StackedPack pack)
+        {
+            _stackedPack = pack;
+        }
+
+        /// <summary>
+        /// Multiplies the speed GetMoveSpeed already computed. A second toll refreshes the timer.
+        /// </summary>
+        public void ApplyStackedHaste(float multiplier, float duration)
+        {
+            if (!IsAlive || multiplier <= 0f || duration <= 0f) return;
+            _stackedHasteMultiplier = multiplier;
+            _stackedHasteTimer = duration;
+        }
+
+        public void DespawnSilent()
+        {
+            if (!IsAlive) return;
+            IsAlive = false;
+            CancelStackedDeathEffects();
+            EnemyRegistry.Unregister(this);
+            if (_rb != null)
+                _rb.linearVelocity = Vector2.zero;
+            if (_fireBreathFx != null)
+                _fireBreathFx.SetActive(false);
+            Destroy(gameObject);
+        }
+
+        static Color StackedBossTint(StairBoss bossId)
+        {
+            switch (bossId)
+            {
+                case StairBoss.KilnWarden: return new Color(1f, 0.72f, 0.45f, 1f);
+                case StairBoss.AshMaul: return new Color(1f, 0.62f, 0.40f, 1f);
+                case StairBoss.AshHerald: return new Color(1f, 0.55f, 0.28f, 1f);
+                case StairBoss.CinderMaul: return new Color(0.95f, 0.55f, 0.32f, 1f);
+                case StairBoss.ChoirOfCinders: return new Color(1f, 0.55f, 0.35f, 1f);
+                case StairBoss.IronOssuary: return new Color(0.78f, 0.78f, 0.82f, 1f);
+                case StairBoss.GraveBell: return new Color(0.75f, 0.70f, 0.95f, 1f);
+                default: return Color.white;
+            }
         }
 
         void OnDestroy()
@@ -980,6 +1211,11 @@ namespace ProjectZx.Enemies
                 return;
             }
 
+            if (HoldStackedStill())
+                return;
+            if (HoldForStackedIdle())
+                return;
+
             // Hold still while casting a ranged bolt or swinging in melee.
             // Fire-breath bosses still move (at FireBreathMoveSpeedMultiplier via GetMoveSpeed).
             if (!_fireBreathing
@@ -1008,6 +1244,7 @@ namespace ProjectZx.Enemies
 
             MoveByDelta(dir * (GetMoveSpeed() * speedMul * Time.fixedDeltaTime));
             UpdateFacingTowardPlayer();
+            ResolveAshMaulImpact();
         }
 
         void UpdateFacingTowardPlayer()
@@ -1109,6 +1346,8 @@ namespace ProjectZx.Enemies
                     speedMul = ChargeDashSpeedMultiplier;
                     if (_chargeTimer <= 0f)
                     {
+                        if (StackedBossId == StairBoss.AshMaul && _ashMaulEnraged)
+                            _ashMaulImpactPending = true;
                         _chargePhase = ChargePhase.Recover;
                         _chargeTimer = ChargeRecoverSeconds;
                     }
@@ -1120,7 +1359,7 @@ namespace ProjectZx.Enemies
                     if (_chargeTimer <= 0f)
                     {
                         _chargePhase = ChargePhase.Ready;
-                        _chargeCooldown = ChargeCooldown;
+                        _chargeCooldown = _chargeCooldownDuration;
                     }
 
                     dir = toward * 0.35f;
@@ -1276,6 +1515,8 @@ namespace ProjectZx.Enemies
             if (!IsAlive || _player == null) return;
 
             UpdateSpecialRole();
+            _fireBreathCooldown -= Time.deltaTime;
+            UpdateStackedBoss();
             UpdateHitSpriteTimer();
             UpdateBodyAnimation();
             UpdateChill();
@@ -1285,11 +1526,12 @@ namespace ProjectZx.Enemies
             UpdateCurse();
             UpdateBossBPhase();
             _contactCooldown -= Time.deltaTime;
-            _fireBreathCooldown -= Time.deltaTime;
             if (_rangedAttackAnimTimer > 0f)
                 _rangedAttackAnimTimer -= Time.deltaTime;
             if (_meleeAttackAnimTimer > 0f)
                 _meleeAttackAnimTimer -= Time.deltaTime;
+            if (_stackedHasteTimer > 0f)
+                _stackedHasteTimer -= Time.deltaTime;
 
             if (IsHardFrozen)
             {
@@ -1312,6 +1554,12 @@ namespace ProjectZx.Enemies
                 UpdateRangedAttack();
             }
 
+            // Kiln breath and the Herald's bolt are the only stair skips. Survival casters still melee.
+            if (StackedBossId == StairBoss.KilnWarden && _fireBreathing)
+                return;
+            if (StackedBossId == StairBoss.AshHerald && _rangedAttackAnimTimer > 0f)
+                return;
+
             if (_contactCooldown > 0f) return;
             var threat = ThreatPoint;
             var reach = _contactRange;
@@ -1320,12 +1568,16 @@ namespace ProjectZx.Enemies
                 reach = Mathf.Max(_contactRange, taunt.BodyRadius);
             if (ArenaBounds.ToroidalDistance(transform.position, threat) > reach) return;
 
+            var contactDamage = _attack;
+            if (StackedBossId == StairBoss.AshMaul && _chargePhase == ChargePhase.Dash)
+                contactDamage = Mathf.Max(1, Mathf.RoundToInt(_attack * 1.5f));
+
             if (taunt != null)
             {
                 var champion = taunt;
                 if (champion == null) return;
                 BeginMeleeAttackAnim();
-                champion.TakeHit(_attack);
+                champion.TakeHit(contactDamage);
                 HitFlash.FlashSprite(gameObject);
                 HitFlash.FlashSprite(champion.gameObject);
                 _contactCooldown = 0.8f;
@@ -1337,7 +1589,7 @@ namespace ProjectZx.Enemies
 
             // Melee touch: play attack anim and apply contact damage.
             BeginMeleeAttackAnim();
-            stats.TakeDamage(_attack, this);
+            stats.TakeDamage(contactDamage, this);
             HitFlash.FlashSprite(gameObject);
             HitFlash.FlashSprite(_player.gameObject);
             _contactCooldown = 0.8f;
@@ -1346,6 +1598,7 @@ namespace ProjectZx.Enemies
         float GetMoveSpeed()
         {
             if (IsHardFrozen) return 0f;
+            if (_cinderTelegraphing || _choirMark != null) return 0f;
             var speed = _speed;
             if (_sprinting || (MovementMode == EnemyMovementMode.Sprint && _sprinting))
                 speed *= SprintSpeedMultiplier;
@@ -1358,6 +1611,9 @@ namespace ProjectZx.Enemies
                     speed = Mathf.Min(speed, cap);
             }
 
+            // After pace, chill, and breath slow. Does not touch attack interval.
+            if (_stackedHasteTimer > 0f)
+                speed *= _stackedHasteMultiplier;
             return speed;
         }
 
@@ -1626,7 +1882,7 @@ namespace ProjectZx.Enemies
         void EndFireBreath()
         {
             _fireBreathing = false;
-            _fireBreathCooldown = FireBreathCooldown;
+            _fireBreathCooldown = _fireBreathCooldownDuration;
             if (_renderer != null) _renderer.sprite = _idleSprite;
             if (_fireBreathFx != null) _fireBreathFx.SetActive(false);
         }
@@ -1726,6 +1982,7 @@ namespace ProjectZx.Enemies
         public void TakeDamage(int amount, bool isCrit = false)
         {
             if (!IsAlive || amount <= 0) return;
+            amount = ApplyIronOssuaryFront(amount);
             if (SpecialRole == EnemySpecialRole.Bulwark && PlayerIsInFront())
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.45f));
             DpsTracker.Record(amount);
@@ -1740,6 +1997,7 @@ namespace ProjectZx.Enemies
         public void TakeMinionDamage(int amount, bool isCrit = false)
         {
             if (!IsAlive || amount <= 0) return;
+            amount = ApplyIronOssuaryFront(amount);
             if (SpecialRole == EnemySpecialRole.Bulwark && PlayerIsInFront())
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.45f));
             DpsTracker.Record(amount);
@@ -2043,7 +2301,7 @@ namespace ProjectZx.Enemies
             }
 
             // Boss epic crystal → talent pick (capped per run on the player side).
-            if (IsBoss)
+            if (IsBoss && !SuppressEpicCrystal)
                 TryDropEpicCrystal(pos);
 
             // Thalor's Pendant: Emberwilds R10 boss drops the Twin Lightning Pendant.
@@ -2070,8 +2328,16 @@ namespace ProjectZx.Enemies
             var killer = _player != null ? _player.GetComponent<PlayerStats>() : null;
             killer?.OnEnemyDefeated();
 
-            var session = UnityEngine.Object.FindAnyObjectByType<SurvivalSession>();
-            session?.NotifyEnemyKilled(this);
+            if (IsStackedFront)
+            {
+                CancelStackedDeathEffects();
+                StackedFrontKilled?.Invoke(this);
+            }
+            else
+            {
+                var session = UnityEngine.Object.FindAnyObjectByType<SurvivalSession>();
+                session?.NotifyEnemyKilled(this);
+            }
 
             if (IsRoundTwentyBoss && GameSessionContext.SurvivalMap == SurvivalMapKind.Outside)
             {
@@ -2124,6 +2390,541 @@ namespace ProjectZx.Enemies
             HeroTalentController.NotifyEnemyKilled();
             NecromancerRoster.NotifyKill(this);
             Destroy(gameObject);
+        }
+
+        void CancelStackedDeathEffects()
+        {
+            _heraldPulsing = false;
+            _heraldSlotsLeft = 0;
+            if (_choirMark != null)
+                _choirMark.CancelWithoutDamage();
+        }
+
+        static bool TryFloorOf(StairBoss bossId, out StackedFrontFloor floor)
+        {
+            floor = default;
+            if (bossId == StairBoss.None) return false;
+            for (var level = 1; level <= StackedFrontCatalog.FloorCount; level++)
+            {
+                if (!StackedFrontCatalog.TryGetFloor(level, out var candidate) || candidate.Bosses == null)
+                    continue;
+                for (var i = 0; i < candidate.Bosses.Length; i++)
+                {
+                    if (candidate.Bosses[i].Id != bossId) continue;
+                    floor = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool HoldStackedStill()
+        {
+            if (!_cinderTelegraphing && _choirMark == null) return false;
+            if (IsBoss && !_stackedBossHunting && PlayerWithin(StackedFrontCatalog.BossAggroRadius))
+                _stackedBossHunting = true;
+            _rb.linearVelocity = Vector2.zero;
+            UpdateFacingTowardPlayer();
+            return true;
+        }
+
+        bool HoldForStackedIdle()
+        {
+            if (!IsStackedFront) return false;
+            if (_stackedPack != null && !_stackedPack.Hunting)
+            {
+                TickStackedRoam();
+                if (!_stackedPack.Hunting)
+                    return true;
+            }
+
+            if (IsBoss && !_stackedBossHunting)
+            {
+                if (PlayerWithin(StackedFrontCatalog.BossAggroRadius))
+                    _stackedBossHunting = true;
+                else
+                {
+                    TickBossPatrol();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void TickStackedRoam()
+        {
+            if (_stackedPack != null && _stackedPack.AllowRoam && PlayerWithin(StackedFrontCatalog.HuntRadius))
+                _stackedPack.CommitHunt();
+            if (_stackedPack == null || _stackedPack.Hunting) return;
+
+            if (!_stackedPack.AllowRoam)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            _roamTimer -= Time.fixedDeltaTime;
+            if (!_roamPointValid || _roamTimer <= 0f || Vector2.Distance(_rb.position, _roamPoint) < 0.35f)
+            {
+                if (!_stackedPack.Roam(out _roamPoint))
+                {
+                    _rb.linearVelocity = Vector2.zero;
+                    return;
+                }
+
+                _roamPointValid = true;
+                _roamTimer = Random.Range(2.5f, 4.5f);
+            }
+
+            StepToward(_roamPoint, _stackedPack.Anchor, StackedFrontCatalog.RoamRadius);
+        }
+
+        void TickBossPatrol()
+        {
+            _roamTimer -= Time.fixedDeltaTime;
+            if (!_roamPointValid || _roamTimer <= 0f || Vector2.Distance(_rb.position, _roamPoint) < 0.35f)
+            {
+                _roamPoint = _stackedHome + Random.insideUnitCircle * StackedBossPatrolRadius;
+                _roamPointValid = true;
+                _roamTimer = Random.Range(2.5f, 4.5f);
+            }
+
+            StepToward(_roamPoint, _stackedHome, StackedBossPatrolRadius);
+        }
+
+        void StepToward(Vector2 target, Vector2 anchor, float radius)
+        {
+            var fromAnchor = _rb.position - anchor;
+            if (fromAnchor.sqrMagnitude > radius * radius)
+                target = anchor + fromAnchor.normalized * radius;
+
+            var to = target - _rb.position;
+            if (to.sqrMagnitude < 0.0001f)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            MoveByDelta(to.normalized * (GetMoveSpeed() * Time.fixedDeltaTime));
+            UpdateFacingToward(target);
+        }
+
+        bool PlayerWithin(float radius)
+        {
+            if (_player == null) return false;
+            return Vector2.Distance(transform.position, _player.position) <= radius;
+        }
+
+        void ResolveAshMaulImpact()
+        {
+            if (!_ashMaulImpactPending) return;
+            _ashMaulImpactPending = false;
+            if (_player == null) return;
+            if (Vector2.Distance(transform.position, _player.position) > AshMaulImpactRadius) return;
+
+            var count = Physics2D.OverlapCircleNonAlloc(transform.position, AshMaulImpactRadius, ImpactHits);
+            for (var i = 0; i < count; i++)
+            {
+                var col = ImpactHits[i];
+                ImpactHits[i] = null;
+                if (col == null) continue;
+                var stats = col.GetComponent<PlayerStats>() ?? col.GetComponentInParent<PlayerStats>();
+                if (stats == null || stats.IsDead) continue;
+                stats.TakeDamage(Mathf.RoundToInt(_attack * AshMaulImpactScale), this);
+                return;
+            }
+        }
+
+        void UpdateStackedBoss()
+        {
+            if (StackedBossId == StairBoss.None) return;
+            if (!AllowStackedTicks || IsHardFrozen) return;
+
+            switch (StackedBossId)
+            {
+                case StairBoss.KilnWarden:
+                    UpdateKilnWarden();
+                    break;
+                case StairBoss.AshMaul:
+                    UpdateAshMaul();
+                    break;
+                case StairBoss.AshHerald:
+                    UpdateAshHerald();
+                    break;
+                case StairBoss.CinderMaul:
+                    UpdateCinderMaul();
+                    break;
+                case StairBoss.ChoirOfCinders:
+                    UpdateChoir();
+                    break;
+                case StairBoss.IronOssuary:
+                    UpdateIronOssuary();
+                    break;
+                case StairBoss.GraveBell:
+                    UpdateGraveBell();
+                    break;
+            }
+        }
+
+        void UpdateKilnWarden()
+        {
+            if (!_kilnHeat && _hp > 0 && HpRatio <= 0.5f)
+            {
+                _kilnHeat = true;
+                _fireBreathCooldownDuration = KilnEnragedBreathCooldown;
+                if (_fireBreathCooldown > KilnEnragedBreathCooldown)
+                    _fireBreathCooldown = KilnEnragedBreathCooldown;
+                GameHud.Instance?.ShowBanner("Kiln Warden draws the kiln-heat.", 3.5f);
+            }
+
+            UpdateFireBreath();
+        }
+
+        void UpdateAshMaul()
+        {
+            if (_ashMaulEnraged || _hp <= 0 || HpRatio > 0.5f) return;
+            _ashMaulEnraged = true;
+            _chargeCooldownDuration = AshMaulEnragedChargeCooldown;
+            if (_chargeCooldown > AshMaulEnragedChargeCooldown)
+                _chargeCooldown = AshMaulEnragedChargeCooldown;
+            GameHud.Instance?.ShowBanner("Ash Maul breaks into a charge.", 3.5f);
+        }
+
+        void UpdateAshHerald()
+        {
+            if (_heraldPulsing)
+            {
+                StepHeraldPulse();
+                return;
+            }
+
+            _heraldTimer -= Time.deltaTime;
+            if (_heraldTimer > 0f) return;
+            _heraldTimer = StackedFrontCatalog.HeraldIntervalSeconds;
+            BeginHeraldPulse();
+            StepHeraldPulse();
+        }
+
+        void BeginHeraldPulse()
+        {
+            _heraldPlaced ??= new List<Vector2>(StackedFrontCatalog.HeraldPulseCount);
+            _heraldPlaced.Clear();
+            _heraldCentroidSum = Vector2.zero;
+            _heraldPack = null;
+            _heraldNextIndex = 0;
+            _heraldSkipped = 0;
+            _heraldCapBlocked = false;
+            _heraldSlotsLeft = StackedFrontCatalog.HeraldPulseCount;
+            _heraldPulsing = true;
+        }
+
+        void StepHeraldPulse()
+        {
+            if (_heraldSlotsLeft <= 0)
+            {
+                FinishHeraldPulse();
+                return;
+            }
+
+            var living = CountLivingNonBosses();
+            if (_livingNonBossCap <= 0 || living >= _livingNonBossCap)
+            {
+                _heraldCapBlocked = true;
+                _heraldSlotsLeft = 0;
+                FinishHeraldPulse();
+                return;
+            }
+
+            if (!TryHeraldPoint(_heraldNextIndex, out var point) || !TryFloorOf(StairBoss.AshHerald, out var floor))
+            {
+                _heraldSkipped++;
+                _heraldNextIndex++;
+                _heraldSlotsLeft--;
+                if (_heraldSlotsLeft <= 0)
+                    FinishHeraldPulse();
+                return;
+            }
+
+            var go = GameFactory.CreateStackedEnemy(point, floor.Regular, floor.LootAliasRound, false);
+            var actor = go != null ? go.GetComponent<EnemyActor>() : null;
+            _heraldPlaced.Add(point);
+            _heraldCentroidSum += point;
+            _heraldPack ??= new StackedPack(point);
+            _heraldPack.Anchor = _heraldCentroidSum / _heraldPlaced.Count;
+            if (actor != null)
+                _heraldPack.Add(actor);
+            if (_player != null && Vector2.Distance(point, _player.position) <= StackedFrontCatalog.HuntRadius)
+                _heraldPack.CommitHunt();
+
+            _heraldNextIndex++;
+            _heraldSlotsLeft--;
+            if (_heraldSlotsLeft <= 0)
+                FinishHeraldPulse();
+        }
+
+        bool TryHeraldPoint(int index, out Vector2 point)
+        {
+            point = transform.position;
+            var slots = Mathf.Max(1, StackedFrontCatalog.HeraldPulseCount);
+            var baseAngle = index * (Mathf.PI * 2f / slots);
+            for (var attempt = 0; attempt < HeraldPlaceRadii.Length; attempt++)
+            {
+                var angle = baseAngle;
+                if (attempt > 0)
+                    angle += Random.Range(-0.9f, 0.9f);
+                var candidate = (Vector2)transform.position
+                    + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * HeraldPlaceRadii[attempt]
+                    + Random.insideUnitCircle * HeraldJitter;
+                if (RejectHeraldPoint(candidate)) continue;
+                point = candidate;
+                return true;
+            }
+
+            return false;
+        }
+
+        bool RejectHeraldPoint(Vector2 candidate)
+        {
+            if (Vector2.Distance(candidate, transform.position) < 0.5f) return true;
+            if (_player != null && Vector2.Distance(candidate, _player.position) < HeraldPlayerClearance)
+                return true;
+            if (_heraldPlaced != null)
+            {
+                for (var i = 0; i < _heraldPlaced.Count; i++)
+                {
+                    if (Vector2.Distance(candidate, _heraldPlaced[i]) < HeraldAddSeparation)
+                        return true;
+                }
+            }
+
+            if (!ArenaBounds.IsInsidePlayable(candidate)) return true;
+            return PointInSolid(candidate);
+        }
+
+        static bool PointInSolid(Vector2 point)
+        {
+            var count = Physics2D.OverlapPointNonAlloc(point, SolidHits);
+            var solid = false;
+            for (var i = 0; i < count; i++)
+            {
+                var col = SolidHits[i];
+                SolidHits[i] = null;
+                if (solid || col == null || col.isTrigger) continue;
+                if (col.GetComponent<EnemyActor>() != null) continue;
+                if (col.CompareTag("Player")) continue;
+                solid = true;
+            }
+
+            return solid;
+        }
+
+        void FinishHeraldPulse()
+        {
+            var spawned = _heraldPlaced != null ? _heraldPlaced.Count : 0;
+            if (spawned == 0 && _heraldCapBlocked)
+            {
+                GameHud.Instance?.ShowBanner("The ash is thick — nothing else rises.", 3.5f);
+                Debug.Log("[ProjectZx] Herald pulse hit the cap with a zero spawn.");
+            }
+
+            Debug.Log(
+                "[ProjectZx] Herald pulse: spawned " + spawned
+                + " skipped " + _heraldSkipped
+                + " living " + CountLivingNonBosses()
+                + " cap " + _livingNonBossCap);
+            _heraldPulsing = false;
+            _heraldSlotsLeft = 0;
+            _heraldCapBlocked = false;
+        }
+
+        static int CountLivingNonBosses()
+        {
+            var count = 0;
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy != null && enemy.IsAlive && !enemy.IsBoss)
+                    count++;
+            }
+
+            return count;
+        }
+
+        void UpdateCinderMaul()
+        {
+            if (!_cinderEnraged && _hp > 0 && HpRatio <= 0.4f)
+            {
+                _cinderEnraged = true;
+                _cinderInterval = CinderEnragedInterval;
+                _cinderRadius = CinderEnragedRadius;
+                if (_cinderTimer > _cinderInterval)
+                    _cinderTimer = _cinderInterval;
+                GameHud.Instance?.ShowBanner("Cinder Maul breaks the gallery floor.", 3.5f);
+            }
+
+            if (_cinderTelegraphing)
+            {
+                _cinderTelegraph -= Time.deltaTime;
+                if (_renderer != null)
+                    _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.2f, 1f), 0.85f);
+                if (_cinderTelegraph > 0f) return;
+                _cinderTelegraphing = false;
+                RefreshStatusTint();
+                ShockCinderMaul();
+                return;
+            }
+
+            _cinderTimer -= Time.deltaTime;
+            if (_cinderTimer > 0f) return;
+            _cinderTimer = _cinderInterval;
+            _cinderTelegraphing = true;
+            _cinderTelegraph = CinderTelegraphSeconds;
+        }
+
+        void ShockCinderMaul()
+        {
+            if (_player == null) return;
+            if (Vector2.Distance(transform.position, _player.position) > _cinderRadius) return;
+            var stats = ResolvePlayerStats();
+            if (stats == null || stats.IsDead) return;
+            stats.TakeDamage(_attack, this);
+            HitFlash.FlashSprite(_player.gameObject);
+        }
+
+        void UpdateChoir()
+        {
+            // The 7s clock waits while a mark is live. It still advances before aggro; the mark itself does not.
+            if (_choirMark != null) return;
+            _choirTimer -= Time.deltaTime;
+            if (_choirTimer > 0f || !_stackedBossHunting) return;
+            _choirTimer = ChoirInterval;
+            if (_player == null) return;
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * ChoirDamageScale));
+            _choirMark = StackedDetonationMark.Place(_player.position, damage, this);
+        }
+
+        void UpdateIronOssuary()
+        {
+            if (_ossuaryOpenTimer > 0f)
+                _ossuaryOpenTimer -= Time.deltaTime;
+
+            if (_ossuaryWinding)
+            {
+                _ossuaryWindup -= Time.deltaTime;
+                if (_ossuaryWindup > 0f) return;
+                _ossuaryWinding = false;
+                _ossuaryOpenTimer = OssuaryOpenSeconds;
+                if (!_ossuaryAnnounced)
+                {
+                    _ossuaryAnnounced = true;
+                    GameHud.Instance?.ShowBanner("The ossuary's guard is open.", 3.5f);
+                }
+
+                FireOssuaryCleave();
+                return;
+            }
+
+            _ossuaryTimer -= Time.deltaTime;
+            if (_ossuaryTimer > 0f) return;
+            _ossuaryTimer = OssuaryInterval;
+            _ossuaryWinding = true;
+            _ossuaryWindup = OssuaryWindupSeconds;
+        }
+
+        void FireOssuaryCleave()
+        {
+            if (_player == null || !PlayerInOssuaryArc()) return;
+            var stats = ResolvePlayerStats();
+            if (stats == null || stats.IsDead) return;
+            stats.TakeDamage(_attack, this);
+            HitFlash.FlashSprite(_player.gameObject);
+        }
+
+        bool PlayerInOssuaryArc()
+        {
+            var to = (Vector2)(_player.position - transform.position);
+            var dist = to.magnitude;
+            if (dist > OssuaryCleaveRange) return false;
+            if (dist < 0.05f) return true;
+            var facingRight = _renderer == null || (_facesRightByDefault ? !_renderer.flipX : _renderer.flipX);
+            var facing = facingRight ? Vector2.right : Vector2.left;
+            // Front half-plane is the 180 degree cleave.
+            return Vector2.Dot(to / dist, facing) >= 0f;
+        }
+
+        int ApplyIronOssuaryFront(int amount)
+        {
+            if (StackedBossId != StairBoss.IronOssuary) return amount;
+            if (_ossuaryOpenTimer > 0f) return amount;
+            if (!PlayerIsInFront()) return amount;
+            return Mathf.Max(1, Mathf.RoundToInt(amount * OssuaryFrontScale));
+        }
+
+        void UpdateGraveBell()
+        {
+            if (_bellShotsLeft > 0)
+            {
+                _bellShotGap -= Time.deltaTime;
+                if (_bellShotGap <= 0f)
+                {
+                    FireGraveBellShot();
+                    _bellShotsLeft--;
+                    _bellShotGap = BellShotGap;
+                }
+            }
+
+            _bellTimer -= Time.deltaTime;
+            if (_bellTimer > 0f) return;
+            _bellTimer = BellInterval;
+            TollGraveBell();
+        }
+
+        void TollGraveBell()
+        {
+            var anyRegular = false;
+            var origin = (Vector2)transform.position;
+            var playerNear = _player != null && Vector2.Distance(origin, _player.position) <= BellCommitRadius;
+            _bellPacks ??= new List<StackedPack>(8);
+            _bellPacks.Clear();
+
+            var enemies = EnemyRegistry.All;
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive || enemy.IsBoss || !enemy.IsStackedFront) continue;
+                anyRegular = true;
+                var distance = Vector2.Distance(origin, enemy.transform.position);
+                var pack = enemy.StackedPack;
+                if (pack != null && pack.Hunting && distance <= BellHasteRadius)
+                    enemy.ApplyStackedHaste(BellHasteScale, BellHasteSeconds);
+                if (!playerNear || pack == null || distance > BellCommitRadius) continue;
+                if (!_bellPacks.Contains(pack))
+                    _bellPacks.Add(pack);
+            }
+
+            for (var i = 0; i < _bellPacks.Count; i++)
+                _bellPacks[i].CommitHunt();
+
+            if (anyRegular) return;
+            FireGraveBellShot();
+            _bellShotsLeft = BellShotCount - 1;
+            _bellShotGap = BellShotGap;
+        }
+
+        void FireGraveBellShot()
+        {
+            if (_player == null) return;
+            UpdateFacingTowardPlayer();
+            var aim = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
+            if (aim.sqrMagnitude < 0.0001f)
+                aim = _renderer != null && _renderer.flipX ? Vector2.right : Vector2.left;
+            var leading = _renderer != null && _renderer.flipX ? -1f : 1f;
+            var hand = (Vector2)transform.position + new Vector2(leading * 0.85f, 0.45f);
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.5f));
+            BossFireProjectile.Spawn(hand, aim, damage, BossProjectileSpeed, BossProjectileLifetime, this);
         }
     }
 }

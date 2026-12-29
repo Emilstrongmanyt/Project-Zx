@@ -3,6 +3,7 @@ using ProjectZx.Combat;
 using ProjectZx.Enemies;
 using ProjectZx.Player;
 using ProjectZx.UI;
+using ProjectZx.Waves;
 using ProjectZx.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -762,6 +763,95 @@ namespace ProjectZx.Core
                 isRoundSixtyBoss,
                 isRoundSeventyBoss);
             return go;
+        }
+
+        /// <summary>
+        /// Stair body. Does not call CreateEnemy or Initialize, so stage scale and the round curve stay off.
+        /// </summary>
+        public static GameObject CreateStackedEnemy(
+            Vector3 position,
+            StackedFrontStatRow stats,
+            int lootAliasRound,
+            bool isBoss,
+            StackedBossId bossId = StackedBossId.None)
+        {
+            // About one in eight regulars hangs back. Bosses pick their mode in InitializeStackedFront.
+            var isRanged = !isBoss && Random.value < 0.125f;
+            var animSet = ResolveStackedAnimSet(isBoss, bossId, isRanged);
+            var sprite = animSet.Idle;
+            if (sprite == null)
+                sprite = isBoss ? ArtLibrary.Boss : ArtLibrary.Zombie;
+
+            // Non-stage boss footprint, and non-elite trash. No stage x2.5, round 10/20, or chapter scale.
+            var scale = isBoss
+                ? 0.55f * 1.5f * 4f * 1.5f
+                : 0.32f * 2.5f * 1.5f * 4f;
+            var go = CreateSprite(
+                isBoss ? "Boss" : isRanged ? "RangedDemon" : "Demon",
+                sprite,
+                position,
+                scale,
+                0);
+            go.tag = "Enemy";
+            go.AddComponent<YSortRenderer>();
+
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            rb.useFullKinematicContacts = false;
+
+            var worldHitRadius = isBoss ? 0.95f : 0.55f;
+            var col = go.AddComponent<CircleCollider2D>();
+            col.radius = worldHitRadius / Mathf.Max(0.001f, scale);
+            col.offset = new Vector2(0f, 0.05f);
+            col.isTrigger = true;
+
+            go.AddComponent<HitFlash>();
+            var enemy = go.AddComponent<EnemyActor>();
+            enemy.InitializeStackedFront(stats, lootAliasRound, isBoss, bossId, isRanged, animSet);
+            return go;
+        }
+
+        static MonsterAnimSet ResolveStackedAnimSet(bool isBoss, StackedBossId bossId, bool isRanged)
+        {
+            if (isBoss && TryRogueBoss(bossId, out var rogueId))
+                return ArtLibrary.GetRogueBossAnimSet(rogueId);
+            if (isRanged)
+                return ArtLibrary.GetRangedEnemyAnimSet();
+            return ArtLibrary.GetEnemyAnimSet(EnemyZombieKind.Inside, forbidFlying: true);
+        }
+
+        static bool TryRogueBoss(StackedBossId bossId, out BossArtCatalog.RogueBossId rogueId)
+        {
+            switch (bossId)
+            {
+                case StackedBossId.KilnWarden:
+                    rogueId = BossArtCatalog.RogueBossId.AncientBear;
+                    return true;
+                case StackedBossId.AshMaul:
+                    rogueId = BossArtCatalog.RogueBossId.Molarbeast;
+                    return true;
+                case StackedBossId.AshHerald:
+                    rogueId = BossArtCatalog.RogueBossId.Osiris;
+                    return true;
+                case StackedBossId.CinderMaul:
+                    rogueId = BossArtCatalog.RogueBossId.TitanGuard;
+                    return true;
+                case StackedBossId.ChoirOfCinders:
+                    rogueId = BossArtCatalog.RogueBossId.PumpkinJack;
+                    return true;
+                case StackedBossId.IronOssuary:
+                    rogueId = BossArtCatalog.RogueBossId.Werewolf;
+                    return true;
+                case StackedBossId.GraveBell:
+                    rogueId = BossArtCatalog.RogueBossId.Abysslime;
+                    return true;
+                default:
+                    rogueId = default;
+                    return false;
+            }
         }
 
         /// <summary>
