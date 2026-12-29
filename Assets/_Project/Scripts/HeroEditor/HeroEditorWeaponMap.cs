@@ -39,6 +39,7 @@ namespace ProjectZx.HeroEditor
                 PlayerClass.Spearman => new WeaponVisual(SpearId(tier), false, true, paint),
                 PlayerClass.Bowman => new WeaponVisual(BowId(tier), true, false, tier == WeaponMaterialTier.Hellbound ? paint : null),
                 PlayerClass.Magician => new WeaponVisual(WandId(tier), false, false, paint),
+                PlayerClass.Elementalist => new WeaponVisual(WandId(tier), false, false, paint),
                 PlayerClass.Necromancer => new WeaponVisual(
                     WandId(tier),
                     false,
@@ -46,7 +47,6 @@ namespace ProjectZx.HeroEditor
                     tier == WeaponMaterialTier.Hellbound ? paint : NecroticStaffPaint(tier)),
                 PlayerClass.Samurai => new WeaponVisual(KatanaId(tier), false, false, paint),
                 PlayerClass.Paladin => new WeaponVisual(MaceId(tier), false, false, paint, ShieldIdForTier(tier)),
-                PlayerClass.Elementalist => new WeaponVisual(string.Empty, false, false),
                 _ => new WeaponVisual(BatSwordId(tier), false, false, paint)
             };
         }

@@ -63,9 +63,9 @@ namespace ProjectZx.Player
         ShadowBurst,
         /// <summary>Necromancer: shadowbolt hits two extra enemies.</summary>
         ShadowPierce,
-        /// <summary>Magician: the focused bolt pierces and chain chance starts 20 points higher.</summary>
+        /// <summary>Magician: the focused bolt pierces and chain chance starts 40 points higher.</summary>
         MageChain,
-        /// <summary>Magician: +10% chain chance. Three picks. Does not change Storm Burst range.</summary>
+        /// <summary>Magician: +20% chain chance. Three picks. Does not change Storm Burst range.</summary>
         MageChainPower,
         /// <summary>Necromancer: +10 max minions, up to 50.</summary>
         MinionCap,
@@ -122,7 +122,6 @@ namespace ProjectZx.Player
         const float SpellEchoChancePerStack = 0.20f;
         const float StandFirmDamageMultiplier = 1.10f;
         const float StandingFirmMultiplier = 1.10f;
-        const float PaladinBonusHpCap = 1.20f;
         /// <summary>A step above the shared 60% cap. High enough to feel like a tank, low enough that a pack still hurts.</summary>
         const float PaladinDefenseCap = 0.65f;
         const float SamuraiBonusCritDamageCap = 1f;
@@ -202,7 +201,7 @@ namespace ProjectZx.Player
         public bool RunShadowBurst { get; private set; }
         /// <summary>Necromancer: a shadowbolt hits two enemies after the first.</summary>
         public bool RunShadowPierce { get; private set; }
-        /// <summary>Magician: the focused bolt pierces, and chain chance starts 20 points higher.</summary>
+        /// <summary>Magician: the focused bolt pierces, and chain chance starts 40 points higher.</summary>
         public bool RunMageChain { get; private set; }
         /// <summary>Extra +10% chain picks after the first. Three max. Storm Burst reach is unchanged.</summary>
         public int RunMageChainStacks { get; private set; }
@@ -317,8 +316,9 @@ namespace ProjectZx.Player
             RunRegenPerSecond = 0f;
             RunShieldUnlocked = false;
             RunBerserkBonus = 0f;
-            RunDamageTakenReduction = 0f;
-            RunBlockChance = 0f;
+            var meleeClass = GameSessionContext.SelectedClass;
+            RunDamageTakenReduction = StatCaps.BaseDamageReduction(meleeClass);
+            RunBlockChance = StatCaps.BaseBlockChance(meleeClass);
             RunMultishotChance = 0f;
             RunPierceBonus = 0;
             RunStandFirmStacks = 0;
@@ -565,9 +565,7 @@ namespace ProjectZx.Player
         public bool IsStandingFirmActive => RunStandingFirmStacks > 0 && IsPlayerStandingStill;
 
         int RunHpCeiling =>
-            GameSessionContext.SelectedClass == PlayerClass.Paladin
-                ? Mathf.RoundToInt(StatCaps.RunMaxHp * PaladinBonusHpCap)
-                : StatCaps.RunMaxHp;
+            Mathf.RoundToInt(StatCaps.RunMaxHp * StatCaps.HpCapMultiplier(GameSessionContext.SelectedClass));
 
         float DefenseReductionCap =>
             GameSessionContext.SelectedClass == PlayerClass.Paladin ? PaladinDefenseCap : TalentDefenseCap;
@@ -873,8 +871,11 @@ namespace ProjectZx.Player
 
         static bool RoomBelow(float current, float cap) => current < cap - 0.001f;
 
-        public static int HpGrantForLevel(int level) =>
-            TalentHpBase + TalentHpPerLevel * Mathf.Max(1, level);
+        public static int HpGrantForLevel(int level)
+        {
+            var grant = TalentHpBase + TalentHpPerLevel * Mathf.Max(1, level);
+            return Mathf.RoundToInt(grant * StatCaps.HpLevelUpMultiplier(GameSessionContext.SelectedClass));
+        }
 
         static int HpButtonAmount(PlayerStats stats)
         {
@@ -974,11 +975,7 @@ namespace ProjectZx.Player
 
         static bool IsSpellCasterClass => IsSpellCaster(GameSessionContext.SelectedClass);
 
-        static bool IsMeleeClass =>
-            GameSessionContext.SelectedClass == PlayerClass.Batter
-            || GameSessionContext.SelectedClass == PlayerClass.Spearman
-            || GameSessionContext.SelectedClass == PlayerClass.Samurai
-            || GameSessionContext.SelectedClass == PlayerClass.Paladin;
+        static bool IsMeleeClass => StatCaps.IsMelee(GameSessionContext.SelectedClass);
 
         public static List<RunLevelChoice> RollLevelUpChoices(PlayerStats stats, int count = 4)
         {
@@ -1103,8 +1100,8 @@ namespace ProjectZx.Player
                 RunLevelChoice.ShadowVolley => "3 Shadowbolts, -35% dmg",
                 RunLevelChoice.ShadowBurst => "Shadowbolt explodes",
                 RunLevelChoice.ShadowPierce => "Shadowbolt pierces 2",
-                RunLevelChoice.MageChain => "Pierce / +20% Chain",
-                RunLevelChoice.MageChainPower => "+10% Chain Chance",
+                RunLevelChoice.MageChain => "Pierce / +40% Chain",
+                RunLevelChoice.MageChainPower => "+20% Chain Chance",
                 RunLevelChoice.MinionCap => "+10 Max Minions",
                 RunLevelChoice.LightningPower => "+8% Lightning Damage",
                 RunLevelChoice.FirePower => "+8% Fire Damage",
@@ -1429,9 +1426,9 @@ namespace ProjectZx.Player
             if (RunShadowVolley) sb.AppendLine("Shadow Volley");
             if (RunShadowBurst) sb.AppendLine("Shadow Burst");
             if (RunShadowPierce) sb.AppendLine("Shadow Pierce");
-            if (RunMageChain) sb.AppendLine("Pierce / +20% chain chance");
+            if (RunMageChain) sb.AppendLine("Pierce / +40% chain chance");
             if (RunMageChainStacks > 0)
-                sb.AppendLine($"Chain +{RunMageChainStacks * 10}%");
+                sb.AppendLine($"Chain +{RunMageChainStacks * 20}%");
             if (RunMinionCapBonus > 0)
                 sb.AppendLine($"Minions {NecromancerRoster.BaseMaxRegulars + RunMinionCapBonus}");
             if (RunLightningDamageBonus > 0f)
@@ -1795,8 +1792,13 @@ namespace ProjectZx.Player
             RunRegenPerSecond = snapshot.RunRegenPerSecond;
             RunShieldUnlocked = snapshot.RunShieldUnlocked;
             RunBerserkBonus = snapshot.RunBerserkBonus;
-            RunDamageTakenReduction = Mathf.Clamp01(snapshot.RunDamageTakenReduction);
-            RunBlockChance = Mathf.Clamp01(snapshot.RunBlockChance);
+            var carriedClass = GameSessionContext.SelectedClass;
+            RunDamageTakenReduction = Mathf.Max(
+                StatCaps.BaseDamageReduction(carriedClass),
+                Mathf.Clamp01(snapshot.RunDamageTakenReduction));
+            RunBlockChance = Mathf.Max(
+                StatCaps.BaseBlockChance(carriedClass),
+                Mathf.Clamp01(snapshot.RunBlockChance));
             RunMultishotChance = Mathf.Clamp(snapshot.RunMultishotChance, 0f, 0.99f);
             RunPierceBonus = Mathf.Clamp(snapshot.RunPierceBonus, 0, 10);
             RunStandFirmStacks = Mathf.Clamp(snapshot.RunStandFirmStacks, 0, 3);

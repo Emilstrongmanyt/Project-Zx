@@ -376,7 +376,6 @@ namespace ProjectZx.Core
         {
             EnsureWeaponProgressMigrated();
             var prev = GetWeaponKillCount(playerClass);
-            if (playerClass == PlayerClass.Elementalist) return prev;
             PlayerPrefs.SetInt(WeaponKillsKey(playerClass), prev + 1);
             PlayerPrefs.Save();
             return prev;
@@ -391,7 +390,6 @@ namespace ProjectZx.Core
         public static bool RecordWeaponDungeonRound(PlayerClass playerClass, int round)
         {
             EnsureWeaponProgressMigrated();
-            if (playerClass == PlayerClass.Elementalist) return false;
             if (round <= GetWeaponDungeonBest(playerClass)) return false;
             PlayerPrefs.SetInt(WeaponDungeonKey(playerClass), round);
             PlayerPrefs.Save();
@@ -407,7 +405,6 @@ namespace ProjectZx.Core
         public static bool RecordWeaponUnlimitedRound(PlayerClass playerClass, int round)
         {
             EnsureWeaponProgressMigrated();
-            if (playerClass == PlayerClass.Elementalist) return false;
             if (round <= GetWeaponUnlimitedBest(playerClass)) return false;
             PlayerPrefs.SetInt(WeaponUnlimitedKey(playerClass), round);
             PlayerPrefs.Save();
@@ -2373,10 +2370,7 @@ namespace ProjectZx.Core
                 PlayerPrefs.SetInt(WeaponDungeonKey(playerClass), 0);
                 PlayerPrefs.SetInt(WeaponUnlimitedKey(playerClass), 0);
                 SetSelectedAttackMode(playerClass, AttackMode.Standard);
-                if (playerClass == PlayerClass.Elementalist)
-                    PlayerPrefs.DeleteKey(WeaponEquippedKey(playerClass));
-                else
-                    SetEquippedWeaponTier(playerClass, WeaponMaterialTier.Hellbound);
+                SetEquippedWeaponTier(playerClass, WeaponMaterialTier.Hellbound);
             }
 
             PrestigeAnnouncementPending = true;

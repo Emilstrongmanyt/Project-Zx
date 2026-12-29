@@ -121,5 +121,62 @@ namespace ProjectZx.Core
                 return 1f;
             return 1f + (multiplier - 1f) * MeleeRangeUpgradeScale;
         }
+
+        public static bool IsMelee(PlayerClass playerClass) =>
+            playerClass == PlayerClass.Batter
+            || playerClass == PlayerClass.Spearman
+            || playerClass == PlayerClass.Samurai
+            || playerClass == PlayerClass.Paladin;
+
+        /// <summary>
+        /// Run HP ceiling versus the shared cap. Melee caps are doubled.
+        /// Paladin's old 1.2 ceiling is doubled with them, so it stays the highest.
+        /// </summary>
+        public static float HpCapMultiplier(PlayerClass playerClass) => playerClass switch
+        {
+            PlayerClass.Batter => 2f,
+            PlayerClass.Spearman => 2f,
+            PlayerClass.Samurai => 2f,
+            PlayerClass.Paladin => 2.4f,
+            _ => 1f
+        };
+
+        /// <summary>Level-up Max HP grants. Melee picks are twice as large.</summary>
+        public static float HpLevelUpMultiplier(PlayerClass playerClass) =>
+            IsMelee(playerClass) ? 2f : 1f;
+
+        /// <summary>Block chance before talents, shop tiers, or equipment.</summary>
+        public static float BaseBlockChance(PlayerClass playerClass) => playerClass switch
+        {
+            PlayerClass.Paladin => 0.15f,
+            PlayerClass.Batter => 0.10f,
+            PlayerClass.Spearman => 0.10f,
+            PlayerClass.Samurai => 0.10f,
+            _ => 0f
+        };
+
+        /// <summary>Damage reduction before talents, shop tiers, or equipment.</summary>
+        public static float BaseDamageReduction(PlayerClass playerClass) => playerClass switch
+        {
+            PlayerClass.Paladin => 0.15f,
+            PlayerClass.Batter => 0.10f,
+            PlayerClass.Spearman => 0.10f,
+            PlayerClass.Samurai => 0.10f,
+            _ => 0f
+        };
+
+        /// <summary>Weapon damage before the standard-technique bonus. Each melee class has its own.</summary>
+        public static float ClassDamageMultiplier(PlayerClass playerClass) => playerClass switch
+        {
+            PlayerClass.Batter => 1f,
+            PlayerClass.Spearman => 1.15f,
+            PlayerClass.Samurai => 0.7f,
+            PlayerClass.Paladin => 0.7f,
+            _ => 1f
+        };
+
+        /// <summary>Base reach before shop and level-up range. Paladin's mace is shorter.</summary>
+        public static float ClassReachMultiplier(PlayerClass playerClass) =>
+            playerClass == PlayerClass.Paladin ? 0.8f : 1f;
     }
 }

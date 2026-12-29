@@ -321,17 +321,6 @@ namespace ProjectZx.UI
             var playerClass = GameSave.SelectedClass;
             var tiers = WeaponCatalog.GetSelectableTiers(playerClass);
 
-            if (playerClass == PlayerClass.Elementalist)
-            {
-                if (_weaponTierStatusText != null)
-                    _weaponTierStatusText.text = WeaponCatalog.GetLoadoutCard(playerClass);
-                if (_altairRelicLine != null) _altairRelicLine.gameObject.SetActive(false);
-                if (_weaponTierPrevButton != null) _weaponTierPrevButton.interactable = false;
-                if (_weaponTierNextButton != null) _weaponTierNextButton.interactable = false;
-                if (_weaponPathButton != null) _weaponPathButton.interactable = false;
-                return;
-            }
-
             if (_weaponTierStatusText != null)
                 _weaponTierStatusText.text = WeaponCatalog.GetLoadoutCard(playerClass);
             if (_weaponPathButton != null) _weaponPathButton.interactable = true;
@@ -417,7 +406,6 @@ namespace ProjectZx.UI
 
         void OpenWeaponPath()
         {
-            if (GameSave.SelectedClass == PlayerClass.Elementalist) return;
             if (_loadoutPanel != null) _loadoutPanel.SetActive(false);
             RefreshWeaponPath();
             if (_weaponPathPanel != null)
@@ -499,7 +487,7 @@ namespace ProjectZx.UI
             if (playerClass == PlayerClass.Elementalist)
             {
                 if (_techniqueStatusText != null)
-                    _techniqueStatusText.text = "The three elements cast on their own.";
+                    _techniqueStatusText.text = "A staff. Fire, ice, and thunder cast together.";
                 if (_techniqueStandardButton != null) _techniqueStandardButton.gameObject.SetActive(false);
                 if (_techniqueSpecialButton != null) _techniqueSpecialButton.gameObject.SetActive(false);
                 return;
@@ -563,7 +551,7 @@ namespace ProjectZx.UI
                 PlayerClass.Samurai => "Close cuts with a katana. The last one finishes it.",
                 PlayerClass.Magician => "A bolt that hits the group and jumps to the next.",
                 PlayerClass.Paladin => "A short mace and a shield. A blocked hit hits back.",
-                PlayerClass.Elementalist => "No weapon. The three elements cast by themselves.",
+                PlayerClass.Elementalist => "A staff, with fire, ice, and thunder together.",
                 PlayerClass.Necromancer => "A shadowbolt. Enough kills, and the dead fight for you.",
                 _ => "A bat for anything that gets in close."
             };
@@ -896,6 +884,7 @@ namespace ProjectZx.UI
                         "One-time Magician upgrade.\n\n" +
                         "Eight lightning bolts in every direction.\n" +
                         "Reach is 1/4 of the focused spell. Each enemy is hit once, without the +40% bonus.\n" +
+                        "Focused bolts chain at 80%. Storm Burst chains at 40%.\n" +
                         "Requires Magician unlocked.\n\n" +
                         (GameSave.StormBurstUnlocked
                             ? "Status: Owned"

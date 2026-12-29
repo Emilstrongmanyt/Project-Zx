@@ -282,8 +282,8 @@ namespace ProjectZx.Core
             "The Ember Tithe",
             "The ward needs a caster who is the circle, not a sword standing in front of it. Bring 300,000 gold to this fire. I will open the Elementalist — fireball, ice boomerang, and thunder strike, cast together, the way the pendant was meant to be used.",
             "Gather 300,000 gold and bring it here. The tithe spends that gold and unlocks Elementalist in the loadout.",
-            "The tithe is paid. Elementalist is yours — choose it in Build Loadout. You carry no weapon. Fire, ice, and thunder answer for the camp.",
-            "Elementalist walks without a blade. The three elements keep the ward speaking.",
+            "The tithe is paid. Elementalist is yours — choose it in Build Loadout. The staff is yours. Fire, ice, and thunder answer together.",
+            "Elementalist carries a staff. The three elements keep the ward speaking.",
             "In progress  ·  Bring 300,000 gold to Thalor",
             0,
             () => true);

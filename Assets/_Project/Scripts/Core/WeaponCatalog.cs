@@ -109,8 +109,6 @@ namespace ProjectZx.Core
 
         public static bool IsTierUnlocked(PlayerClass playerClass, WeaponMaterialTier tier)
         {
-            if (playerClass == PlayerClass.Elementalist)
-                return tier == WeaponMaterialTier.Wooden;
             if (tier == WeaponMaterialTier.Altair)
                 return GameSave.AltairUnlocked;
             if (tier == WeaponMaterialTier.Hellbound)
@@ -151,15 +149,13 @@ namespace ProjectZx.Core
         public static bool HasAoeSplash() => HasAoeSplash(ActiveClass);
 
         public static bool HasAoeSplash(PlayerClass playerClass) =>
-            playerClass != PlayerClass.Elementalist
-            && GetEquippedTier(playerClass) == WeaponMaterialTier.Fateful;
+            GetEquippedTier(playerClass) == WeaponMaterialTier.Fateful;
 
         /// <summary>True if any weapon class has this exact material unlocked.</summary>
         public static bool AnyClassHasTier(WeaponMaterialTier tier)
         {
             foreach (PlayerClass c in System.Enum.GetValues(typeof(PlayerClass)))
             {
-                if (c == PlayerClass.Elementalist) continue;
                 if (IsTierUnlocked(c, tier))
                     return true;
             }
@@ -188,7 +184,7 @@ namespace ProjectZx.Core
         }
 
         static bool MasteryUnlocked(PlayerClass playerClass, WeaponMaterialTier tier) =>
-            playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, tier);
+            IsTierUnlocked(playerClass, tier);
 
         /// <summary>Iron +8% boss damage. Angelic replaces it with +14%. Kept once unlocked.</summary>
         public static float MasteryBossDamageBonus(PlayerClass playerClass)
@@ -229,8 +225,6 @@ namespace ProjectZx.Core
         /// <summary>Crimson ignites hits unless Flame Enchant is already burning them. Hellbound ignites while equipped.</summary>
         public static bool MasteryIgnites(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist)
-                return GameSave.HellboundUnlocked;
             if (GetEquippedTier(playerClass) == WeaponMaterialTier.Hellbound)
                 return true;
             return MasteryUnlocked(playerClass, WeaponMaterialTier.Crimson);
@@ -349,20 +343,12 @@ namespace ProjectZx.Core
         public static float AttackRangeMultiplier(WeaponMaterialTier tier) => 1f;
 
         public static float DamageMultiplier() => DamageMultiplier(ActiveClass);
-        public static float DamageMultiplier(PlayerClass playerClass)
-        {
-            if (playerClass == PlayerClass.Elementalist)
-                return GameSave.HellboundUnlocked ? DamageMultiplier(WeaponMaterialTier.Hellbound) : 1f;
-            return DamageMultiplier(GetEquippedTier(playerClass));
-        }
+        public static float DamageMultiplier(PlayerClass playerClass) =>
+            DamageMultiplier(GetEquippedTier(playerClass));
 
         public static float AttackSpeedMultiplier() => AttackSpeedMultiplier(ActiveClass);
-        public static float AttackSpeedMultiplier(PlayerClass playerClass)
-        {
-            if (playerClass == PlayerClass.Elementalist)
-                return GameSave.HellboundUnlocked ? AttackSpeedMultiplier(WeaponMaterialTier.Hellbound) : 1f;
-            return AttackSpeedMultiplier(GetEquippedTier(playerClass));
-        }
+        public static float AttackSpeedMultiplier(PlayerClass playerClass) =>
+            AttackSpeedMultiplier(GetEquippedTier(playerClass));
 
         public static float AttackRangeMultiplier() => 1f;
 
@@ -386,13 +372,13 @@ namespace ProjectZx.Core
 
         public static string GetResourceName(PlayerClass playerClass, WeaponMaterialTier tier)
         {
-            if (playerClass == PlayerClass.Elementalist) return string.Empty;
             var baseName = playerClass switch
             {
                 PlayerClass.Batter => "weapon_bat",
                 PlayerClass.Spearman => "weapon_spear",
                 PlayerClass.Bowman => "weapon_bow",
                 PlayerClass.Magician => "weapon_staff",
+                PlayerClass.Elementalist => "weapon_staff",
                 PlayerClass.Necromancer => "weapon_staff",
                 PlayerClass.Samurai => "weapon_katana",
                 _ => "weapon_bat"
@@ -443,7 +429,6 @@ namespace ProjectZx.Core
                 }
             }
 
-            if (playerClass == PlayerClass.Elementalist) return null;
             Consider(20, $"{weapon} Steel unlocked! (+40% damage, +5% attack speed)");
             Consider(30, $"{weapon} Copper unlocked!");
             Consider(40, $"{weapon} Silver unlocked!");
@@ -460,7 +445,6 @@ namespace ProjectZx.Core
         public static string TryNotifyDungeonIronUnlock(
             PlayerClass playerClass, int previousBest, int newBest)
         {
-            if (playerClass == PlayerClass.Elementalist) return null;
             if (previousBest < IronUnlockDungeonRound && newBest >= IronUnlockDungeonRound)
                 return $"{GetClassDisplayName(playerClass)} Iron unlocked! (+20% damage, +2.5% attack speed)";
             return null;
@@ -468,7 +452,6 @@ namespace ProjectZx.Core
 
         public static string TryNotifyGoldUnlock(PlayerClass playerClass, int previousKills, int newKills)
         {
-            if (playerClass == PlayerClass.Elementalist) return null;
             if (previousKills < GoldUnlockKills && newKills >= GoldUnlockKills)
                 return $"{GetClassDisplayName(playerClass)} Gold unlocked! (+25% gold found, kept on stronger weapons)";
             return null;
@@ -501,12 +484,6 @@ namespace ProjectZx.Core
         /// </summary>
         public static bool TryGetNextTier(PlayerClass playerClass, out WeaponMaterialTier tier)
         {
-            if (playerClass == PlayerClass.Elementalist)
-            {
-                tier = WeaponMaterialTier.Wooden;
-                return false;
-            }
-
             GameSave.EnsureWeaponProgressMigrated();
             for (var i = 0; i < ProgressionLadder.Length; i++)
             {
@@ -524,7 +501,6 @@ namespace ProjectZx.Core
         /// <summary>Short in-run line for rounds 10, 20, and 30. Does not replace GetNextStepLine.</summary>
         public static string GetRunWeaponMilestone(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist) return null;
             if (!TryGetNextTier(playerClass, out var next)) return null;
             return $"Next weapon: {GetTierName(next)} — {ShortRequirement(next)}.";
         }
@@ -532,8 +508,6 @@ namespace ProjectZx.Core
         /// <summary>One short line for the loadout card, camp ticker, and stats.</summary>
         public static string GetNextStepLine(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist)
-                return "No weapon path.";
             if (!TryGetNextTier(playerClass, out var next))
                 return "Weapon path complete.";
 
@@ -543,8 +517,6 @@ namespace ProjectZx.Core
         /// <summary>Long unlock sentence for the weapon path page.</summary>
         public static string GetNextStepDetail(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist)
-                return "Elementalist has no weapon. The three elements are the class.";
             if (!TryGetNextTier(playerClass, out var next))
                 return "Every material on this path is unlocked. Qualities stay after a stronger weapon is equipped.";
             return GetUnlockInstruction(playerClass, next);
@@ -552,13 +524,6 @@ namespace ProjectZx.Core
 
         public static string GetLoadoutCard(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist)
-            {
-                if (GameSave.HellboundUnlocked)
-                    return "Hellbound\nThe dark gift burns in the three elements.\nNo weapon path.";
-                return "No weapon. The three elements are the class.";
-            }
-
             var equipped = GetEquippedTier(playerClass);
             return $"{GetTierName(equipped)}\n{GetShortQuality(equipped)}\n{GetNextStepLine(playerClass)}";
         }
@@ -566,13 +531,6 @@ namespace ProjectZx.Core
         /// <summary>Equipped quality, the next unlock, and a skipped Gold note. Weapon path only.</summary>
         public static string GetPathPageDetail(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist)
-            {
-                if (GameSave.HellboundUnlocked)
-                    return "Hellbound burns in the three elements. +160% damage, +25% attack speed, and hits ignite.\n" + GetNextStepDetail(playerClass);
-                return GetNextStepDetail(playerClass);
-            }
-
             var equipped = GetEquippedTier(playerClass);
             var text = $"{GetTierName(equipped)}\n{GetFullDescription(equipped)}\n{GetNextStepDetail(playerClass)}";
             var goldNote = GetSkippedGoldNote(playerClass);
@@ -602,11 +560,11 @@ namespace ProjectZx.Core
         public static void CopyPathTiers(PlayerClass playerClass, System.Collections.Generic.List<WeaponMaterialTier> destination)
         {
             destination.Clear();
-            if (playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, WeaponMaterialTier.Hellbound))
+            if (IsTierUnlocked(playerClass, WeaponMaterialTier.Hellbound))
                 destination.Add(WeaponMaterialTier.Hellbound);
             for (var i = 0; i < ProgressionLadder.Length; i++)
                 destination.Add(ProgressionLadder[i]);
-            if (playerClass != PlayerClass.Elementalist && IsTierUnlocked(playerClass, WeaponMaterialTier.Altair))
+            if (IsTierUnlocked(playerClass, WeaponMaterialTier.Altair))
                 destination.Add(WeaponMaterialTier.Altair);
         }
 
@@ -618,7 +576,7 @@ namespace ProjectZx.Core
 
         static string GetSkippedGoldNote(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist || IsGoldUnlocked(playerClass)) return null;
+            if (IsGoldUnlocked(playerClass)) return null;
             if (!IsTierUnlocked(playerClass, WeaponMaterialTier.Silver)
                 && !IsTierUnlocked(playerClass, WeaponMaterialTier.Angelic))
                 return null;

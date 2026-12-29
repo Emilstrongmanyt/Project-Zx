@@ -19,12 +19,12 @@ namespace ProjectZx.Combat
         /// <summary>Storm Burst reaches a quarter of the focused bolt.</summary>
         const float StormBurstRangeMultiplier = 0.25f;
         const int StormBurstBolts = 8;
-        /// <summary>Standard bolts start at twice the old 20% chain chance. Storm stays at 20%.</summary>
-        const float StandardChainChance = 0.40f;
-        const float StormChainChance = 0.20f;
-        const float MageChainBonus = 0.20f;
-        const float MageChainStackBonus = 0.10f;
-        const float ChainChanceCap = 0.85f;
+        /// <summary>Focused bolts chain at 80%. Storm Burst chains at 40%. Each link still halves.</summary>
+        const float StandardChainChance = 0.80f;
+        const float StormChainChance = 0.40f;
+        const float MageChainBonus = 0.40f;
+        const float MageChainStackBonus = 0.20f;
+        const float ChainChanceCap = 1.70f;
 
         /// <summary>10% shorter than the old 4.0 reach. Archer is unchanged.</summary>
         [SerializeField] float attackRange = 3.6f;

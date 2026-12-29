@@ -12,7 +12,7 @@ namespace ProjectZx.Combat
     public class SpearmanCombat : MonoBehaviour
     {
         /// <summary>~15% more base damage than Batter (1.0).</summary>
-        const float DamageMultiplier = 1.15f;
+        static float DamageMultiplier => StatCaps.ClassDamageMultiplier(PlayerClass.Spearman);
         /// <summary>Standard single-target jab: +40% base damage.</summary>
         const float StandardDamageBonus = 1.4f;
         const float RestAngle = -8f;

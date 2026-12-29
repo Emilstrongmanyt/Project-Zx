@@ -1519,7 +1519,7 @@ namespace ProjectZx.UI
             }
             else if (questId == QuestId.EmberTithe && GameSave.ElementalistUnlocked)
             {
-                ShowCampQuestToast("Elementalist unlocked — choose it in Build Loadout. No weapon; all three elements.");
+                ShowCampQuestToast("Elementalist unlocked — choose it in Build Loadout. A staff, and all three elements.");
             }
             else if (questId == QuestId.VespersPrice && GameSave.NecromancerUnlocked)
             {
@@ -1637,9 +1637,7 @@ namespace ProjectZx.UI
             var rangeMul = StatCaps.ScaleAttackRangeMultiplier(selected, GameSave.AttackRangeMultiplier);
 
             var attackMode = GameSave.GetSelectedAttackMode(selected);
-            var technique = selected == PlayerClass.Elementalist
-                ? "No weapon attack"
-                : AttackModeCatalog.GetLabel(attackMode, selected);
+            var technique = AttackModeCatalog.GetLabel(attackMode, selected);
             var weaponBlock = "Weapon: " + WeaponCatalog.GetLoadoutCard(selected);
             if (selected == PlayerClass.Necromancer)
                 weaponBlock += "\nShadowbolt every 1.5s. A minion every 5 kills for 30 seconds (max 20, level-up can raise it to 50). A full pack is consumed by a grave champion for 60 seconds. Two champions can stand.";
@@ -1650,7 +1648,10 @@ namespace ProjectZx.UI
                 $"Technique: {technique}\n" +
                 $"Movement: {movementLabel}\n" +
                 $"{weaponBlock}\n" +
-                $"Max HP: {maxHp}\n" +
+                $"Max HP: {maxHp}  ·  Run cap: {Mathf.RoundToInt(StatCaps.RunMaxHp * StatCaps.HpCapMultiplier(selected))}\n" +
+                (StatCaps.BaseBlockChance(selected) > 0f
+                    ? $"Starts at {StatCaps.BaseBlockChance(selected) * 100f:0}% block and {StatCaps.BaseDamageReduction(selected) * 100f:0}% damage reduction.\n"
+                    : "") +
                 $"Base Damage: {baseDamage:0.#}\n" +
                 $"Move Speed: {moveSpeed:0.##}\n" +
                 $"Attack Range: x{rangeMul:0.##}{(StatCaps.UsesFullRangeUpgrades(selected) ? "" : " (melee keeps a quarter of range bonuses)")}\n" +

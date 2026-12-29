@@ -12,7 +12,7 @@ namespace ProjectZx.UI
 
         const string PrestigeOffer =
             "Round 100 is done. I can clear what the camp still keeps: the roads, the gold, the ranks, and the classes you unlocked. Gear you already found stays.\n\n" +
-            "Hellbound stays too. Every class with a weapon gets it, and the Elementalist gets the same edge. Hits ignite, and the next run starts with one free level-up.";
+            "Hellbound stays too. Every class gets it, including the Elementalist staff. Hits ignite, and the next run starts with one free level-up.";
 
         const string PrestigeOfferAgain =
             "You already have Hellbound. Take the bargain again and the camp is wiped the same way. The gift does not get any stronger.";

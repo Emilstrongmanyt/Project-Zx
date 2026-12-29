@@ -16,7 +16,7 @@ namespace ProjectZx.Combat
     public class SamuraiCombat : MonoBehaviour
     {
         /// <summary>~30% less damage than Batter per attack line.</summary>
-        const float DamageMultiplier = 0.7f;
+        static float DamageMultiplier => StatCaps.ClassDamageMultiplier(PlayerClass.Samurai);
         /// <summary>Standard double-swipe technique: +40% base damage.</summary>
         const float StandardDamageBonus = 1.4f;
         const float RestAngle = -70f;

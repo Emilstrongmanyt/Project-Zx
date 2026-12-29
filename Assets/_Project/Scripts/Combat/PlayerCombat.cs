@@ -16,10 +16,7 @@ namespace ProjectZx.Combat
         const float WhirlwindRangeMultiplier = 1.2f;
         /// <summary>Standard single-target technique: +40% base damage.</summary>
         const float StandardDamageMultiplier = 1.4f;
-        /// <summary>Paladin mace is about 30% weaker than the Batter swing, on both techniques.</summary>
-        const float PaladinDamageMultiplier = 0.7f;
-
-        /// <summary>10% shorter than the old 2.15 reach. Paladin stays at 80% of this. Archer is unchanged.</summary>
+        /// <summary>10% shorter than the old 2.15 reach. Paladin reach comes from its class multiplier. Archer is unchanged.</summary>
         [SerializeField] float attackRange = 1.935f;
         [SerializeField] float attackInterval = 0.5f;
         [SerializeField] float swingDuration = 0.22f;
@@ -43,15 +40,13 @@ namespace ProjectZx.Combat
                 var stats = GetComponent<PlayerStats>();
                 var rangeMul = stats != null ? stats.AttackRangeMultiplier : GameSave.AttackRangeMultiplier;
                 rangeMul = StatCaps.ScaleAttackRangeMultiplier(BoundClass, rangeMul);
-                var classMul = BoundClass == PlayerClass.Paladin ? 0.8f : 1f;
-                return attackRange * rangeMul * classMul;
+                return attackRange * rangeMul * StatCaps.ClassReachMultiplier(BoundClass);
             }
         }
 
         float WhirlwindAttackRange => BaseAttackRange * WhirlwindRangeMultiplier;
 
-        float ClassDamageMultiplier =>
-            BoundClass == PlayerClass.Paladin ? PaladinDamageMultiplier : 1f;
+        float ClassDamageMultiplier => StatCaps.ClassDamageMultiplier(BoundClass);
 
         /// <summary>Batter by default. Paladin shares this attack and keeps its own technique key.</summary>
         public PlayerClass BoundClass { get; private set; } = PlayerClass.Batter;

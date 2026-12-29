@@ -87,7 +87,7 @@ namespace ProjectZx.Core
                 AttackMode.Standard when playerClass == PlayerClass.Paladin =>
                     "A short mace swing. Blocked hits hit back.",
                 AttackMode.Standard when playerClass == PlayerClass.Elementalist =>
-                    "The three elements cast on their own.",
+                    "A staff. Fire, ice, and thunder cast together.",
                 _ => "One swing of the bat."
             };
         }

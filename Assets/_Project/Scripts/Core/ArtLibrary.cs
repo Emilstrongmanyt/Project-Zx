@@ -461,7 +461,6 @@ namespace ProjectZx.Core
         /// </summary>
         public static Sprite GetClassWeaponSprite(PlayerClass playerClass)
         {
-            if (playerClass == PlayerClass.Elementalist) return null;
             var path = WeaponCatalog.GetResourceName(playerClass);
             var sprite = LoadClassWeaponFromPath(playerClass, path);
             if (sprite != null) return sprite;
