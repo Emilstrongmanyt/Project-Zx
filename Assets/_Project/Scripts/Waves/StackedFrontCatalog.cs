@@ -112,7 +112,6 @@ namespace ProjectZx.Waves
         public const float EntryAnchorExclusion = 19f;
         public const float BossAnchorExclusion = 14f;
         public const float ExitAnchorExclusion = 8f;
-        public const int Floor2LivingNonBossCap = 180;
         public const int HeraldPulseCount = 8;
         public const float HeraldIntervalSeconds = 30f;
 
@@ -150,7 +149,7 @@ namespace ProjectZx.Waves
                 entry: new Vector2(0f, -18f),
                 exit: new Vector2(0f, 16f),
                 lootAliasRound: 18,
-                livingNonBossCap: Floor2LivingNonBossCap,
+                livingNonBossCap: 180,
                 regular: new StackedFrontStatRow(210, 36, 1.60f),
                 bosses: new[]
                 {
