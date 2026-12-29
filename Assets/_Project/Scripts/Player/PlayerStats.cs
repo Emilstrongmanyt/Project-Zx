@@ -644,6 +644,8 @@ namespace ProjectZx.Player
 
         public bool TakeDamage(int amount, EnemyActor source = null)
         {
+            if (StackedFrontSession.Instance != null && StackedFrontSession.Instance.IsSpawnLocked)
+                return false;
             if (IsDead || amount <= 0 || IsCompanion) return false;
             if (_invulnTimer > 0f) return false;
             if (HeroTalentController.IsAbsorbing)

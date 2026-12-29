@@ -593,6 +593,12 @@ namespace ProjectZx.Core
 
         static void BuildSurvival(SurvivalMapKind mapKind)
         {
+            if (mapKind == SurvivalMapKind.StackedFront)
+            {
+                BuildStackedFront();
+                return;
+            }
+
             KeepScreenAwake();
             EnsureAudioManager();
             var startRound = GameSessionContext.FreshSurvivalRun
@@ -684,6 +690,87 @@ namespace ProjectZx.Core
 
             MovementJoystick.EnsureExists();
         }
+
+        static void BuildStackedFront()
+        {
+            var devEntry = StackedFrontDevEntry.Allow && StackedFrontDevEntry.Requested;
+            if (!StackedFrontCatalog.ContentReady && !devEntry)
+            {
+                AllowScreenSleep();
+                GameFactory.LoadScene(GameScenes.MainMenuMap);
+                return;
+            }
+
+            var level = devEntry ? StackedFrontDevEntry.Floor : 1;
+            if (!StackedFrontCatalog.TryGetFloor(level, out var floor))
+            {
+                AllowScreenSleep();
+                GameFactory.LoadScene(GameScenes.MainMenuMap);
+                return;
+            }
+
+            KeepScreenAwake();
+            EnsureAudioManager();
+            ArenaBounds.SetStreaming(false);
+            ArenaBounds.SetWorldWrap(false);
+            var half = floor.PlayableHalf;
+            ArenaBounds.SetFixedBox(new Vector2(-half.x, -half.y), new Vector2(half.x, half.y));
+            var dungeon = floor.Level == 3;
+            SetupCamera(dungeon
+                ? new Color(0.08f, 0.07f, 0.1f)
+                : new Color(0.22f, 0.12f, 0.08f));
+            if (dungeon)
+                AudioManager.Instance?.PlayDungeonBgm();
+            else
+                AudioManager.Instance?.PlayOutsideBgm();
+
+            var player = GameFactory.CreatePlayer(
+                new Vector3(floor.Entry.x, floor.Entry.y, 0f),
+                survivalMode: true,
+                GameSave.SelectedClass,
+                PlayableHero.RollZy);
+            player.AddComponent<HeroTalentController>();
+
+            var hud = new GameObject("GameHud").AddComponent<GameHud>();
+            hud.BindPlayer(player.transform);
+            // HUD constructor applies the 2x survival pref. The stair stays at 1.
+            GameSave.ResetTimeScale();
+
+            var bossAudio = new GameObject("BossProximityAudio").AddComponent<BossProximityAudio>();
+            bossAudio.BindPlayer(player.transform);
+            MovementJoystick.EnsureExists();
+
+            var session = new GameObject("StackedFrontSession").AddComponent<StackedFrontSession>();
+            session.Begin(player.transform, hud, level);
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Project Zx/Play Ashstair Floor 1")]
+        static void PlayAshstairFloor1() => PlayAshstairDev(1);
+
+        [UnityEditor.MenuItem("Project Zx/Play Ashstair Floor 3")]
+        static void PlayAshstairFloor3() => PlayAshstairDev(3);
+
+        static void PlayAshstairDev(int floor)
+        {
+            StackedFrontDevEntry.Request(floor);
+            GameSessionContext.ClearPendingNextMap();
+            GameSessionContext.SurvivalMap = SurvivalMapKind.StackedFront;
+            GameSessionContext.SelectedHero = PlayableHero.RollZy;
+            GameSessionContext.SelectedClass = GameSave.SelectedClass;
+            GameSessionContext.FreshSurvivalRun = true;
+            GameSessionContext.StartingRound = 0;
+            GameSessionContext.CarryRound = 0;
+            GameSessionContext.RunSnapshot = default;
+            if (!Application.isPlaying)
+            {
+                UnityEditor.EditorApplication.isPlaying = true;
+                return;
+            }
+
+            GameFactory.LoadScene(GameScenes.SurvivalArena);
+        }
+#endif
 
         /// <summary>Survival can be a long stand-still. Don't let the phone lock.</summary>
         static void KeepScreenAwake() => Screen.sleepTimeout = SleepTimeout.NeverSleep;

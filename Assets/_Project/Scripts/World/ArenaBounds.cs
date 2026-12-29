@@ -39,6 +39,9 @@ namespace ProjectZx.World
 
         static Vector2 _streamMin = new(-32f, -32f);
         static Vector2 _streamMax = new(32f, 32f);
+        static Vector2 _fixedMin;
+        static Vector2 _fixedMax;
+        static bool _fixedBox;
 
         /// <summary>Floor tile root — co-moved on wrap so the camera frame stays continuous.</summary>
         static Transform _floorRoot;
@@ -62,6 +65,7 @@ namespace ProjectZx.World
 
         public static void SetWorldWrap(bool enabled)
         {
+            ClearFixedBox();
             WorldWrapEnabled = enabled;
             if (enabled)
                 StreamingEnabled = false;
@@ -71,6 +75,7 @@ namespace ProjectZx.World
 
         public static void SetStreaming(bool enabled)
         {
+            ClearFixedBox();
             StreamingEnabled = enabled;
             if (enabled)
             {
@@ -78,6 +83,21 @@ namespace ProjectZx.World
                 ClearWorldRoots();
             }
         }
+
+        /// <summary>
+        /// Playable rect for a fixed floor. Not the outer tile size.
+        /// Camp clears it by calling <see cref="SetStreaming"/> and <see cref="SetWorldWrap"/>.
+        /// </summary>
+        public static void SetFixedBox(Vector2 min, Vector2 max)
+        {
+            _fixedMin = min;
+            _fixedMax = max;
+            _fixedBox = true;
+            StreamingEnabled = false;
+            WorldWrapEnabled = false;
+        }
+
+        public static void ClearFixedBox() => _fixedBox = false;
 
         public static void SetStreamingBounds(Vector2 min, Vector2 max)
         {
@@ -184,6 +204,16 @@ namespace ProjectZx.World
         public static void ConstrainPosition(Vector2 position, out Vector2 constrained, out Vector2 wrapDelta)
         {
             wrapDelta = Vector2.zero;
+
+            // Fixed stair rect, before the camp clamp and the streaming pad.
+            // The south cosmetic gap is not a hole in this clamp.
+            if (_fixedBox)
+            {
+                constrained = new Vector2(
+                    Mathf.Clamp(position.x, _fixedMin.x, _fixedMax.x),
+                    Mathf.Clamp(position.y, _fixedMin.y, _fixedMax.y));
+                return;
+            }
 
             // Endless streaming: free move. Soft clamp is a last-resort safety net only —
             // the streamer keeps a camera-sized ring loaded so this rarely engages.
@@ -332,6 +362,12 @@ namespace ProjectZx.World
 
         public static bool IsInsidePlayable(Vector2 position)
         {
+            if (_fixedBox)
+            {
+                return position.x >= _fixedMin.x && position.x <= _fixedMax.x
+                       && position.y >= _fixedMin.y && position.y <= _fixedMax.y;
+            }
+
             if (StreamingEnabled)
             {
                 const float pad = 0.5f;

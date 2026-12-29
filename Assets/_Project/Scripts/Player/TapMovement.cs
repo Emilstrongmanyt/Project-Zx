@@ -58,6 +58,7 @@ namespace ProjectZx.Player
         ArenaVictoryGate _pendingVictoryGate;
         ArenaCinderfenPortal _pendingCinderfenPortal;
         ArenaChoirGate _pendingChoirGate;
+        ArenaStackedPortal _pendingStackedPortal;
         static bool _loggedGamepad;
         Camera _camera;
         Rigidbody2D _rb;
@@ -166,6 +167,7 @@ namespace ProjectZx.Player
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _chaseTouchId = -1;
                     _chaseMouse = false;
                     _blockedTimer = 0f;
@@ -188,6 +190,7 @@ namespace ProjectZx.Player
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _chaseTouchId = -1;
                     _chaseMouse = false;
                     _blockedTimer = 0f;
@@ -203,6 +206,7 @@ namespace ProjectZx.Player
                 TryCompletePendingVictoryGate();
                 TryCompletePendingCinderfenPortal();
                 TryCompletePendingChoirGate();
+                TryCompletePendingStackedPortal();
                 return;
             }
 
@@ -217,6 +221,7 @@ namespace ProjectZx.Player
                 TryCompletePendingVictoryGate();
                 TryCompletePendingCinderfenPortal();
                 TryCompletePendingChoirGate();
+                TryCompletePendingStackedPortal();
                 return;
             }
 
@@ -235,6 +240,7 @@ namespace ProjectZx.Player
                 TryCompletePendingVictoryGate();
                 TryCompletePendingCinderfenPortal();
                 TryCompletePendingChoirGate();
+                TryCompletePendingStackedPortal();
                 return;
             }
 
@@ -254,6 +260,7 @@ namespace ProjectZx.Player
             TryCompletePendingVictoryGate();
                 TryCompletePendingCinderfenPortal();
                 TryCompletePendingChoirGate();
+                TryCompletePendingStackedPortal();
         }
 
         float GetSpeed()
@@ -469,6 +476,7 @@ namespace ProjectZx.Player
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = door.transform.position;
                     return;
@@ -491,6 +499,7 @@ namespace ProjectZx.Player
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = gateway.transform.position;
                     return;
@@ -513,6 +522,7 @@ namespace ProjectZx.Player
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = cryptPortal.transform.position;
                     return;
@@ -535,6 +545,7 @@ namespace ProjectZx.Player
                     _pendingCryptPortal = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = victory.transform.position;
                     return;
@@ -557,6 +568,7 @@ namespace ProjectZx.Player
                     _pendingCryptPortal = null;
                     _pendingVictoryGate = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = fenPortal.transform.position;
                     return;
@@ -579,8 +591,32 @@ namespace ProjectZx.Player
                     _pendingCryptPortal = null;
                     _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
+                    _pendingStackedPortal = null;
                     _pendingNpc = null;
                     _moveTarget = choirGate.transform.position;
+                    return;
+                }
+
+                var stackedPortal = FindStackedPortalAtTap(world);
+                if (stackedPortal != null)
+                {
+                    if (stackedPortal.TryEnter(transform))
+                    {
+                        ClearMovement();
+                        return;
+                    }
+
+                    if (!movementAllowed) return;
+
+                    _pendingStackedPortal = stackedPortal;
+                    _pendingDoor = null;
+                    _pendingGateway = null;
+                    _pendingCryptPortal = null;
+                    _pendingVictoryGate = null;
+                    _pendingCinderfenPortal = null;
+                    _pendingChoirGate = null;
+                    _pendingNpc = null;
+                    _moveTarget = stackedPortal.transform.position;
                     return;
                 }
             }
@@ -596,6 +632,7 @@ namespace ProjectZx.Player
                 _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
             }
 
             if (IsWaterAt(world)) return;
@@ -638,6 +675,7 @@ namespace ProjectZx.Player
             _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
             _moveTarget = npc.transform.position;
             return true;
         }
@@ -698,6 +736,32 @@ namespace ProjectZx.Player
             if (Vector2.Distance(transform.position, _pendingChoirGate.transform.position) > 2.2f) return;
             if (_pendingChoirGate.TryEnter(transform))
                 ClearMovement();
+        }
+
+        void TryCompletePendingStackedPortal()
+        {
+            if (_pendingStackedPortal == null) return;
+            if (Vector2.Distance(transform.position, _pendingStackedPortal.transform.position) > 2.2f) return;
+            if (_pendingStackedPortal.TryEnter(transform))
+                ClearMovement();
+        }
+
+        static ArenaStackedPortal FindStackedPortalAtTap(Vector2 worldPos)
+        {
+            var portals = UnityEngine.Object.FindObjectsByType<ArenaStackedPortal>();
+            ArenaStackedPortal best = null;
+            var bestDist = float.MaxValue;
+
+            foreach (var portal in portals)
+            {
+                if (portal == null) continue;
+                var dist = Vector2.Distance(worldPos, portal.transform.position);
+                if (dist > NpcTapRadius || dist >= bestDist) continue;
+                bestDist = dist;
+                best = portal;
+            }
+
+            return best;
         }
 
         static ArenaDoor FindDoorAtTap(Vector2 worldPos)
@@ -874,6 +938,7 @@ namespace ProjectZx.Player
             _pendingVictoryGate = null;
                     _pendingCinderfenPortal = null;
                     _pendingChoirGate = null;
+                    _pendingStackedPortal = null;
             _chaseTouchId = -1;
             _chaseMouse = false;
             _blockedTimer = 0f;

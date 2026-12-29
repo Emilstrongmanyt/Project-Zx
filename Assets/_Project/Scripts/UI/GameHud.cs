@@ -735,7 +735,10 @@ namespace ProjectZx.UI
             if (_retreatPanel != null)
                 _retreatPanel.SetActive(false);
             GameSave.ResetTimeScale();
-            SurvivalSession.Instance?.RetreatToCamp();
+            if (StackedFrontSession.Instance != null)
+                StackedFrontSession.Instance.RetreatToCamp();
+            else
+                SurvivalSession.Instance?.RetreatToCamp();
         }
 
         static Button CreateHudButton(Transform parent, string label, Vector2 pos, System.Action onClick)
