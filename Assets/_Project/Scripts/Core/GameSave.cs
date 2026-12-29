@@ -148,6 +148,8 @@ namespace ProjectZx.Core
         const string HollowChoirUnlockedKey = "zx_choir_unlocked";
         const string HollowChoirClearedKey = "zx_choir_cleared";
         const string HollowChoirHighestRoundKey = "zx_choir_best";
+        const string AshstairBestLevelKey = "zx_ashstair_best_level";
+        const string AshstairClearsKey = "zx_ashstair_clears";
         const string GamepadEnabledKey = "zx_gamepad_enabled";
         const string PrestigeCountKey = "zx_prestige_count";
         const string PrestigeKillBaselineKey = "zx_prestige_kill_baseline";
@@ -164,6 +166,9 @@ namespace ProjectZx.Core
 
         /// <summary>True if the last survival exit was a death (vs retreat / clear).</summary>
         public static bool LastRunWasDeath { get; set; }
+
+        /// <summary>Camp toast text for a non-round run. In memory only; null or empty keeps the survival toast.</summary>
+        public static string LastRunMapLabel { get; set; }
 
         public static bool OnboardingCompleted
         {
@@ -1489,6 +1494,20 @@ namespace ProjectZx.Core
         {
             get => PlayerPrefs.GetInt(HollowChoirHighestRoundKey, 0);
             set { PlayerPrefs.SetInt(HollowChoirHighestRoundKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Highest Ashstair floor exited (1–3). Trophy only; does not gate entry and prestige keeps it.</summary>
+        public static int AshstairBestLevel
+        {
+            get => PlayerPrefs.GetInt(AshstairBestLevelKey, 0);
+            set { PlayerPrefs.SetInt(AshstairBestLevelKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Floor-3 Ashstair clears. Trophy only; does not gate entry and prestige keeps it.</summary>
+        public static int AshstairClears
+        {
+            get => PlayerPrefs.GetInt(AshstairClearsKey, 0);
+            set { PlayerPrefs.SetInt(AshstairClearsKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
         public static void RecordEnemyKill(bool isBoss)

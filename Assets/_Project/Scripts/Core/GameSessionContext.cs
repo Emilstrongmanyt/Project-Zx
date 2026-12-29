@@ -12,14 +12,17 @@ namespace ProjectZx.Core
         /// <summary>Post-gift fen. Stage hold round 60. Outside tiles, ash tint.</summary>
         Cinderfen = 5,
         /// <summary>Post-gift nave. Stage hold round 70. Dungeon tiles, violet tint.</summary>
-        HollowChoir = 6
+        HollowChoir = 6,
+        /// <summary>Fixed three-floor horde. Not a round-clock survival map.</summary>
+        StackedFront = 7
     }
 
     /// <summary>
     /// Player-facing map names (Second War lore). Enum values stay stable for saves.
     /// Outside→Emberwilds, Inside→Warded Halls, Dungeon→Ironvault,
     /// Crypt→Silent Ossuary, Unlimited→The Endless Front,
-    /// Cinderfen→Cinderfen, HollowChoir→Hollow Choir.
+    /// Cinderfen→Cinderfen, HollowChoir→Hollow Choir,
+    /// StackedFront→The Ashstair.
     /// </summary>
     public static class SurvivalMapNames
     {
@@ -31,6 +34,7 @@ namespace ProjectZx.Core
             SurvivalMapKind.Unlimited => "The Endless Front",
             SurvivalMapKind.Cinderfen => "Cinderfen",
             SurvivalMapKind.HollowChoir => "Hollow Choir",
+            SurvivalMapKind.StackedFront => "The Ashstair",
             _ => "Emberwilds"
         };
 
@@ -43,11 +47,12 @@ namespace ProjectZx.Core
             SurvivalMapKind.Unlimited => "Endless Front",
             SurvivalMapKind.Cinderfen => "Cinderfen",
             SurvivalMapKind.HollowChoir => "Choir",
+            SurvivalMapKind.StackedFront => "Ashstair",
             _ => "Emberwilds"
         };
 
         public static string SurvivalButtonLabel(SurvivalMapKind kind) =>
-            $"{DisplayName(kind)} Survival";
+            kind == SurvivalMapKind.StackedFront ? "Ashstair" : $"{DisplayName(kind)} Survival";
     }
 
     public struct SurvivalRunSnapshot
