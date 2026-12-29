@@ -125,7 +125,6 @@ namespace ProjectZx.Enemies
         const float BellShotGap = 0.35f;
         const int BellShotCount = 3;
         const float StackedBossPatrolRadius = 4f;
-        /// <summary>First placement uses the ring. The next eight retry at 6, 8, and 9.</summary>
         static readonly float[] HeraldPlaceRadii = { HeraldRingRadius, 6f, 8f, 9f, 6f, 8f, 9f, 6f, 8f };
 
         public bool IsAlive { get; private set; } = true;
@@ -152,9 +151,6 @@ namespace ProjectZx.Enemies
         public StackedPack StackedPack => _stackedPack;
         /// <summary>Session clears this during the spawn lock. Boss timers do not advance while it is false.</summary>
         public bool AllowStackedTicks { get; set; } = true;
-        /// <summary>
-        /// Real stair deaths. Null still skips SurvivalSession. The session type does not exist yet.
-        /// </summary>
         public static System.Action<EnemyActor> StackedFrontKilled;
 
         int _hp;
@@ -235,15 +231,15 @@ namespace ProjectZx.Enemies
         bool _ashMaulEnraged;
         bool _ashMaulImpactPending;
         float _heraldTimer;
-        int _heraldSlotsLeft;
         int _heraldNextIndex;
-        int _heraldSkipped;
         bool _heraldPulsing;
         bool _heraldCapBlocked;
         Vector2 _heraldCentroidSum;
         StackedPack _heraldPack;
         List<Vector2> _heraldPlaced;
         int _livingNonBossCap;
+        StackedFrontStatRow _heraldRegular;
+        int _heraldLootRound;
         float _cinderTimer;
         float _cinderInterval = CinderInterval;
         float _cinderRadius = CinderRadius;
@@ -260,11 +256,9 @@ namespace ProjectZx.Enemies
         float _bellTimer;
         int _bellShotsLeft;
         float _bellShotGap;
-        List<StackedPack> _bellPacks;
         float _stackedHasteTimer;
         float _stackedHasteMultiplier = 1f;
         static readonly Collider2D[] SolidHits = new Collider2D[8];
-        static readonly Collider2D[] ImpactHits = new Collider2D[16];
 
         readonly List<RaycastHit2D> _castHits = new();
         const float BodyAnimFrameSeconds = 0.1f;
@@ -709,7 +703,11 @@ namespace ProjectZx.Enemies
 
             _chargeCooldown = Random.Range(0.8f, _chargeCooldownDuration * 0.5f);
             if (TryFloorOf(bossId, out var floor))
+            {
                 _livingNonBossCap = floor.LivingNonBossCap;
+                _heraldRegular = floor.Regular;
+                _heraldLootRound = floor.LootAliasRound;
+            }
             if (bossId == StairBoss.AshHerald)
                 _heraldTimer = StackedFrontCatalog.HeraldIntervalSeconds;
             if (bossId == StairBoss.CinderMaul)
@@ -729,9 +727,7 @@ namespace ProjectZx.Enemies
             _stackedPack = pack;
         }
 
-        /// <summary>
-        /// Multiplies the speed GetMoveSpeed already computed. A second toll refreshes the timer.
-        /// </summary>
+        /// <summary>Assigns the multiplier. A second toll refreshes the end time instead of stacking.</summary>
         public void ApplyStackedHaste(float multiplier, float duration)
         {
             if (!IsAlive || multiplier <= 0f || duration <= 0f) return;
@@ -1598,7 +1594,6 @@ namespace ProjectZx.Enemies
         float GetMoveSpeed()
         {
             if (IsHardFrozen) return 0f;
-            if (_cinderTelegraphing || _choirMark != null) return 0f;
             var speed = _speed;
             if (_sprinting || (MovementMode == EnemyMovementMode.Sprint && _sprinting))
                 speed *= SprintSpeedMultiplier;
@@ -2154,6 +2149,13 @@ namespace ProjectZx.Enemies
             if (_bossProjectileCooldown > 0f) return;
 
             _bossProjectileCooldown = BossProjectileInterval;
+            SpawnBossHandShot();
+        }
+
+        void SpawnBossHandShot()
+        {
+            if (_player == null) return;
+            UpdateFacingTowardPlayer();
             var aim = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
             if (aim.sqrMagnitude < 0.0001f)
                 aim = _renderer != null && _renderer.flipX ? Vector2.right : Vector2.left;
@@ -2395,7 +2397,6 @@ namespace ProjectZx.Enemies
         void CancelStackedDeathEffects()
         {
             _heraldPulsing = false;
-            _heraldSlotsLeft = 0;
             if (_choirMark != null)
                 _choirMark.CancelWithoutDamage();
         }
@@ -2523,18 +2524,9 @@ namespace ProjectZx.Enemies
             _ashMaulImpactPending = false;
             if (_player == null) return;
             if (Vector2.Distance(transform.position, _player.position) > AshMaulImpactRadius) return;
-
-            var count = Physics2D.OverlapCircleNonAlloc(transform.position, AshMaulImpactRadius, ImpactHits);
-            for (var i = 0; i < count; i++)
-            {
-                var col = ImpactHits[i];
-                ImpactHits[i] = null;
-                if (col == null) continue;
-                var stats = col.GetComponent<PlayerStats>() ?? col.GetComponentInParent<PlayerStats>();
-                if (stats == null || stats.IsDead) continue;
-                stats.TakeDamage(Mathf.RoundToInt(_attack * AshMaulImpactScale), this);
-                return;
-            }
+            var stats = ResolvePlayerStats();
+            if (stats == null || stats.IsDead) return;
+            stats.TakeDamage(Mathf.RoundToInt(_attack * AshMaulImpactScale), this);
         }
 
         void UpdateStackedBoss()
@@ -2614,15 +2606,13 @@ namespace ProjectZx.Enemies
             _heraldCentroidSum = Vector2.zero;
             _heraldPack = null;
             _heraldNextIndex = 0;
-            _heraldSkipped = 0;
             _heraldCapBlocked = false;
-            _heraldSlotsLeft = StackedFrontCatalog.HeraldPulseCount;
             _heraldPulsing = true;
         }
 
         void StepHeraldPulse()
         {
-            if (_heraldSlotsLeft <= 0)
+            if (_heraldNextIndex >= StackedFrontCatalog.HeraldPulseCount)
             {
                 FinishHeraldPulse();
                 return;
@@ -2632,22 +2622,19 @@ namespace ProjectZx.Enemies
             if (_livingNonBossCap <= 0 || living >= _livingNonBossCap)
             {
                 _heraldCapBlocked = true;
-                _heraldSlotsLeft = 0;
                 FinishHeraldPulse();
                 return;
             }
 
-            if (!TryHeraldPoint(_heraldNextIndex, out var point) || !TryFloorOf(StairBoss.AshHerald, out var floor))
+            if (!TryHeraldPoint(_heraldNextIndex, out var point))
             {
-                _heraldSkipped++;
                 _heraldNextIndex++;
-                _heraldSlotsLeft--;
-                if (_heraldSlotsLeft <= 0)
+                if (_heraldNextIndex >= StackedFrontCatalog.HeraldPulseCount)
                     FinishHeraldPulse();
                 return;
             }
 
-            var go = GameFactory.CreateStackedEnemy(point, floor.Regular, floor.LootAliasRound, false);
+            var go = GameFactory.CreateStackedEnemy(point, _heraldRegular, _heraldLootRound, false);
             var actor = go != null ? go.GetComponent<EnemyActor>() : null;
             _heraldPlaced.Add(point);
             _heraldCentroidSum += point;
@@ -2659,8 +2646,7 @@ namespace ProjectZx.Enemies
                 _heraldPack.CommitHunt();
 
             _heraldNextIndex++;
-            _heraldSlotsLeft--;
-            if (_heraldSlotsLeft <= 0)
+            if (_heraldNextIndex >= StackedFrontCatalog.HeraldPulseCount)
                 FinishHeraldPulse();
         }
 
@@ -2705,13 +2691,16 @@ namespace ProjectZx.Enemies
 
         static bool PointInSolid(Vector2 point)
         {
-            var count = Physics2D.OverlapPointNonAlloc(point, SolidHits);
+            var filter = new ContactFilter2D();
+            filter.useTriggers = false;
+            filter.useLayerMask = false;
+            var count = Physics2D.OverlapPoint(point, filter, SolidHits);
             var solid = false;
             for (var i = 0; i < count; i++)
             {
                 var col = SolidHits[i];
                 SolidHits[i] = null;
-                if (solid || col == null || col.isTrigger) continue;
+                if (solid || col == null) continue;
                 if (col.GetComponent<EnemyActor>() != null) continue;
                 if (col.CompareTag("Player")) continue;
                 solid = true;
@@ -2724,18 +2713,8 @@ namespace ProjectZx.Enemies
         {
             var spawned = _heraldPlaced != null ? _heraldPlaced.Count : 0;
             if (spawned == 0 && _heraldCapBlocked)
-            {
                 GameHud.Instance?.ShowBanner("The ash is thick — nothing else rises.", 3.5f);
-                Debug.Log("[ProjectZx] Herald pulse hit the cap with a zero spawn.");
-            }
-
-            Debug.Log(
-                "[ProjectZx] Herald pulse: spawned " + spawned
-                + " skipped " + _heraldSkipped
-                + " living " + CountLivingNonBosses()
-                + " cap " + _livingNonBossCap);
             _heraldPulsing = false;
-            _heraldSlotsLeft = 0;
             _heraldCapBlocked = false;
         }
 
@@ -2770,15 +2749,17 @@ namespace ProjectZx.Enemies
                 _cinderTelegraph -= Time.deltaTime;
                 if (_renderer != null)
                     _renderer.color = Color.Lerp(_baseColor, new Color(1f, 0.45f, 0.2f, 1f), 0.85f);
-                if (_cinderTelegraph > 0f) return;
-                _cinderTelegraphing = false;
-                RefreshStatusTint();
-                ShockCinderMaul();
-                return;
+                if (_cinderTelegraph <= 0f)
+                {
+                    _cinderTelegraphing = false;
+                    RefreshStatusTint();
+                    ShockCinderMaul();
+                }
             }
 
+            // The stated interval includes the telegraph, so this keeps ticking during the windup.
             _cinderTimer -= Time.deltaTime;
-            if (_cinderTimer > 0f) return;
+            if (_cinderTimer > 0f || _cinderTelegraphing) return;
             _cinderTimer = _cinderInterval;
             _cinderTelegraphing = true;
             _cinderTelegraph = CinderTelegraphSeconds;
@@ -2814,21 +2795,23 @@ namespace ProjectZx.Enemies
             if (_ossuaryWinding)
             {
                 _ossuaryWindup -= Time.deltaTime;
-                if (_ossuaryWindup > 0f) return;
-                _ossuaryWinding = false;
-                _ossuaryOpenTimer = OssuaryOpenSeconds;
-                if (!_ossuaryAnnounced)
+                if (_ossuaryWindup <= 0f)
                 {
-                    _ossuaryAnnounced = true;
-                    GameHud.Instance?.ShowBanner("The ossuary's guard is open.", 3.5f);
-                }
+                    _ossuaryWinding = false;
+                    _ossuaryOpenTimer = OssuaryOpenSeconds;
+                    if (!_ossuaryAnnounced)
+                    {
+                        _ossuaryAnnounced = true;
+                        GameHud.Instance?.ShowBanner("The ossuary's guard is open.", 3.5f);
+                    }
 
-                FireOssuaryCleave();
-                return;
+                    FireOssuaryCleave();
+                }
             }
 
+            // The stated interval includes the windup, so this keeps ticking during it.
             _ossuaryTimer -= Time.deltaTime;
-            if (_ossuaryTimer > 0f) return;
+            if (_ossuaryTimer > 0f || _ossuaryWinding) return;
             _ossuaryTimer = OssuaryInterval;
             _ossuaryWinding = true;
             _ossuaryWindup = OssuaryWindupSeconds;
@@ -2851,7 +2834,6 @@ namespace ProjectZx.Enemies
             if (dist < 0.05f) return true;
             var facingRight = _renderer == null || (_facesRightByDefault ? !_renderer.flipX : _renderer.flipX);
             var facing = facingRight ? Vector2.right : Vector2.left;
-            // Front half-plane is the 180 degree cleave.
             return Vector2.Dot(to / dist, facing) >= 0f;
         }
 
@@ -2887,8 +2869,6 @@ namespace ProjectZx.Enemies
             var anyRegular = false;
             var origin = (Vector2)transform.position;
             var playerNear = _player != null && Vector2.Distance(origin, _player.position) <= BellCommitRadius;
-            _bellPacks ??= new List<StackedPack>(8);
-            _bellPacks.Clear();
 
             var enemies = EnemyRegistry.All;
             for (var i = 0; i < enemies.Count; i++)
@@ -2901,12 +2881,8 @@ namespace ProjectZx.Enemies
                 if (pack != null && pack.Hunting && distance <= BellHasteRadius)
                     enemy.ApplyStackedHaste(BellHasteScale, BellHasteSeconds);
                 if (!playerNear || pack == null || distance > BellCommitRadius) continue;
-                if (!_bellPacks.Contains(pack))
-                    _bellPacks.Add(pack);
+                pack.CommitHunt();
             }
-
-            for (var i = 0; i < _bellPacks.Count; i++)
-                _bellPacks[i].CommitHunt();
 
             if (anyRegular) return;
             FireGraveBellShot();
@@ -2914,17 +2890,6 @@ namespace ProjectZx.Enemies
             _bellShotGap = BellShotGap;
         }
 
-        void FireGraveBellShot()
-        {
-            if (_player == null) return;
-            UpdateFacingTowardPlayer();
-            var aim = ArenaBounds.ToroidalDelta(transform.position, ThreatPoint);
-            if (aim.sqrMagnitude < 0.0001f)
-                aim = _renderer != null && _renderer.flipX ? Vector2.right : Vector2.left;
-            var leading = _renderer != null && _renderer.flipX ? -1f : 1f;
-            var hand = (Vector2)transform.position + new Vector2(leading * 0.85f, 0.45f);
-            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.5f));
-            BossFireProjectile.Spawn(hand, aim, damage, BossProjectileSpeed, BossProjectileLifetime, this);
-        }
+        void FireGraveBellShot() => SpawnBossHandShot();
     }
 }

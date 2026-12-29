@@ -14,10 +14,7 @@ namespace ProjectZx.Enemies
         public Vector2 Anchor { get; set; }
         public bool Hunting { get; private set; }
 
-        /// <summary>
-        /// Session clears this during the spawn lock. Roam and CommitHunt both no-op while it is false.
-        /// Default allows roam; this PR has no session.
-        /// </summary>
+        /// <summary>Roam and CommitHunt no-op while this is false.</summary>
         public bool AllowRoam { get; set; } = true;
 
         public IReadOnlyList<EnemyActor> Members => _members;
@@ -40,7 +37,6 @@ namespace ProjectZx.Enemies
             Hunting = true;
         }
 
-        /// <summary>Point inside the roam disc. False while forbidden or already hunting.</summary>
         public bool Roam(out Vector2 point)
         {
             point = Anchor;

@@ -775,14 +775,12 @@ namespace ProjectZx.Core
             bool isBoss,
             StackedBossId bossId = StackedBossId.None)
         {
-            // About one in eight regulars hangs back. Bosses pick their mode in InitializeStackedFront.
             var isRanged = !isBoss && Random.value < 0.125f;
             var animSet = ResolveStackedAnimSet(isBoss, bossId, isRanged);
             var sprite = animSet.Idle;
             if (sprite == null)
                 sprite = isBoss ? ArtLibrary.Boss : ArtLibrary.Zombie;
 
-            // Non-stage boss footprint, and non-elite trash. No stage x2.5, round 10/20, or chapter scale.
             var scale = isBoss
                 ? 0.55f * 1.5f * 4f * 1.5f
                 : 0.32f * 2.5f * 1.5f * 4f;
