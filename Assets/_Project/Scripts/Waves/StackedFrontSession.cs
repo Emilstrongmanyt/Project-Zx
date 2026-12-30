@@ -304,20 +304,25 @@ namespace ProjectZx.Waves
 
             var died = reason == "death" || (_stats != null && _stats.IsDead);
             var cleared = reason == "clear" && !died;
-            // Floor 3's portal is the only clear. Death and retreat do not write the trophy.
             if (cleared)
                 RememberExitFloor(Level);
-            if (cleared && Level >= StackedFrontCatalog.FloorCount)
-            {
+
+            var floorClear = cleared && Level >= StackedFrontCatalog.FloorCount;
+            var grantAshstair = floorClear && !Achievements.IsUnlocked(AchievementId.Ashstair);
+            if (floorClear)
                 GameSave.AshstairClears = GameSave.AshstairClears + 1;
-                Achievements.TryUnlock(AchievementId.Ashstair);
+
+            string unlockSummary = null;
+            if (grantAshstair)
+            {
+                var def = Achievements.GetDef(AchievementId.Ashstair);
+                unlockSummary = $"{def.Title}\n+{Achievements.CompletionGoldReward} gold";
             }
 
             var level = Mathf.Max(1, Level);
             var label = cleared
                 ? "Cleared the Ashstair"
                 : $"Fell in the Ashstair, level {level}";
-            // Not a survival round. Do not record kills, weapon depth, or highest round.
             GameSave.RecordLastRunSummary(GameSave.LastRunGoldBanked, 0, _kills, died, label);
             _hud?.ClearStickyBanner();
 
@@ -329,10 +334,9 @@ namespace ProjectZx.Waves
             GameSessionContext.CarryRound = 0;
             GameSessionContext.RunSnapshot = default;
 
-            // Retreat banks gold and loads camp. Death and the floor-3 clear wait on the results panel.
             if (_hud != null && reason != "retreat")
             {
-                var title = cleared ? "Cleared the Ashstair" : "You Fell";
+                var title = cleared ? "Ashstair Cleared" : "You Fell";
                 yield return _hud.ShowRunResultsAndWait(
                     died,
                     level,
@@ -340,10 +344,14 @@ namespace ProjectZx.Waves
                     GameSave.LastRunGoldBanked,
                     SurvivalMapKind.StackedFront,
                     null,
-                    title);
+                    title,
+                    unlockSummary,
+                    grantAshstair ? () => Achievements.TryUnlock(AchievementId.Ashstair) : null);
                 yield break;
             }
 
+            if (grantAshstair)
+                Achievements.TryUnlock(AchievementId.Ashstair);
             GameFactory.LoadScene(GameScenes.MainMenuMap);
         }
 

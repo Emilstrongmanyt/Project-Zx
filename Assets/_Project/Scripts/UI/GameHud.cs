@@ -481,16 +481,17 @@ namespace ProjectZx.UI
             SurvivalMapKind mapKind,
             SurvivalMapKind? nextMap = null,
             string titleOverride = null,
-            string unlockSummary = null)
+            string unlockSummary = null,
+            System.Action afterPresented = null)
         {
             if (_runResultsPanel == null)
             {
+                afterPresented?.Invoke();
                 _runResultsHandled = true;
                 yield break;
             }
 
             _runResultsMap = mapKind;
-            // The stair has no next map. Floor 3 is camp only.
             _runResultsHasNext = nextMap.HasValue && mapKind != SurvivalMapKind.StackedFront;
             if (nextMap.HasValue)
                 _runResultsNextMap = nextMap.Value;
@@ -537,6 +538,7 @@ namespace ProjectZx.UI
                     $"{outcome}\n" +
                     $"Kills: {kills}\n" +
                     $"Gold banked: {GoldFormat.Abbreviate(goldBanked)}\n" +
+                    unlockBlock +
                     $"\n{footer}";
             }
             else
@@ -592,6 +594,8 @@ namespace ProjectZx.UI
 
             _runResultsPanel.transform.SetAsLastSibling();
             _runResultsPanel.SetActive(true);
+            // After suppress, so a grant is not requeued and then dropped with the HUD.
+            afterPresented?.Invoke();
 
             while (!_runResultsHandled)
                 yield return null;
@@ -1191,7 +1195,6 @@ namespace ProjectZx.UI
             _roundText.text = $"{mapLabel} — Round {round}";
         }
 
-        /// <summary>Floor status. Not a survival round.</summary>
         public void SetStackedFrontStatus(int level, int bossesAlive, int bossesTotal, string floorName, bool portalOpen)
         {
             if (_roundText == null) return;
