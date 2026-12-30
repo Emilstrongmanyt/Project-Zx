@@ -773,9 +773,11 @@ namespace ProjectZx.Core
             StackedFrontStatRow stats,
             int lootAliasRound,
             bool isBoss,
-            StackedBossId bossId = StackedBossId.None)
+            StackedBossId bossId = StackedBossId.None,
+            bool elite = false)
         {
-            var isRanged = !isBoss && Random.value < 0.125f;
+            if (isBoss) elite = false;
+            var isRanged = !isBoss && !elite && Random.value < 0.125f;
             var animSet = ResolveStackedAnimSet(isBoss, bossId, isRanged);
             var sprite = animSet.Idle;
             if (sprite == null)
@@ -783,7 +785,7 @@ namespace ProjectZx.Core
 
             var scale = isBoss
                 ? 0.55f * 1.5f * 4f * 1.5f
-                : 0.32f * 2.5f * 1.5f * 4f;
+                : 0.32f * 2.5f * 1.5f * 4f * (elite ? 1.3f : 1f);
             var go = CreateSprite(
                 isBoss ? "Boss" : isRanged ? "RangedDemon" : "Demon",
                 sprite,
@@ -800,7 +802,7 @@ namespace ProjectZx.Core
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             rb.useFullKinematicContacts = false;
 
-            var worldHitRadius = isBoss ? 0.95f : 0.55f;
+            var worldHitRadius = isBoss ? 0.95f : elite ? 0.7f : 0.55f;
             var col = go.AddComponent<CircleCollider2D>();
             col.radius = worldHitRadius / Mathf.Max(0.001f, scale);
             col.offset = new Vector2(0f, 0.05f);
@@ -808,7 +810,7 @@ namespace ProjectZx.Core
 
             go.AddComponent<HitFlash>();
             var enemy = go.AddComponent<EnemyActor>();
-            enemy.InitializeStackedFront(stats, lootAliasRound, isBoss, bossId, isRanged, animSet);
+            enemy.InitializeStackedFront(stats, lootAliasRound, isBoss, bossId, isRanged, animSet, elite);
             return go;
         }
 

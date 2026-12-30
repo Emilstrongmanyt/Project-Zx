@@ -150,6 +150,8 @@ namespace ProjectZx.Core
         const string HollowChoirHighestRoundKey = "zx_choir_best";
         const string AshstairBestLevelKey = "zx_ashstair_best_level";
         const string AshstairClearsKey = "zx_ashstair_clears";
+        const string AshJewelKey = "zx_ash_jewels";
+        const string AshJewelSocketsKey = "zx_ash_jewel_sockets";
         const string GamepadEnabledKey = "zx_gamepad_enabled";
         const string PrestigeCountKey = "zx_prestige_count";
         const string PrestigeKillBaselineKey = "zx_prestige_kill_baseline";
@@ -1510,6 +1512,82 @@ namespace ProjectZx.Core
         {
             get => PlayerPrefs.GetInt(AshstairClearsKey, 0);
             set { PlayerPrefs.SetInt(AshstairClearsKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        public const int AshJewelMaxPerItem = 5;
+
+        /// <summary>Unspent Ashstair jewels. Prestige keeps them, same as owned gear.</summary>
+        public static int AshJewels
+        {
+            get => Mathf.Max(0, PlayerPrefs.GetInt(AshJewelKey, 0));
+            set { PlayerPrefs.SetInt(AshJewelKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
+        }
+
+        public static int JewelsOn(EquipmentId id)
+        {
+            if (!EquipmentCatalog.IsValid(id)) return 0;
+            return ReadJewelSockets().TryGetValue((int)id, out var count)
+                ? Mathf.Clamp(count, 0, AshJewelMaxPerItem)
+                : 0;
+        }
+
+        /// <summary>Spend one jewel on an owned piece. False when none are left or the piece already holds five.</summary>
+        public static bool TrySocketJewel(EquipmentId id)
+        {
+            if (!OwnsEquipment(id) || AshJewels <= 0) return false;
+            var count = JewelsOn(id);
+            if (count >= AshJewelMaxPerItem) return false;
+
+            var sockets = ReadJewelSockets();
+            sockets[(int)id] = count + 1;
+            WriteJewelSockets(sockets);
+            AshJewels--;
+            return true;
+        }
+
+        static string _jewelSocketRaw = "\0";
+        static Dictionary<int, int> _jewelSockets;
+
+        static Dictionary<int, int> ReadJewelSockets()
+        {
+            var raw = PlayerPrefs.GetString(AshJewelSocketsKey, string.Empty);
+            if (_jewelSockets != null && raw == _jewelSocketRaw)
+                return _jewelSockets;
+
+            var parsed = new Dictionary<int, int>();
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parts = raw.Split(',');
+                for (var i = 0; i < parts.Length; i++)
+                {
+                    var pair = parts[i].Split(':');
+                    if (pair.Length != 2) continue;
+                    if (!int.TryParse(pair[0], out var id)) continue;
+                    if (!int.TryParse(pair[1], out var count)) continue;
+                    if (count <= 0) continue;
+                    parsed[id] = Mathf.Min(count, AshJewelMaxPerItem);
+                }
+            }
+
+            _jewelSocketRaw = raw;
+            _jewelSockets = parsed;
+            return parsed;
+        }
+
+        static void WriteJewelSockets(Dictionary<int, int> sockets)
+        {
+            var parts = new List<string>(sockets.Count);
+            foreach (var pair in sockets)
+            {
+                if (pair.Value <= 0) continue;
+                parts.Add(pair.Key + ":" + Mathf.Clamp(pair.Value, 0, AshJewelMaxPerItem));
+            }
+
+            var raw = string.Join(",", parts);
+            PlayerPrefs.SetString(AshJewelSocketsKey, raw);
+            PlayerPrefs.Save();
+            _jewelSocketRaw = raw;
+            _jewelSockets = sockets;
         }
 
         public static void RecordEnemyKill(bool isBoss)

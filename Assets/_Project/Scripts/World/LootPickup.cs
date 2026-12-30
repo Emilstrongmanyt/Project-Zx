@@ -14,7 +14,8 @@ namespace ProjectZx.World
         Equipment,
         EpicCrystal,
         TwinLightningPendant,
-        KnightsGreatsword
+        KnightsGreatsword,
+        AshJewel
     }
 
     public class LootPickup : MonoBehaviour
@@ -100,6 +101,11 @@ namespace ProjectZx.World
                     _renderer.sprite = ArtLibrary.KnightsGreatsword;
                     transform.localScale = Vector3.one * KnightsGreatswordScale;
                     break;
+                case PickupType.AshJewel:
+                    _renderer.sprite = ArtLibrary.EpicCrystal;
+                    _renderer.color = new Color(1f, 0.82f, 0.35f, 1f);
+                    transform.localScale = Vector3.one * (EpicCrystalScale * 0.72f);
+                    break;
                 default:
                     _renderer.sprite = ArtLibrary.GoldCoinDropped;
                     transform.localScale = Vector3.one * DroppedPickupScale;
@@ -108,7 +114,7 @@ namespace ProjectZx.World
 
             _renderer.sortingOrder = type is PickupType.MapLoot or PickupType.Equipment
                 or PickupType.EpicCrystal or PickupType.TwinLightningPendant
-                or PickupType.KnightsGreatsword
+                or PickupType.KnightsGreatsword or PickupType.AshJewel
                 ? 10
                 : 8;
         }
@@ -216,6 +222,10 @@ namespace ProjectZx.World
                     break;
                 case PickupType.KnightsGreatsword:
                     CollectKnightsGreatsword();
+                    break;
+                case PickupType.AshJewel:
+                    GameSave.AshJewels++;
+                    GameHud.Instance?.ShowBanner("Ash Jewel. Set it on worn gear at camp.", 2.4f);
                     break;
                 default:
                     stats.AddRunGold(_amount);

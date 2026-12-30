@@ -526,6 +526,8 @@ namespace ProjectZx.Core
                 var portalRenderer = portal.GetComponent<SpriteRenderer>();
                 if (portalRenderer != null)
                     portalRenderer.color = new Color(1f, 0.62f, 0.28f, 1f);
+                // The gate stands north of CampNorthWall, so a plain y-sort paints the bricks across it.
+                portal.AddComponent<YSortRenderer>().Configure(36);
                 portal.AddComponent<NpcInteractable>().Initialize(HubUi.EnterStackedFront);
             }
         }

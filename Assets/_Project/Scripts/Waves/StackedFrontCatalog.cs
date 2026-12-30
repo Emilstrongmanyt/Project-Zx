@@ -135,8 +135,8 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(140, 28, 1.55f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.KilnWarden, -26f, 18f, 4200, 90, 1.70f),
-                    Boss(StackedBossId.AshMaul, 26f, -18f, 4200, 90, 1.70f)
+                    Boss(StackedBossId.KilnWarden, -26f, 18f, 18000, 200, 1.70f),
+                    Boss(StackedBossId.AshMaul, 26f, -18f, 18000, 200, 1.70f)
                 }),
             // NE / SW. OppositeCorners diagonal 1 with inset 8.
             new StackedFrontFloor(
@@ -153,8 +153,8 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(210, 36, 1.60f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.AshHerald, 34f, 14f, 6400, 120, 1.50f),
-                    Boss(StackedBossId.CinderMaul, -34f, -14f, 6400, 120, 1.45f)
+                    Boss(StackedBossId.AshHerald, 34f, 14f, 32000, 280, 1.50f),
+                    Boss(StackedBossId.CinderMaul, -34f, -14f, 32000, 280, 1.45f)
                 }),
             // Choir / Iron Ossuary are diagonal 0. Grave Bell is the extra NE lord, not the partner.
             new StackedFrontFloor(
@@ -171,9 +171,9 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(280, 44, 1.65f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.ChoirOfCinders, -30f, 26f, 8800, 150, 1.55f),
-                    Boss(StackedBossId.IronOssuary, 30f, -26f, 8800, 150, 1.50f),
-                    Boss(StackedBossId.GraveBell, 30f, 26f, 8800, 150, 1.35f)
+                    Boss(StackedBossId.ChoirOfCinders, -30f, 26f, 48000, 360, 1.55f),
+                    Boss(StackedBossId.IronOssuary, 30f, -26f, 48000, 360, 1.50f),
+                    Boss(StackedBossId.GraveBell, 30f, 26f, 48000, 360, 1.35f)
                 })
         };
 
@@ -198,6 +198,20 @@ namespace ProjectZx.Waves
             var sx = diagonal == 0 ? -1f : 1f;
             a = new Vector2(sx * (half.x - inset), half.y - inset);
             b = -a; // exact opposite corner, not "the other end of the map"
+        }
+
+        /// <summary>How many members of a pack are elites. Floor 1 has none.</summary>
+        public static int ElitesPerPack(int level) => level >= 3 ? 3 : level == 2 ? 2 : 0;
+
+        /// <summary>Later-floor elites. Not used for Herald adds.</summary>
+        public static StackedFrontStatRow EliteStats(StackedFrontStatRow regular, int level)
+        {
+            var hpScale = level >= 3 ? 4.5f : 3.2f;
+            var attackScale = level >= 3 ? 2.4f : 2f;
+            return new StackedFrontStatRow(
+                Mathf.Max(1, Mathf.RoundToInt(regular.Hp * hpScale)),
+                Mathf.Max(1, Mathf.RoundToInt(regular.Attack * attackScale)),
+                regular.Speed * 1.05f);
         }
 
         static StackedBossHome Boss(StackedBossId id, float x, float y, int hp, int attack, float speed)

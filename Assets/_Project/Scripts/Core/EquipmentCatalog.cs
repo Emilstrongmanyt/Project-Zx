@@ -434,7 +434,7 @@ namespace ProjectZx.Core
             {
                 var def = Get(id);
                 if (def.Id != EquipmentId.None)
-                    action(ApplyQuestBoost(def));
+                    action(ApplyJewelScale(ApplyQuestBoost(def)));
             }
         }
 
@@ -474,14 +474,45 @@ namespace ProjectZx.Core
             return tenths.ToString("0.0");
         }
 
-        static float ScaleBonusMultiplier(float value) =>
-            value <= 1f ? value : 1f + (value - 1f) * QuestGearBonusScale;
+        static float ScaleBonusMultiplier(float value, float scale = QuestGearBonusScale) =>
+            value <= 1f ? value : 1f + (value - 1f) * scale;
 
-        static float ScaleAdditive(float value) =>
-            value <= 0f ? value : value * QuestGearBonusScale;
+        static float ScaleAdditive(float value, float scale = QuestGearBonusScale) =>
+            value <= 0f ? value : value * scale;
 
-        static int ScaleHp(int value) =>
-            value <= 0 ? value : Mathf.RoundToInt(value * QuestGearBonusScale);
+        static int ScaleHp(int value, float scale = QuestGearBonusScale) =>
+            value <= 0 ? value : Mathf.RoundToInt(value * scale);
+
+        public const float JewelStatBonus = 0.10f;
+
+        /// <summary>Each socket adds 10% of this piece's own bonuses. Five jewels is +50%.</summary>
+        static EquipmentDef ApplyJewelScale(EquipmentDef def)
+        {
+            var count = GameSave.JewelsOn(def.Id);
+            if (count <= 0) return def;
+            var scale = 1f + JewelStatBonus * count;
+            return new EquipmentDef(
+                def.Id,
+                def.Slot,
+                def.DisplayName,
+                def.Description,
+                def.Rarity,
+                ScaleBonusMultiplier(def.DamageMultiplier, scale),
+                ScaleBonusMultiplier(def.GoldFindMultiplier, scale),
+                ScaleBonusMultiplier(def.AttackSpeedMultiplier, scale),
+                ScaleBonusMultiplier(def.MoveSpeedMultiplier, scale),
+                ScaleAdditive(def.DamageReduction, scale),
+                ScaleAdditive(def.BlockChance, scale),
+                ScaleHp(def.BonusMaxHp, scale),
+                ScaleAdditive(def.CritChance, scale),
+                ScaleAdditive(def.CritDamageAdd, scale),
+                ScaleAdditive(def.Lifesteal, scale),
+                ScaleBonusMultiplier(def.LootRangeMultiplier, scale),
+                ScaleAdditive(def.BossDamage, scale),
+                ScaleAdditive(def.ExecuteBonus, scale),
+                ScaleAdditive(def.ChillDamage, scale),
+                def.Ignites);
+        }
 
         static EquipmentDef ApplyQuestBoost(EquipmentDef def)
         {

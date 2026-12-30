@@ -200,9 +200,11 @@ namespace ProjectZx.Waves
             {
                 var pack = new StackedPack(_anchors[p]) { AllowRoam = false };
                 _packs.Add(pack);
+                var elites = StackedFrontCatalog.ElitesPerPack(floor.Level);
                 for (var m = 0; m < _sizes[p]; m++)
                 {
-                    if (!TrySpawnRegular(floor, _anchors[p], pack))
+                    var elite = elites > 0 && m >= _sizes[p] - elites;
+                    if (!TrySpawnRegular(floor, _anchors[p], pack, elite))
                     {
                         capped = true;
                         break;
@@ -242,16 +244,20 @@ namespace ProjectZx.Waves
                 _hud?.ClearStickyBanner();
         }
 
-        bool TrySpawnRegular(StackedFrontFloor floor, Vector2 anchor, StackedPack pack)
+        bool TrySpawnRegular(StackedFrontFloor floor, Vector2 anchor, StackedPack pack, bool elite)
         {
             if (CountLivingRegulars() >= floor.LivingNonBossCap)
                 return false;
 
+            var stats = elite
+                ? StackedFrontCatalog.EliteStats(floor.Regular, floor.Level)
+                : floor.Regular;
             var go = GameFactory.CreateStackedEnemy(
                 new Vector3(anchor.x, anchor.y, 0f),
-                floor.Regular,
+                stats,
                 floor.LootAliasRound,
-                false);
+                false,
+                elite: elite);
             var actor = go != null ? go.GetComponent<EnemyActor>() : null;
             if (actor == null) return false;
             actor.AllowStackedTicks = false;

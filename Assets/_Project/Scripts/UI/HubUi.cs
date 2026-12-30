@@ -839,6 +839,27 @@ namespace ProjectZx.UI
         void SelectEquipment(EquipmentId id)
         {
             if (!GameSave.OwnsEquipment(id)) return;
+            var def = EquipmentCatalog.Get(id);
+            if (GetEquippedInSlot(def.Slot) == id)
+            {
+                if (GameSave.AshJewels <= 0)
+                {
+                    ShowCampQuestToast("No Ash Jewels. They drop in the Ashstair.");
+                    return;
+                }
+
+                if (!GameSave.TrySocketJewel(id))
+                {
+                    ShowCampQuestToast($"{def.DisplayName} already holds 5 Ash Jewels.");
+                    return;
+                }
+
+                var set = GameSave.JewelsOn(id);
+                ShowCampQuestToast($"Ash Jewel set in {def.DisplayName} ({set}/5, +{set * 10}% stats).");
+                RefreshEquipmentPanel();
+                return;
+            }
+
             GameSave.Equip(id);
             RefreshEquipmentPanel();
             HeroEditorCombatBridge.RefreshLoadoutOnPlayer();
@@ -854,12 +875,17 @@ namespace ProjectZx.UI
                 var cape = EquipmentCatalog.Get(GameSave.EquippedCape);
                 var helm = EquipmentCatalog.Get(GameSave.EquippedHelm);
                 string Line(EquipmentDef def, string empty)
-                    => def.Id == EquipmentId.None ? empty : $"{def.DisplayName} ({EquipmentCatalog.Describe(def)})";
+                {
+                    if (def.Id == EquipmentId.None) return empty;
+                    var jewels = GameSave.JewelsOn(def.Id);
+                    var bonus = jewels > 0 ? $" +{jewels * 10}%" : "";
+                    return $"{def.DisplayName} ({EquipmentCatalog.Describe(def)}{bonus})";
+                }
                 EquipmentCatalog.CountOwned(out var common, out var rare, out var relic);
                 _equipmentStatusText.text =
                     $"Equipped  ·  {Line(ring, "No ring")}  ·  {Line(neck, "No necklace")}\n"
                     + $"{Line(cape, "No cape")}  ·  {Line(helm, "No helm")}\n"
-                    + $"Owned {common + rare + relic}/{EquipmentCatalog.All.Length}  ·  {common} common  ·  {rare} rare  ·  {relic} relic\n"
+                    + $"Owned {common + rare + relic}/{EquipmentCatalog.All.Length}  ·  {common} common  ·  {rare} rare  ·  {relic} relic  ·  Ash Jewels {GameSave.AshJewels}\n"
                     + EquipmentCatalog.GetActiveSetLine();
             }
 
@@ -930,9 +956,11 @@ namespace ProjectZx.UI
             }
             else
             {
+                var jewels = GameSave.JewelsOn(id);
+                var jewel = jewels > 0 ? $" · {jewels}/{GameSave.AshJewelMaxPerItem}" : "";
                 label.text = equipped
-                    ? $"{def.DisplayName} ✓\n{rarity} · {EquipmentCatalog.Describe(def)}"
-                    : $"{def.DisplayName}\n{rarity} · {EquipmentCatalog.Describe(def)}";
+                    ? $"{def.DisplayName} ✓\n{rarity} · {EquipmentCatalog.Describe(def)}{jewel}"
+                    : $"{def.DisplayName}\n{rarity} · {EquipmentCatalog.Describe(def)}{jewel}";
                 if (icon != null)
                 {
                     icon.sprite = EquipmentCatalog.GetIcon(id);

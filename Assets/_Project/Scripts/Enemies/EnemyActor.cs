@@ -625,17 +625,20 @@ namespace ProjectZx.Enemies
             bool isBoss,
             StairBoss bossId,
             bool isRanged,
-            MonsterAnimSet animSet)
+            MonsterAnimSet animSet,
+            bool elite = false)
         {
             if (!isBoss)
                 bossId = StairBoss.None;
+            if (isBoss)
+                elite = false;
 
             _round = lootAliasRound;
             IsBoss = isBoss;
             IsStackedFront = true;
             SuppressEpicCrystal = true;
             StackedBossId = bossId;
-            IsElite = false;
+            IsElite = elite;
             SpecialRole = EnemySpecialRole.None;
 
             var ranged = isRanged;
@@ -678,7 +681,9 @@ namespace ProjectZx.Enemies
             if (_renderer != null)
             {
                 _renderer.sprite = _idleSprite;
-                _baseColor = isBoss ? StackedBossTint(bossId) : Color.white;
+                _baseColor = isBoss
+                    ? StackedBossTint(bossId)
+                    : elite ? new Color(1f, 0.55f, 0.22f, 1f) : Color.white;
                 _renderer.color = _baseColor;
                 var flash = GetComponent<HitFlash>();
                 if (flash != null) flash.SetBaseColor(_baseColor);
@@ -1080,6 +1085,9 @@ namespace ProjectZx.Enemies
             _fireBreathFx.transform.localScale = new Vector3(local, local, 1f);
 
             var angle = Mathf.Atan2(_fireBreathAim.y, _fireBreathAim.x) * Mathf.Rad2Deg;
+            // Ancient Bear's breath art leaves the mouth opposite the aim.
+            if (StackedBossId == StairBoss.KilnWarden)
+                angle += 180f;
             _fireBreathFx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             if (_fireBreathRenderer != null)
@@ -2252,6 +2260,13 @@ namespace ProjectZx.Enemies
             GameFactory.CreatePickup(pos + Vector2.up * 0.55f + Vector2.right * 0.2f, PickupType.EpicCrystal, 1);
         }
 
+        float StackedJewelChance()
+        {
+            if (IsBoss) return 0.4f;
+            if (IsElite) return 0.1f;
+            return 0.02f;
+        }
+
         void Die()
         {
             if (!IsAlive) return;
@@ -2291,6 +2306,9 @@ namespace ProjectZx.Enemies
                 if (equipId != EquipmentId.None)
                     GameFactory.CreateEquipmentPickup(pos + Vector2.up * 0.45f + Vector2.left * 0.15f, equipId);
             }
+
+            if (IsStackedFront && Random.value < StackedJewelChance())
+                GameFactory.CreatePickup(pos + Vector2.up * 0.8f, PickupType.AshJewel, 1);
 
             // Breach Visor is not in the weighted roll. Bosses on the two chapter maps only.
             if (IsBoss
