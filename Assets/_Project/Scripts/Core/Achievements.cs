@@ -49,7 +49,8 @@ namespace ProjectZx.Core
         AngelicArsenal,
         RoundPioneer100,
         GearSixteen,
-        RelicThree
+        RelicThree,
+        Ashstair
     }
 
     public readonly struct AchievementDef
@@ -114,7 +115,8 @@ namespace ProjectZx.Core
             new(AchievementId.AngelicArsenal, "Angelic Arsenal", "Unlock Angelic (Endless Front R50). Reward: Royal Loop."),
             new(AchievementId.RoundPioneer100, "Round Pioneer C", "Reach round 100. Reward: Fire Hood."),
             new(AchievementId.GearSixteen, "Full Armory", "Own 16 equipment pieces. Reward: Ember Ring."),
-            new(AchievementId.RelicThree, "Relic Keeper", "Own 3 relics. Reward: War Beads.")
+            new(AchievementId.RelicThree, "Relic Keeper", "Own 3 relics. Reward: War Beads."),
+            new(AchievementId.Ashstair, "Ashstair", "Clear the three floors of the Ashstair.")
         };
 
         static readonly int[] ZombieThresholds = { 25, 100, 500, 1000, 5000, 10000 };
@@ -332,6 +334,8 @@ namespace ProjectZx.Core
                 case AchievementId.RelicThree:
                     EquipmentCatalog.CountOwned(out _, out _, out var relics);
                     return Count(relics, 3, "relics");
+                case AchievementId.Ashstair:
+                    return "Progress: clear the three floors";
                 default:
                     return GetDef(id).Description;
             }

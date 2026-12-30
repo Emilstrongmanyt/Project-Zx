@@ -366,17 +366,23 @@ namespace ProjectZx.UI
         void TryShowLastRunToast()
         {
             if (_runToastPanel == null || _runToastText == null) return;
-            if (GameSave.LastRunGoldBanked <= 0 && GameSave.LastRunRound <= 0) return;
 
             var gold = GameSave.LastRunGoldBanked;
             var round = GameSave.LastRunRound;
             var kills = GameSave.LastRunKills;
             var died = GameSave.LastRunWasDeath;
+            var label = GameSave.LastRunMapLabel;
+            if (gold <= 0 && round <= 0 && string.IsNullOrEmpty(label)) return;
 
             var parts = new System.Text.StringBuilder();
             if (gold > 0)
                 parts.Append($"Banked {GoldFormat.Abbreviate(gold)} gold");
-            if (round > 0)
+            if (!string.IsNullOrEmpty(label))
+            {
+                if (parts.Length > 0) parts.Append("  ·  ");
+                parts.Append(label);
+            }
+            else if (round > 0)
             {
                 if (parts.Length > 0) parts.Append("  ·  ");
                 parts.Append(died ? $"Fell at R{round}" : $"Reached R{round}");

@@ -330,12 +330,14 @@ namespace ProjectZx.Core
             }
         }
 
-        public static void RecordLastRunSummary(int goldBanked, int round, int kills, bool died)
+        public static void RecordLastRunSummary(int goldBanked, int round, int kills, bool died, string mapLabel = null)
         {
             LastRunGoldBanked = Mathf.Max(0, goldBanked);
             LastRunRound = Mathf.Max(0, round);
             LastRunKills = Mathf.Max(0, kills);
             LastRunWasDeath = died;
+            // Null clears so a survival exit cannot keep a previous stair toast.
+            LastRunMapLabel = mapLabel;
         }
 
         static string WeaponKillsKey(PlayerClass c) => $"zx_weapon_kills_{(int)c}";
@@ -1621,6 +1623,7 @@ namespace ProjectZx.Core
             LastRunRound = 0;
             LastRunKills = 0;
             LastRunWasDeath = false;
+            LastRunMapLabel = null;
         }
 
         public static bool TrySpendGold(int cost)

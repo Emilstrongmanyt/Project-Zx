@@ -21,6 +21,7 @@ namespace ProjectZx.Waves
         public int Level { get; private set; }
         public int BossesAlive { get; private set; }
         public bool PortalOpen { get; private set; }
+        public Vector2 FloorEntry { get; private set; }
 
         StackedFrontBaker _baker;
         Transform _player;
@@ -90,6 +91,9 @@ namespace ProjectZx.Waves
             if (_ended) return;
             if (!StackedFrontCatalog.TryGetFloor(level, out _))
                 return;
+            // Only an exit-portal take sets this. The opening BeginFloor does not.
+            if (PortalOpen)
+                RememberExitFloor(Level);
             if (_floorRoutine != null)
                 StopCoroutine(_floorRoutine);
             _floorRoutine = StartCoroutine(RunFloor(level));
@@ -106,10 +110,12 @@ namespace ProjectZx.Waves
 
             _floor = floor;
             Level = floor.Level;
+            FloorEntry = floor.Entry;
             BossesAlive = floor.Bosses != null ? floor.Bosses.Length : 0;
             PortalOpen = false;
             _packs.Clear();
             _floorStartedAt = Time.realtimeSinceStartup;
+            RefreshHud();
 
             var half = floor.PlayableHalf;
             ArenaBounds.SetFixedBox(new Vector2(-half.x, -half.y), new Vector2(half.x, half.y));
@@ -229,6 +235,7 @@ namespace ProjectZx.Waves
             SetFillCombat(true);
             IsSpawnLocked = false;
             if (_ended) return;
+            RefreshHud();
             if (BossesAlive <= 0)
                 OpenPortal();
             else
@@ -258,6 +265,7 @@ namespace ProjectZx.Waves
             _kills++;
             if (actor.IsBoss && BossesAlive > 0)
                 BossesAlive--;
+            RefreshHud();
             if (BossesAlive > 0 || PortalOpen || IsSpawnLocked)
                 return;
             OpenPortal();
@@ -267,6 +275,7 @@ namespace ProjectZx.Waves
         {
             if (_ended || PortalOpen || _portal != null) return;
             PortalOpen = true;
+            RefreshHud();
             var exit = _floor.Exit;
             var returnCamp = Level >= StackedFrontCatalog.FloorCount;
             _portal = ArenaStackedPortal.Spawn(
@@ -285,15 +294,31 @@ namespace ProjectZx.Waves
             _floorRoutine = null;
             IsSpawnLocked = false;
             GameSave.ResetTimeScale();
+            StartCoroutine(FinishRun(reason));
+        }
 
+        IEnumerator FinishRun(string reason)
+        {
             if (_stats != null && !_stats.IsDead)
                 _stats.BankRunGoldToSave();
 
             var died = reason == "death" || (_stats != null && _stats.IsDead);
-            GameSave.LastRunRound = 0;
-            GameSave.LastRunKills = _kills;
-            GameSave.LastRunWasDeath = died;
-            GameSave.LastRunMapLabel = null;
+            var cleared = reason == "clear" && !died;
+            // Floor 3's portal is the only clear. Death and retreat do not write the trophy.
+            if (cleared)
+                RememberExitFloor(Level);
+            if (cleared && Level >= StackedFrontCatalog.FloorCount)
+            {
+                GameSave.AshstairClears = GameSave.AshstairClears + 1;
+                Achievements.TryUnlock(AchievementId.Ashstair);
+            }
+
+            var level = Mathf.Max(1, Level);
+            var label = cleared
+                ? "Cleared the Ashstair"
+                : $"Fell in the Ashstair, level {level}";
+            // Not a survival round. Do not record kills, weapon depth, or highest round.
+            GameSave.RecordLastRunSummary(GameSave.LastRunGoldBanked, 0, _kills, died, label);
             _hud?.ClearStickyBanner();
 
             Debug.Log($"[ProjectZx] Ashstair run end level {Level} reason={reason} gold={GameSave.LastRunGoldBanked} kills={_kills}");
@@ -303,7 +328,36 @@ namespace ProjectZx.Waves
             GameSessionContext.StartingRound = 0;
             GameSessionContext.CarryRound = 0;
             GameSessionContext.RunSnapshot = default;
+
+            // Retreat banks gold and loads camp. Death and the floor-3 clear wait on the results panel.
+            if (_hud != null && reason != "retreat")
+            {
+                var title = cleared ? "Cleared the Ashstair" : "You Fell";
+                yield return _hud.ShowRunResultsAndWait(
+                    died,
+                    level,
+                    _kills,
+                    GameSave.LastRunGoldBanked,
+                    SurvivalMapKind.StackedFront,
+                    null,
+                    title);
+                yield break;
+            }
+
             GameFactory.LoadScene(GameScenes.MainMenuMap);
+        }
+
+        void RememberExitFloor(int level)
+        {
+            if (level <= 0 || level <= GameSave.AshstairBestLevel) return;
+            GameSave.AshstairBestLevel = level;
+        }
+
+        void RefreshHud()
+        {
+            if (_hud == null) return;
+            var total = _floor.Bosses != null ? _floor.Bosses.Length : 0;
+            _hud.SetStackedFrontStatus(Level, BossesAlive, total, _floor.Name, PortalOpen);
         }
 
         void PlacePlayer(Vector2 entry)

@@ -61,6 +61,7 @@ namespace ProjectZx.UI
         Text _runResultsBody;
         Button _unstuckButton;
         Text _unstuckLabel;
+        Text _speedCaption;
         Button _speedNormalButton;
         Button _speedFastButton;
         GameObject _runResultsRetryButton;
@@ -340,11 +341,11 @@ namespace ProjectZx.UI
             _retreatStatsText.verticalOverflow = VerticalWrapMode.Truncate;
             _retreatStatsText.color = new Color(0.92f, 0.94f, 0.98f);
 
-            CreatePanelText(panel.transform, "Survival speed", 22, new Vector2(0, -128), new Vector2(640, 32));
+            _speedCaption = CreatePanelText(panel.transform, "Survival speed", 22, new Vector2(0, -128), new Vector2(640, 32));
             _speedNormalButton = CreateHudButton(panel.transform, "1x", new Vector2(-120, -188), () => SetSurvivalSpeed(false));
             _speedFastButton = CreateHudButton(panel.transform, "2x", new Vector2(120, -188), () => SetSurvivalSpeed(true));
 
-            // Once per run: teleport back to map spawn (0,0).
+            // Once per run. Survival returns to the origin. The stair returns to this floor's entry.
             _unstuckButton = CreateHudButton(panel.transform, "Unstuck", new Vector2(0, -268), UseUnstuck);
             _unstuckLabel = _unstuckButton != null
                 ? _unstuckButton.GetComponentInChildren<Text>()
@@ -426,7 +427,7 @@ namespace ProjectZx.UI
             if (_fieldQuestPanel != null)
                 _fieldQuestPanel.SetActive(false);
             if (!IsChoosingUpgrade && !IsRetreatMenuOpen && !IsRunResultsOpen)
-                GameSave.ApplySurvivalTimeScale();
+                RestorePlayTimeScale();
             var closed = _fieldQuestClosed;
             _fieldQuestClosed = null;
             closed?.Invoke(accepted);
@@ -489,7 +490,8 @@ namespace ProjectZx.UI
             }
 
             _runResultsMap = mapKind;
-            _runResultsHasNext = nextMap.HasValue;
+            // The stair has no next map. Floor 3 is camp only.
+            _runResultsHasNext = nextMap.HasValue && mapKind != SurvivalMapKind.StackedFront;
             if (nextMap.HasValue)
                 _runResultsNextMap = nextMap.Value;
 
@@ -511,22 +513,42 @@ namespace ProjectZx.UI
             }
 
             var mapLabel = SurvivalMapNames.ShortName(mapKind);
+            var stacked = mapKind == SurvivalMapKind.StackedFront;
 
             var footer = died
                 ? "Your run gold is safe at camp.\nRetry this map or return home."
                 : _runResultsHasNext
                     ? "Gold is banked. Return to camp or enter the next map."
-                    : "Victory! Gold is banked at camp.";
+                    : stacked
+                        ? "Gold is banked at camp."
+                        : "Victory! Gold is banked at camp.";
 
             var unlockBlock = string.IsNullOrEmpty(unlockSummary) ? "" : $"\n{unlockSummary}\n";
 
-            var body =
-                $"{mapLabel} Survival\n\n" +
-                $"Round reached: {round}\n" +
-                $"Kills: {kills}\n" +
-                $"Gold banked: {GoldFormat.Abbreviate(goldBanked)}\n" +
-                unlockBlock +
-                $"\n{footer}";
+            string body;
+            if (stacked)
+            {
+                var outcome = died
+                    ? $"Fell in the Ashstair, level {round}"
+                    : "Cleared the Ashstair";
+                body =
+                    $"The Ashstair\n\n" +
+                    $"Level reached: {round}\n" +
+                    $"{outcome}\n" +
+                    $"Kills: {kills}\n" +
+                    $"Gold banked: {GoldFormat.Abbreviate(goldBanked)}\n" +
+                    $"\n{footer}";
+            }
+            else
+            {
+                body =
+                    $"{mapLabel} Survival\n\n" +
+                    $"Round reached: {round}\n" +
+                    $"Kills: {kills}\n" +
+                    $"Gold banked: {GoldFormat.Abbreviate(goldBanked)}\n" +
+                    unlockBlock +
+                    $"\n{footer}";
+            }
 
             if (_runResultsBody != null)
                 _runResultsBody.text = body;
@@ -641,12 +663,22 @@ namespace ProjectZx.UI
 
         void SetSurvivalSpeed(bool fast)
         {
+            if (StackedFrontSession.Instance != null) return;
             GameSave.DoubleSurvivalSpeed = fast;
             RefreshSpeedButtons();
         }
 
         void RefreshSpeedButtons()
         {
+            var stair = StackedFrontSession.Instance != null;
+            if (_speedCaption != null)
+                _speedCaption.gameObject.SetActive(!stair);
+            if (_speedNormalButton != null)
+                _speedNormalButton.gameObject.SetActive(!stair);
+            if (_speedFastButton != null)
+                _speedFastButton.gameObject.SetActive(!stair);
+            if (stair) return;
+
             var fast = GameSave.DoubleSurvivalSpeed;
             TintSpeedButton(_speedNormalButton, !fast);
             TintSpeedButton(_speedFastButton, fast);
@@ -688,7 +720,8 @@ namespace ProjectZx.UI
             if (_unstuckUsedThisRun || _stats == null || _stats.IsDead) return;
 
             _unstuckUsedThisRun = true;
-            var spawn = Vector2.zero;
+            var stair = StackedFrontSession.Instance;
+            var spawn = stair != null ? stair.FloorEntry : Vector2.zero;
             var rb = _stats.GetComponent<Rigidbody2D>();
             if (rb != null)
             {
@@ -718,7 +751,9 @@ namespace ProjectZx.UI
             }
 
             RefreshUnstuckButton();
-            ShowBanner("Returned to spawn. Unstuck used for this run.", 2.6f);
+            ShowBanner(
+                stair != null ? "Returned to the floor entry." : "Returned to spawn. Unstuck used for this run.",
+                2.6f);
             CloseRetreatPanel();
         }
 
@@ -727,7 +762,7 @@ namespace ProjectZx.UI
             if (_retreatPanel != null)
                 _retreatPanel.SetActive(false);
             if (!IsChoosingUpgrade && !IsRunResultsOpen && !_fieldQuestOpen)
-                GameSave.ApplySurvivalTimeScale();
+                RestorePlayTimeScale();
         }
 
         void ConfirmRetreat()
@@ -1027,7 +1062,7 @@ namespace ProjectZx.UI
         void ResumeAfterTalentSelection()
         {
             if (!IsRetreatMenuOpen && !IsRunResultsOpen && !_fieldQuestOpen)
-                GameSave.ApplySurvivalTimeScale();
+                RestorePlayTimeScale();
             _stats?.GrantTalentSelectionIFrames(1f);
             FlushPendingAchievementToasts();
         }
@@ -1108,8 +1143,21 @@ namespace ProjectZx.UI
             if (!force && _objectiveRefreshTimer > 0f) return;
             _objectiveRefreshTimer = 0.45f;
 
-            var session = SurvivalSession.Instance;
+            var stair = StackedFrontSession.Instance;
             string line = null;
+            if (stair != null)
+            {
+                if (stair.PortalOpen)
+                    line = "Objective: Enter the portal";
+                else if (stair.Level == 1)
+                    line = "Objective: Kill both kiln-lords";
+                else if (stair.Level == 2)
+                    line = "Objective: Kill the Herald and the Maul";
+                else
+                    line = "Objective: Kill the three lords of the stair";
+            }
+
+            var session = stair == null ? SurvivalSession.Instance : null;
             if (session != null && session.IsStageHoldActive)
             {
                 var hold = session.GetStageHoldObjective();
@@ -1117,7 +1165,7 @@ namespace ProjectZx.UI
                     line = $"Objective: {hold}";
             }
 
-            if (string.IsNullOrEmpty(line))
+            if (stair == null && string.IsNullOrEmpty(line))
                 line = QuestCatalog.BuildHudObjectiveLine();
 
             var chip = _objectiveText.transform.parent != null
@@ -1138,7 +1186,31 @@ namespace ProjectZx.UI
         public void SetRound(int round, SurvivalMapKind mapKind)
         {
             var mapLabel = SurvivalMapNames.ShortName(mapKind);
+            _roundText.fontSize = 30;
+            _roundText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _roundText.text = $"{mapLabel} — Round {round}";
+        }
+
+        /// <summary>Floor status. Not a survival round.</summary>
+        public void SetStackedFrontStatus(int level, int bossesAlive, int bossesTotal, string floorName, bool portalOpen)
+        {
+            if (_roundText == null) return;
+            var remaining = bossesTotal > 0
+                ? Mathf.Clamp(bossesAlive, 0, bossesTotal)
+                : Mathf.Max(0, bossesAlive);
+            var name = string.IsNullOrEmpty(floorName) ? "" : $" — {floorName}";
+            var tail = portalOpen ? $"Bosses {remaining} — Portal open" : $"Bosses {remaining}";
+            _roundText.fontSize = 26;
+            _roundText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _roundText.text = $"Ashstair — level {level}{name} — {tail}";
+        }
+
+        void RestorePlayTimeScale()
+        {
+            if (StackedFrontSession.Instance != null)
+                GameSave.ResetTimeScale();
+            else
+                GameSave.ApplySurvivalTimeScale();
         }
 
         public void SetRoundComplete(int round)

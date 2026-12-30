@@ -698,6 +698,14 @@ namespace ProjectZx.Core
         static void BuildStackedFront()
         {
             var devEntry = StackedFrontDevEntry.Allow && StackedFrontDevEntry.Requested;
+            // Player retry has no floor index. A locked Front bounces home. Dev entry can still stand on a floor.
+            if (!devEntry && !GameSave.UnlimitedMapUnlocked)
+            {
+                AllowScreenSleep();
+                GameFactory.LoadScene(GameScenes.MainMenuMap);
+                return;
+            }
+
             if (!StackedFrontCatalog.ContentReady && !devEntry)
             {
                 AllowScreenSleep();
