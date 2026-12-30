@@ -90,12 +90,12 @@ namespace ProjectZx.Waves
     }
 
     /// <summary>
-    /// Authored Ashstair floors, stat rows, and caps. ContentReady stays false until the portal PR.
+    /// Authored Ashstair floors, stat rows, and caps.
     /// </summary>
     public static class StackedFrontCatalog
     {
-        /// <summary>False until the camp-portal PR. Camp must not spawn the stair while this is false.</summary>
-        public const bool ContentReady = false;
+        /// <summary>Camp must not spawn the stair while this is false.</summary>
+        public const bool ContentReady = true;
 
         /// <summary>Props stay outside this radius of a boss home. Not the corner inset.</summary>
         public const float BossPropClearRadius = 6f;

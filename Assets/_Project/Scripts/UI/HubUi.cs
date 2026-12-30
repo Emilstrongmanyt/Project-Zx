@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectZx.Core;
 using ProjectZx.HeroEditor;
 using ProjectZx.Player;
+using ProjectZx.Waves;
 using ProjectZx.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -1567,6 +1568,22 @@ namespace ProjectZx.UI
             _statsPanel.SetActive(false);
             _achievementsPanel.SetActive(false);
             CloseAllHubPanels();
+            GameFactory.LoadScene(GameScenes.SurvivalArena);
+        }
+
+        public static void EnterStackedFront()
+        {
+            if (!StackedFrontCatalog.ContentReady) return;
+            if (!GameSave.UnlimitedMapUnlocked) return;
+
+            GameSessionContext.ClearPendingNextMap();
+            GameSessionContext.SurvivalMap = SurvivalMapKind.StackedFront;
+            GameSessionContext.SelectedHero = PlayableHero.RollZy;
+            GameSessionContext.SelectedClass = GameSave.SelectedClass;
+            GameSessionContext.FreshSurvivalRun = true;
+            GameSessionContext.StartingRound = 0;
+            GameSessionContext.CarryRound = 0;
+            GameSessionContext.RunSnapshot = default;
             GameFactory.LoadScene(GameScenes.SurvivalArena);
         }
 

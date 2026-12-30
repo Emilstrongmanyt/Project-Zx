@@ -403,6 +403,12 @@ namespace ProjectZx.Core
             GameFactory.ReserveClearing(new Vector2(4.8f, -8.6f), 3f);
             if (GameSave.CanOfferPrestige)
                 GameFactory.ReserveClearing(new Vector2(8.8f, -3.6f), 1.6f);
+            if (StackedFrontCatalog.ContentReady)
+            {
+                GameFactory.ReserveClearing(new Vector2(3.6f, 11.15f), 2.2f);
+                GameFactory.ReserveClearing(new Vector2(3.6f, 9.2f), 1.6f);
+            }
+
             ReserveCastlePerimeter();
         }
 
@@ -468,7 +474,8 @@ namespace ProjectZx.Core
             PlaceCampSupply("CampRuneWest", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-11.05f, 6.85f), 2.15f, true);
             PlaceCampSupply("CampRuneEast", "rock_02_TX_Props_Rune_Pillar_X3", new Vector3(-7.35f, 8.05f), 2.15f, true);
             PlaceCampBrickRun("CampAltarWall", 8.9f, -11.15f, -7.05f, 1.45f, 3.2f, true);
-            PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, 5.2f, 1.45f, 3.2f, true);
+            var northWallEnd = GameSave.UnlimitedMapUnlocked && StackedFrontCatalog.ContentReady ? 2.2f : 5.2f;
+            PlaceCampBrickRun("CampNorthWall", 10.65f, -5.2f, northWallEnd, 1.45f, 3.2f, true);
 
             if (GameSave.CinderfenMapUnlocked)
             {
@@ -505,6 +512,22 @@ namespace ProjectZx.Core
             if (!GameSave.UnlimitedMapUnlocked) return;
 
             PlaceCastlePerimeter();
+            if (StackedFrontCatalog.ContentReady)
+            {
+                var portal = GameFactory.CreateSprite(
+                    "CampAshstairPortal",
+                    ArtLibrary.Gateway,
+                    new Vector3(3.6f, 11.15f, 0f),
+                    1.18f,
+                    10);
+                var portalBox = portal.AddComponent<BoxCollider2D>();
+                portalBox.size = new Vector2(1.4f, 2.1f);
+                portalBox.isTrigger = true;
+                var portalRenderer = portal.GetComponent<SpriteRenderer>();
+                if (portalRenderer != null)
+                    portalRenderer.color = new Color(1f, 0.62f, 0.28f, 1f);
+                portal.AddComponent<NpcInteractable>().Initialize(HubUi.EnterStackedFront);
+            }
         }
 
         /// <summary>One rounded brick ring with an open south gate.</summary>
