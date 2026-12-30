@@ -99,11 +99,11 @@ jobs:
 
   upload-testflight:
     name: Sign IPA and upload TestFlight
-    # macos-latest (macOS 26 arm64) and xcode-27 are both being cancelled
-    # before a runner is assigned. macos-15 is a separate pool and still has
+    # macos-15 and macos-latest are arm64 and are being cancelled before a
+    # runner is assigned. macos-15-intel is the other pool and still has
     # Xcode 26 with the iOS 26 SDK. Prefer Xcode 27 when the image has it.
     # App Store Connect accepts the iOS 26 SDK until April 2027 (ITMS-90725).
-    runs-on: macos-15
+    runs-on: macos-15-intel
     needs: build-unity-ios
     if: ${{ always() && (needs.build-unity-ios.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.sign_only)) }}
     steps:
