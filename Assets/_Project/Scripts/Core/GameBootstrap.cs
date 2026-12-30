@@ -22,7 +22,11 @@ namespace ProjectZx.Core
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == GameScenes.MainMenuMap)
-                BuildMainMenu();
+            {
+                // Dev play redirects into the arena. The logo callback is DontDestroyOnLoad and would build camp there.
+                if (!StackedFrontDevEntry.SuppressCampBuild)
+                    BuildMainMenu();
+            }
             else if (scene.name == GameScenes.SurvivalArena)
                 BuildSurvival(GameSessionContext.SurvivalMap);
         }
@@ -764,6 +768,7 @@ namespace ProjectZx.Core
             GameSessionContext.RunSnapshot = default;
             if (!Application.isPlaying)
             {
+                StackedFrontDevEntry.UseArenaStartScene();
                 UnityEditor.EditorApplication.isPlaying = true;
                 return;
             }

@@ -1103,6 +1103,7 @@ namespace ProjectZx.Player
             ArenaVictoryGate victoryHit = null;
             ArenaCinderfenPortal fenHit = null;
             ArenaChoirGate choirHit = null;
+            ArenaStackedPortal stairHit = null;
 
             var npcs = UnityEngine.Object.FindObjectsByType<NpcInteractable>();
             foreach (var npc in npcs)
@@ -1181,6 +1182,17 @@ namespace ProjectZx.Player
                 choirHit = gate;
             }
 
+            var stairs = UnityEngine.Object.FindObjectsByType<ArenaStackedPortal>();
+            foreach (var portal in stairs)
+            {
+                if (portal == null) continue;
+                var dist = Vector2.Distance(origin, portal.transform.position);
+                if (dist > 2.2f || dist >= bestDist) continue;
+                bestDist = dist;
+                kind = 8;
+                stairHit = portal;
+            }
+
             switch (kind)
             {
                 case 1: return npcHit.TryInteract(transform);
@@ -1190,6 +1202,7 @@ namespace ProjectZx.Player
                 case 5: return victoryHit.TryEnter(transform);
                 case 6: return fenHit.TryEnter(transform);
                 case 7: return choirHit.TryEnter(transform);
+                case 8: return stairHit.TryEnter(transform);
                 default: return false;
             }
         }

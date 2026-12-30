@@ -65,6 +65,9 @@ namespace ProjectZx.Waves
 
         void Update()
         {
+            // Camp's sceneLoaded returns before the first Update, so the skip has already happened.
+            if (StackedFrontDevEntry.SuppressCampBuild)
+                StackedFrontDevEntry.ClearSuppressCamp();
             if (_stats != null && _stats.IsDead && !_ended)
                 EndRun("death");
             if (!IsSpawnLocked || _body == null) return;
