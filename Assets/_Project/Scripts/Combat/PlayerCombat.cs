@@ -106,7 +106,7 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
-            var dist = Vector2.Distance(transform.position, enemy.transform.position);
+            var dist = enemy.DistanceToBody(transform.position);
             if (dist > BaseAttackRange) return;
 
             PerformAttack(enemy);
@@ -207,7 +207,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                if (Vector2.Distance(transform.position, enemy.transform.position) <= range)
+                if (enemy.DistanceToBody(transform.position) <= range)
                     return true;
             }
 
@@ -222,7 +222,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                if (Vector2.Distance(transform.position, enemy.transform.position) <= range)
+                if (enemy.DistanceToBody(transform.position) <= range)
                     hits.Add(enemy);
             }
 
@@ -238,7 +238,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d < bestDist)
                 {
                     bestDist = d;

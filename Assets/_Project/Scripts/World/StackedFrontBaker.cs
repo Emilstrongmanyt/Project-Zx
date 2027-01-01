@@ -150,19 +150,6 @@ namespace ProjectZx.World
             AddWall("West", new Vector2(-x, -y), new Vector2(-x, y), parent);
             AddWall("East", new Vector2(x, -y), new Vector2(x, y), parent);
 
-            if (floor.Level == 3)
-            {
-                AddWall("RibNorthWest", new Vector2(-18f, 16f), new Vector2(-3f, 16f), parent);
-                AddWall("RibNorthEast", new Vector2(3f, 16f), new Vector2(18f, 16f), parent);
-                AddWall("RibSouthWest", new Vector2(-18f, -16f), new Vector2(-3f, -16f), parent);
-                AddWall("RibSouthEast", new Vector2(3f, -16f), new Vector2(18f, -16f), parent);
-                AddWall("RibWestSouth", new Vector2(-18f, -16f), new Vector2(-18f, -3f), parent);
-                AddWall("RibWestNorth", new Vector2(-18f, 3f), new Vector2(-18f, 16f), parent);
-                AddWall("RibEastSouth", new Vector2(18f, -16f), new Vector2(18f, -3f), parent);
-                AddWall("RibEastNorth", new Vector2(18f, 3f), new Vector2(18f, 16f), parent);
-                return;
-            }
-
             if (floor.Level == 4)
             {
                 // Three lanes. The north gap sits west, the south gap sits east.

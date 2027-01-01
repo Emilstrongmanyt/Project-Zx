@@ -109,7 +109,7 @@ namespace ProjectZx.Combat
             if (enemy == null) return;
 
             var range = UseStormBurst ? StormBurstRange : AttackRange;
-            var dist = Vector2.Distance(transform.position, enemy.transform.position);
+            var dist = enemy.DistanceToBody(transform.position);
             if (dist > range) return;
 
             PerformCast(enemy, range);
@@ -187,7 +187,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d >= bestDist) continue;
                 bestDist = d;
                 best = enemy;

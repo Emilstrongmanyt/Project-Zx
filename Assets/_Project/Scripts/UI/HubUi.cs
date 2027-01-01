@@ -79,8 +79,9 @@ namespace ProjectZx.UI
         readonly List<Button> _equipmentButtons = new();
         GameObject _jewelPanel;
         Text _jewelBody;
-        readonly Button[] _jewelSlotButtons = new Button[4];
-        readonly Text[] _jewelSlotLabels = new Text[4];
+        readonly List<Button> _jewelButtons = new();
+        readonly List<Text> _jewelLabels = new();
+        readonly List<EquipmentId> _jewelIds = new();
 
         GameObject _onboardingPanel;
         Text _onboardingTitle;
@@ -1015,32 +1016,35 @@ namespace ProjectZx.UI
         {
             var panel = CreateDialogPanel(parent, "JewelPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
             CreateText(panel.transform, "Jewelcrafter", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0f, 316f), new Vector2(760f, 48f));
-            _jewelBody = CreateText(panel.transform, "", 20, TextAnchor.MiddleCenter, new Vector2(0f, 230f), new Vector2(780f, 100f));
+            _jewelBody = CreateText(panel.transform, "", 20, TextAnchor.MiddleCenter, new Vector2(0f, 258f), new Vector2(780f, 64f));
             _jewelBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _jewelBody.color = new Color(0.95f, 0.92f, 0.82f);
 
-            var slots = new[]
-            {
-                EquipmentSlot.Ring,
-                EquipmentSlot.Necklace,
-                EquipmentSlot.Cape,
-                EquipmentSlot.Helm
-            };
-            var names = new[] { "Ring", "Necklace", "Cape", "Helm" };
-            for (var i = 0; i < slots.Length; i++)
-            {
-                var slot = slots[i];
-                var button = CreateButton(
-                    panel.transform,
-                    names[i],
-                    new Vector2(0f, 120f - i * 96f),
-                    () => SocketWornJewel(slot),
-                    size: new Vector2(680f, 84f));
-                _jewelSlotButtons[i] = button;
-                _jewelSlotLabels[i] = button.GetComponentInChildren<Text>();
-                if (_jewelSlotLabels[i] != null)
-                    _jewelSlotLabels[i].fontSize = 18;
-            }
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -36f), new Vector2(740f, 430f), 1600f);
+            var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -36f), 430f);
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            var content = scroll.content;
+            var column = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            column.spacing = 8f;
+            column.padding = new RectOffset(8, 8, 4, 12);
+            column.childAlignment = TextAnchor.UpperCenter;
+            column.childControlWidth = true;
+            column.childControlHeight = true;
+            column.childForceExpandWidth = true;
+            column.childForceExpandHeight = false;
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            _jewelButtons.Clear();
+            _jewelLabels.Clear();
+            _jewelIds.Clear();
+            AddJewelSection(content, "Rings", EquipmentSlot.Ring);
+            AddJewelSection(content, "Necklaces", EquipmentSlot.Necklace);
+            AddJewelSection(content, "Capes", EquipmentSlot.Cape);
+            AddJewelSection(content, "Helms", EquipmentSlot.Helm);
 
             CreateButton(panel.transform, "Close", new Vector2(0f, HubLayout.FooterCenterY), () =>
             {
@@ -1050,53 +1054,76 @@ namespace ProjectZx.UI
             return panel;
         }
 
+        void AddJewelSection(Transform content, string title, EquipmentSlot slot)
+        {
+            var header = CreateText(content, title, 22, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(680f, 32f));
+            header.fontStyle = FontStyle.Bold;
+            header.color = new Color(1f, 0.9f, 0.7f);
+            var headerElement = header.gameObject.AddComponent<LayoutElement>();
+            headerElement.preferredHeight = 32f;
+            headerElement.minHeight = 32f;
+
+            foreach (var def in EquipmentCatalog.All)
+            {
+                if (def.Slot != slot) continue;
+                var id = def.Id;
+                var button = CreateButton(
+                    content,
+                    def.DisplayName,
+                    Vector2.zero,
+                    () => SocketJewel(id),
+                    size: new Vector2(680f, 72f));
+                var element = button.gameObject.AddComponent<LayoutElement>();
+                element.preferredHeight = 72f;
+                element.minHeight = 72f;
+                var label = button.GetComponentInChildren<Text>();
+                if (label != null)
+                    label.fontSize = 18;
+                _jewelButtons.Add(button);
+                _jewelLabels.Add(label);
+                _jewelIds.Add(id);
+            }
+        }
+
         void RefreshJewelPanel()
         {
             if (_jewelBody != null)
             {
                 _jewelBody.text =
-                    "Each jewel adds 10% to one worn piece. A piece holds 5.\n"
-                    + "A full climb of the Ashstair drops about one or two.\n"
+                    "Each jewel adds 10% to that piece, up to 5. The bonus applies while you wear it.\n"
                     + $"Unspent Ash Jewels: {GameSave.AshJewels}";
             }
 
-            var slots = new[]
+            for (var i = 0; i < _jewelIds.Count; i++)
             {
-                EquipmentSlot.Ring,
-                EquipmentSlot.Necklace,
-                EquipmentSlot.Cape,
-                EquipmentSlot.Helm
-            };
-            var empty = new[] { "No ring worn", "No necklace worn", "No cape worn", "No helm worn" };
-            for (var i = 0; i < slots.Length; i++)
-            {
-                var id = GetEquippedInSlot(slots[i]);
-                var button = _jewelSlotButtons[i];
-                var label = _jewelSlotLabels[i];
+                var id = _jewelIds[i];
+                var button = _jewelButtons[i];
+                var label = _jewelLabels[i];
                 if (button == null || label == null) continue;
-                if (id == EquipmentId.None)
+                var def = EquipmentCatalog.Get(id);
+                var owned = GameSave.OwnsEquipment(id);
+                if (!owned)
                 {
-                    label.text = empty[i];
+                    label.text = $"{def.DisplayName}\nNot owned yet";
                     button.interactable = false;
                     continue;
                 }
 
-                var def = EquipmentCatalog.Get(id);
                 var set = GameSave.JewelsOn(id);
                 var full = set >= GameSave.AshJewelMaxPerItem;
+                var worn = GetEquippedInSlot(def.Slot) == id ? " · worn" : "";
                 label.text = full
-                    ? $"{def.DisplayName}\n{set}/5 jewels · +{set * 10}% · full"
-                    : $"{def.DisplayName}\n{set}/5 jewels · +{set * 10}% · set one jewel";
+                    ? $"{def.DisplayName}{worn}\n{set}/5 jewels · +{set * 10}% · full"
+                    : $"{def.DisplayName}{worn}\n{set}/5 jewels · +{set * 10}% · set one jewel";
                 button.interactable = !full && GameSave.AshJewels > 0;
             }
         }
 
-        void SocketWornJewel(EquipmentSlot slot)
+        void SocketJewel(EquipmentId id)
         {
-            var id = GetEquippedInSlot(slot);
-            if (id == EquipmentId.None)
+            if (!GameSave.OwnsEquipment(id))
             {
-                ShowCampQuestToast("Wear a piece in that slot first.");
+                ShowCampQuestToast("You do not own that piece yet.");
                 return;
             }
 

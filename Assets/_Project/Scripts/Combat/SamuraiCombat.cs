@@ -104,7 +104,7 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
-            var dist = Vector2.Distance(transform.position, enemy.transform.position);
+            var dist = enemy.DistanceToBody(transform.position);
             if (dist > BaseAttackRange) return;
 
             PerformSlash(enemy);
@@ -215,7 +215,6 @@ namespace ProjectZx.Combat
         List<EnemyActor> FindEnemiesInArc(float range)
         {
             var hits = new List<EnemyActor>();
-            var rangeSq = range * range;
             var facing = _slashDir.sqrMagnitude > 0.0001f ? _slashDir.normalized : Vector2.right;
 
             var enemies = EnemyRegistry.All;
@@ -224,7 +223,7 @@ namespace ProjectZx.Combat
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
                 var offset = (Vector2)enemy.transform.position - (Vector2)transform.position;
-                if (offset.sqrMagnitude > rangeSq) continue;
+                if (enemy.DistanceToBody(transform.position) > range) continue;
 
                 if (enemy != _primaryTarget)
                 {
@@ -247,7 +246,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d < bestDist)
                 {
                     bestDist = d;

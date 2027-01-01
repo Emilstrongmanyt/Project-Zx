@@ -86,7 +86,7 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
-            var dist = Vector2.Distance(transform.position, enemy.transform.position);
+            var dist = enemy.DistanceToBody(transform.position);
             if (dist > AttackRange) return;
 
             PerformShot(enemy);
@@ -145,7 +145,7 @@ namespace ProjectZx.Combat
             foreach (var enemy in FindAllEnemies())
             {
                 if (enemy == null || enemy == primary) continue;
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d > AttackRange * 1.15f || d >= bestDist) continue;
                 bestDist = d;
                 best = enemy;
@@ -210,7 +210,7 @@ namespace ProjectZx.Combat
             var bestDist = float.MaxValue;
             foreach (var enemy in FindAllEnemies())
             {
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d >= bestDist) continue;
                 bestDist = d;
                 best = enemy;

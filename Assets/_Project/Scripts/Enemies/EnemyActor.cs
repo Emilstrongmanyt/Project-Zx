@@ -152,6 +152,16 @@ namespace ProjectZx.Enemies
         /// <summary>Session clears this during the spawn lock. Boss timers do not advance while it is false.</summary>
         public bool AllowStackedTicks { get; set; } = true;
         public static System.Action<EnemyActor> StackedFrontKilled;
+        /// <summary>World radius of the fitted boss circle. Zero for trash, whose origin stays the pivot.</summary>
+        public float BodyRadiusWorld { get; private set; }
+
+        /// <summary>Distance from a point to the hittable body. Bosses measure to the sprite edge.</summary>
+        public float DistanceToBody(Vector2 point)
+        {
+            var gap = Vector2.Distance(point, transform.position);
+            if (BodyRadiusWorld <= 0.05f) return gap;
+            return Mathf.Max(0f, gap - BodyRadiusWorld);
+        }
 
         int _hp;
         int _maxHp;
@@ -227,6 +237,7 @@ namespace ProjectZx.Enemies
         float _roamTimer;
         bool _roamPointValid;
         bool _stackedBossHunting;
+        bool _bossOriginSeated;
         bool _kilnHeat;
         bool _ashMaulEnraged;
         bool _ashMaulImpactPending;
@@ -601,6 +612,9 @@ namespace ProjectZx.Enemies
                 _contactRange = IsBoss ? 1.2f : BaseContactRange;
             }
 
+            if (IsBoss)
+                SeatBossOrigin();
+
             // Sprint mode (and legacy chase with sprint unlocked) may burst.
             _canSprint = !isBoss
                         && MovementMode is EnemyMovementMode.Sprint or EnemyMovementMode.Chase
@@ -713,6 +727,9 @@ namespace ProjectZx.Enemies
             {
                 _contactRange = IsBoss ? 1.2f : BaseContactRange;
             }
+
+            if (isBoss)
+                SeatBossOrigin();
 
             _chargeCooldown = Random.Range(0.8f, _chargeCooldownDuration * 0.5f);
             if (TryFloorOf(bossId, out var floor))
@@ -1036,6 +1053,93 @@ namespace ProjectZx.Enemies
             facesRightByDefault = _facesRightByDefault;
         }
 
+        /// <summary>
+        /// Boss sheets are often pivoted at a cell corner or the feet, so the transform
+        /// and the tiny circle sat off the art. Move the origin onto the cell center and
+        /// fit the circle to that body. The picture stays where it was spawned.
+        /// </summary>
+        void SeatBossOrigin()
+        {
+            if (!IsBoss || _bossOriginSeated || _renderer == null || _renderer.sprite == null) return;
+            var raw = _renderer.sprite;
+            var shift = raw.bounds.center;
+            if (shift.sqrMagnitude > 0.0004f)
+            {
+                var world = transform.TransformVector(shift);
+                transform.position += world;
+                if (_rb != null)
+                    _rb.position += (Vector2)world;
+                if (IsStackedFront)
+                    _stackedHome += (Vector2)world;
+            }
+
+            _bossOriginSeated = true;
+            CenterLoadedFrames();
+
+            var extents = raw.bounds.extents;
+            var localRadius = Mathf.Max(0.05f, Mathf.Min(extents.x, extents.y) * 0.82f);
+            var col = GetComponent<CircleCollider2D>();
+            if (col != null)
+            {
+                col.offset = Vector2.zero;
+                col.radius = localRadius;
+            }
+
+            BodyRadiusWorld = localRadius * Mathf.Abs(transform.lossyScale.x);
+            _contactRange = BodyRadiusWorld + 0.22f;
+        }
+
+        void CenterLoadedFrames()
+        {
+            _idleSprite = CenteredSprite(_idleSprite);
+            _attackSprite = CenteredSprite(_attackSprite);
+            _hitSprite = CenteredSprite(_hitSprite);
+            _hitSpriteAttack = CenteredSprite(_hitSpriteAttack);
+            _standFrames = CenterFrames(_standFrames);
+            _walkFrames = CenterFrames(_walkFrames);
+            _attackFrames = CenterFrames(_attackFrames);
+            if (_renderer != null && _hitSpriteTimer <= 0f && !_fireBreathing)
+                _renderer.sprite = _idleSprite;
+        }
+
+        static Sprite[] CenterFrames(Sprite[] frames)
+        {
+            if (frames == null || frames.Length == 0) return frames;
+            var copy = new Sprite[frames.Length];
+            for (var i = 0; i < frames.Length; i++)
+                copy[i] = CenteredSprite(frames[i]);
+            return copy;
+        }
+
+        static Sprite CenteredSprite(Sprite sprite)
+        {
+            if (sprite == null || sprite.texture == null) return sprite;
+            var rect = sprite.rect;
+            if (rect.width < 1f || rect.height < 1f) return sprite;
+            var nx = sprite.pivot.x / rect.width;
+            var ny = sprite.pivot.y / rect.height;
+            if (Mathf.Abs(nx - 0.5f) < 0.02f && Mathf.Abs(ny - 0.5f) < 0.02f)
+                return sprite;
+
+            var key = SpriteCacheKey(sprite) + "|center";
+            if (CenteredSpriteCache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            var ppu = sprite.pixelsPerUnit > 0f ? sprite.pixelsPerUnit : 100f;
+            var centered = Sprite.Create(
+                sprite.texture,
+                rect,
+                new Vector2(0.5f, 0.5f),
+                ppu,
+                0,
+                SpriteMeshType.FullRect);
+            centered.name = sprite.name + "_center";
+            CenteredSpriteCache[key] = centered;
+            return centered;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> CenteredSpriteCache = new();
+
         void ApplyBossBPhaseSprites()
         {
             if (!IsRoundFortyBoss) return;
@@ -1045,6 +1149,8 @@ namespace ProjectZx.Enemies
             ApplyAnimSet(ArtLibrary.GetLordBossAnimSet(highPhase: !low, seed: _round * 17 + 40));
             if (_renderer != null && _hitSpriteTimer <= 0f && !_fireBreathing)
                 _renderer.sprite = _idleSprite;
+            if (_bossOriginSeated)
+                CenterLoadedFrames();
         }
 
         void EnsureBurnVfx()
@@ -1110,7 +1216,11 @@ namespace ProjectZx.Enemies
             _fireBreathFx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             if (_fireBreathRenderer != null)
-                _fireBreathRenderer.flipX = false;
+            {
+                // The jet still points at the player. The kiln sheet is mirrored so the
+                // thick end sits on the snout instead of the far tip.
+                _fireBreathRenderer.flipX = StackedBossId == StairBoss.KilnWarden;
+            }
         }
 
         /// <summary>
@@ -1131,13 +1241,14 @@ namespace ProjectZx.Enemies
                 : transform.position;
             if (StackedBossId == StairBoss.KilnWarden && _renderer != null && _renderer.sprite != null)
             {
-                // The stair collider is much smaller than the bear. Start the jet on the
-                // outline that faces the player, or the flame stays buried in the torso.
-                var ext = _renderer.sprite.bounds.extents;
-                var lossy = _renderer.transform.lossyScale;
-                var half = new Vector2(ext.x * Mathf.Abs(lossy.x), ext.y * Mathf.Abs(lossy.y));
-                var along = half.x * Mathf.Abs(dir.x) + half.y * Mathf.Abs(dir.y);
-                return body + (Vector3)(dir * along * 0.82f) + Vector3.up * (half.y * 0.06f);
+                // Head of the cell, then a short step toward the player so the jet
+                // leaves the snout. The old cell-edge start left a gap in front of the bear.
+                var bounds = _renderer.sprite.bounds;
+                var head = bounds.center + new Vector3(0f, bounds.extents.y * 0.46f, 0f);
+                var world = _renderer.transform.TransformPoint(head);
+                var lossy = Mathf.Abs(_renderer.transform.lossyScale.x);
+                // Pull the pivot into the snout so the flipped sheet still touches the mouth.
+                return world - (Vector3)(dir * bounds.extents.x * lossy * 0.14f);
             }
 
             return body + (Vector3)(dir * radius * 0.42f) + Vector3.up * (radius * 0.22f);

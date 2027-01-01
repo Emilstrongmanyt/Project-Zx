@@ -113,7 +113,7 @@ namespace ProjectZx.Combat
             var enemy = FindClosestEnemy();
             if (enemy == null) return;
 
-            var dist = Vector2.Distance(transform.position, enemy.transform.position);
+            var dist = enemy.DistanceToBody(transform.position);
             if (dist > BaseAttackRange) return;
 
             PerformThrust(enemy);
@@ -251,7 +251,6 @@ namespace ProjectZx.Combat
             var stats = GetComponent<PlayerStats>();
             var fire = stats != null ? stats.FireDamageMultiplier : 1f;
             var kindle = stats != null && stats.RunFireDamageBonus > 0.001f;
-            var rangeSq = range * range;
             var facing = _thrustDir.sqrMagnitude > 0.0001f ? _thrustDir.normalized : Vector2.right;
 
             var enemies = EnemyRegistry.All;
@@ -260,7 +259,7 @@ namespace ProjectZx.Combat
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
                 var offset = (Vector2)enemy.transform.position - (Vector2)transform.position;
-                if (offset.sqrMagnitude > rangeSq) continue;
+                if (enemy.DistanceToBody(transform.position) > range) continue;
                 if (offset.sqrMagnitude > 0.0001f && Vector2.Angle(facing, offset) > WhirlwindArcHalfDegrees)
                     continue;
                 CombatDamage.Apply(stats, enemy, DamageMultiplier * fire, canApplyFrost: true, kindle: kindle);
@@ -269,13 +268,12 @@ namespace ProjectZx.Combat
 
         bool HasEnemyInRange(float range)
         {
-            var rangeSq = range * range;
             var enemies = EnemyRegistry.All;
             for (var i = 0; i < enemies.Count; i++)
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                if (((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude <= rangeSq)
+                if (enemy.DistanceToBody(transform.position) <= range)
                     return true;
             }
 
@@ -291,7 +289,7 @@ namespace ProjectZx.Combat
             {
                 var enemy = enemies[i];
                 if (enemy == null || !enemy.IsAlive) continue;
-                var d = Vector2.Distance(transform.position, enemy.transform.position);
+                var d = enemy.DistanceToBody(transform.position);
                 if (d < bestDist)
                 {
                     bestDist = d;
