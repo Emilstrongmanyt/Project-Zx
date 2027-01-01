@@ -1020,7 +1020,7 @@ namespace ProjectZx.UI
             _jewelBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _jewelBody.color = new Color(0.95f, 0.92f, 0.82f);
 
-            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -36f), new Vector2(740f, 430f), 1600f);
+            var scroll = HubLayout.CreateVerticalScroll(panel.transform, new Vector2(-16f, -36f), new Vector2(740f, 430f), 4800f);
             var scrollbar = CreateSideScrollbar(panel.transform, new Vector2(386f, -36f), 430f);
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;

@@ -26,6 +26,9 @@ namespace ProjectZx.Enemies
         const float FireBreathEngageRange = 6.75f;
         /// <summary>Damage only within the visible stream length (matches VFX). +20% vs prior 4.0.</summary>
         const float FireBreathDamageRange = 4.8f;
+        // The sheet's burst starts a little in from the left edge. Pull the pivot
+        // into the snout by this much so that burst touches the mouth.
+        const float KilnBreathMouthInset = 0.55f;
         const float FireBreathDuration = 3f;
         const float FireBreathCooldown = 12f;
         const float FireBreathTick = 0.45f;
@@ -238,6 +241,8 @@ namespace ProjectZx.Enemies
         bool _roamPointValid;
         bool _stackedBossHunting;
         bool _bossOriginSeated;
+        Vector2 _bossPivot01 = new(0.5f, 0.5f);
+        Vector2 _bossMouthLocal;
         bool _kilnHeat;
         bool _ashMaulEnraged;
         bool _ashMaulImpactPending;
@@ -1054,30 +1059,40 @@ namespace ProjectZx.Enemies
         }
 
         /// <summary>
-        /// Boss sheets are often pivoted at a cell corner or the feet, so the transform
-        /// and the tiny circle sat off the art. Move the origin onto the cell center and
-        /// fit the circle to that body. The picture stays where it was spawned.
+        /// Boss sheets are often pivoted at a cell corner, and the painted body does not
+        /// fill the cell. Move the origin onto the opaque body and fit the circle to that
+        /// silhouette. The picture stays where it was spawned.
         /// </summary>
         void SeatBossOrigin()
         {
             if (!IsBoss || _bossOriginSeated || _renderer == null || _renderer.sprite == null) return;
-            var raw = _renderer.sprite;
-            var shift = raw.bounds.center;
-            if (shift.sqrMagnitude > 0.0004f)
+            _bossOriginSeated = true;
+            FitBossBody(moveOrigin: true);
+        }
+
+        void FitBossBody(bool moveOrigin)
+        {
+            var sprite = _idleSprite != null ? _idleSprite : _renderer != null ? _renderer.sprite : null;
+            if (sprite == null || !TryMeasureBody(sprite, out var body)) return;
+
+            if (moveOrigin)
             {
-                var world = transform.TransformVector(shift);
-                transform.position += world;
-                if (_rb != null)
-                    _rb.position += (Vector2)world;
-                if (IsStackedFront)
-                    _stackedHome += (Vector2)world;
+                var shift = LocalOfPivot(sprite, body.Pivot01);
+                if (shift.sqrMagnitude > 0.0004f)
+                {
+                    var world = transform.TransformVector(shift);
+                    transform.position += world;
+                    if (_rb != null)
+                        _rb.position += (Vector2)world;
+                    if (IsStackedFront)
+                        _stackedHome += (Vector2)world;
+                }
             }
 
-            _bossOriginSeated = true;
-            CenterLoadedFrames();
+            _bossPivot01 = body.Pivot01;
+            _bossMouthLocal = body.MouthLocal;
 
-            var extents = raw.bounds.extents;
-            var localRadius = Mathf.Max(0.05f, Mathf.Min(extents.x, extents.y) * 0.82f);
+            var localRadius = Mathf.Max(0.05f, Mathf.Min(body.Extents.x, body.Extents.y) * 0.92f);
             var col = GetComponent<CircleCollider2D>();
             if (col != null)
             {
@@ -1087,41 +1102,141 @@ namespace ProjectZx.Enemies
 
             BodyRadiusWorld = localRadius * Mathf.Abs(transform.lossyScale.x);
             _contactRange = BodyRadiusWorld + 0.22f;
+            CenterLoadedFrames();
+        }
+
+        struct BossBodyMeasure
+        {
+            public Vector2 Pivot01;
+            public Vector2 Extents;
+            public Vector2 MouthLocal;
+        }
+
+        /// <summary>
+        /// Opaque box of the idle cell. Attack sheets share this pivot so a slash
+        /// does not drag the body or the hitbox off the torso.
+        /// </summary>
+        static bool TryMeasureBody(Sprite sprite, out BossBodyMeasure measure)
+        {
+            measure = default;
+            if (sprite == null) return false;
+            var rect = sprite.rect;
+            if (rect.width < 1f || rect.height < 1f) return false;
+            var ppu = sprite.pixelsPerUnit > 0f ? sprite.pixelsPerUnit : 100f;
+
+            var minX = 0f;
+            var minY = 0f;
+            var maxX = rect.width;
+            var maxY = rect.height;
+            var measured = false;
+            var tex = sprite.texture;
+            if (tex != null && tex.isReadable)
+            {
+                var x0 = Mathf.Clamp(Mathf.FloorToInt(rect.x), 0, tex.width - 1);
+                var y0 = Mathf.Clamp(Mathf.FloorToInt(rect.y), 0, tex.height - 1);
+                var x1 = Mathf.Clamp(Mathf.CeilToInt(rect.xMax), x0 + 1, tex.width);
+                var y1 = Mathf.Clamp(Mathf.CeilToInt(rect.yMax), y0 + 1, tex.height);
+                var step = Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(rect.width, rect.height) / 96f));
+                var found = false;
+                var minPx = 0;
+                var minPy = 0;
+                var maxPx = 0;
+                var maxPy = 0;
+                for (var y = y0; y < y1; y += step)
+                for (var x = x0; x < x1; x += step)
+                {
+                    if (tex.GetPixel(x, y).a < 0.12f) continue;
+                    if (!found)
+                    {
+                        found = true;
+                        minPx = maxPx = x;
+                        minPy = maxPy = y;
+                    }
+                    else
+                    {
+                        if (x < minPx) minPx = x;
+                        if (x > maxPx) maxPx = x;
+                        if (y < minPy) minPy = y;
+                        if (y > maxPy) maxPy = y;
+                    }
+                }
+
+                if (found)
+                {
+                    minX = minPx - rect.x;
+                    minY = minPy - rect.y;
+                    maxX = Mathf.Min(rect.width, maxPx - rect.x + step);
+                    maxY = Mathf.Min(rect.height, maxPy - rect.y + step);
+                    var fillX = (maxX - minX) / rect.width;
+                    var fillY = (maxY - minY) / rect.height;
+                    if (fillX < 0.92f || fillY < 0.92f)
+                        measured = true;
+                }
+            }
+
+            if (!measured)
+            {
+                var bounds = sprite.bounds;
+                minX = Mathf.Clamp(sprite.pivot.x + (bounds.center.x - bounds.extents.x) * ppu, 0f, rect.width);
+                minY = Mathf.Clamp(sprite.pivot.y + (bounds.center.y - bounds.extents.y) * ppu, 0f, rect.height);
+                maxX = Mathf.Clamp(sprite.pivot.x + (bounds.center.x + bounds.extents.x) * ppu, minX + 1f, rect.width);
+                maxY = Mathf.Clamp(sprite.pivot.y + (bounds.center.y + bounds.extents.y) * ppu, minY + 1f, rect.height);
+            }
+
+            var cx = (minX + maxX) * 0.5f;
+            var cy = (minY + maxY) * 0.5f;
+            measure.Pivot01 = new Vector2(cx / rect.width, cy / rect.height);
+            measure.Extents = new Vector2((maxX - minX) * 0.5f / ppu, (maxY - minY) * 0.5f / ppu);
+            var mouthY = minY + (maxY - minY) * 0.9f;
+            measure.MouthLocal = new Vector2(0f, (mouthY - cy) / ppu);
+            return measure.Extents.x > 0.01f && measure.Extents.y > 0.01f;
+        }
+
+        static Vector3 LocalOfPivot(Sprite sprite, Vector2 pivot01)
+        {
+            var rect = sprite.rect;
+            var ppu = sprite.pixelsPerUnit > 0f ? sprite.pixelsPerUnit : 100f;
+            return new Vector3(
+                (pivot01.x * rect.width - sprite.pivot.x) / ppu,
+                (pivot01.y * rect.height - sprite.pivot.y) / ppu,
+                0f);
         }
 
         void CenterLoadedFrames()
         {
-            _idleSprite = CenteredSprite(_idleSprite);
-            _attackSprite = CenteredSprite(_attackSprite);
-            _hitSprite = CenteredSprite(_hitSprite);
-            _hitSpriteAttack = CenteredSprite(_hitSpriteAttack);
-            _standFrames = CenterFrames(_standFrames);
-            _walkFrames = CenterFrames(_walkFrames);
-            _attackFrames = CenterFrames(_attackFrames);
+            var pivot = _bossPivot01;
+            _idleSprite = CenteredSprite(_idleSprite, pivot);
+            _attackSprite = CenteredSprite(_attackSprite, pivot);
+            _hitSprite = CenteredSprite(_hitSprite, pivot);
+            _hitSpriteAttack = CenteredSprite(_hitSpriteAttack, pivot);
+            _standFrames = CenterFrames(_standFrames, pivot);
+            _walkFrames = CenterFrames(_walkFrames, pivot);
+            _attackFrames = CenterFrames(_attackFrames, pivot);
             if (_renderer != null && _hitSpriteTimer <= 0f && !_fireBreathing)
                 _renderer.sprite = _idleSprite;
         }
 
-        static Sprite[] CenterFrames(Sprite[] frames)
+        static Sprite[] CenterFrames(Sprite[] frames, Vector2 pivot01)
         {
             if (frames == null || frames.Length == 0) return frames;
             var copy = new Sprite[frames.Length];
             for (var i = 0; i < frames.Length; i++)
-                copy[i] = CenteredSprite(frames[i]);
+                copy[i] = CenteredSprite(frames[i], pivot01);
             return copy;
         }
 
-        static Sprite CenteredSprite(Sprite sprite)
+        static Sprite CenteredSprite(Sprite sprite, Vector2 pivot01)
         {
             if (sprite == null || sprite.texture == null) return sprite;
             var rect = sprite.rect;
             if (rect.width < 1f || rect.height < 1f) return sprite;
             var nx = sprite.pivot.x / rect.width;
             var ny = sprite.pivot.y / rect.height;
-            if (Mathf.Abs(nx - 0.5f) < 0.02f && Mathf.Abs(ny - 0.5f) < 0.02f)
+            if (Mathf.Abs(nx - pivot01.x) < 0.02f && Mathf.Abs(ny - pivot01.y) < 0.02f)
                 return sprite;
 
-            var key = SpriteCacheKey(sprite) + "|center";
+            var key = SpriteCacheKey(sprite) + "|body|"
+                      + pivot01.x.ToString("0.00") + "," + pivot01.y.ToString("0.00");
             if (CenteredSpriteCache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
@@ -1129,11 +1244,11 @@ namespace ProjectZx.Enemies
             var centered = Sprite.Create(
                 sprite.texture,
                 rect,
-                new Vector2(0.5f, 0.5f),
+                pivot01,
                 ppu,
                 0,
                 SpriteMeshType.FullRect);
-            centered.name = sprite.name + "_center";
+            centered.name = sprite.name + "_body";
             CenteredSpriteCache[key] = centered;
             return centered;
         }
@@ -1150,7 +1265,7 @@ namespace ProjectZx.Enemies
             if (_renderer != null && _hitSpriteTimer <= 0f && !_fireBreathing)
                 _renderer.sprite = _idleSprite;
             if (_bossOriginSeated)
-                CenterLoadedFrames();
+                FitBossBody(moveOrigin: false);
         }
 
         void EnsureBurnVfx()
@@ -1217,9 +1332,9 @@ namespace ProjectZx.Enemies
 
             if (_fireBreathRenderer != null)
             {
-                // The jet still points at the player. The kiln sheet is mirrored so the
-                // thick end sits on the snout instead of the far tip.
-                _fireBreathRenderer.flipX = StackedBossId == StairBoss.KilnWarden;
+                // Thick base is the left edge and the tip is +X. flipX would mirror the
+                // mesh through that edge and send the jet out of the bear's back.
+                _fireBreathRenderer.flipX = false;
             }
         }
 
@@ -1239,16 +1354,14 @@ namespace ProjectZx.Enemies
             var body = _renderer != null
                 ? SpriteOpaqueCenterWorld(_renderer, IsRoundTwentyBoss)
                 : transform.position;
-            if (StackedBossId == StairBoss.KilnWarden && _renderer != null && _renderer.sprite != null)
+            if (StackedBossId == StairBoss.KilnWarden && _bossOriginSeated && _renderer != null)
             {
-                // Head of the cell, then a short step toward the player so the jet
-                // leaves the snout. The old cell-edge start left a gap in front of the bear.
-                var bounds = _renderer.sprite.bounds;
-                var head = bounds.center + new Vector3(0f, bounds.extents.y * 0.46f, 0f);
-                var world = _renderer.transform.TransformPoint(head);
-                var lossy = Mathf.Abs(_renderer.transform.lossyScale.x);
-                // Pull the pivot into the snout so the flipped sheet still touches the mouth.
-                return world - (Vector3)(dir * bounds.extents.x * lossy * 0.14f);
+                // Snout of the opaque body. The cell is mostly empty above the bear,
+                // so a bounds-edge start left a gap in front of the face.
+                var local = _bossMouthLocal;
+                if (_renderer.flipX) local.x = -local.x;
+                var world = _renderer.transform.TransformPoint(local);
+                return world - (Vector3)(dir * KilnBreathMouthInset);
             }
 
             return body + (Vector3)(dir * radius * 0.42f) + Vector3.up * (radius * 0.22f);
