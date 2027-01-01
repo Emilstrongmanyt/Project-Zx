@@ -225,7 +225,7 @@ namespace ProjectZx.World
                     break;
                 case PickupType.AshJewel:
                     GameSave.AshJewels++;
-                    GameHud.Instance?.ShowBanner("Ash Jewel. Set it on worn gear at camp.", 2.4f);
+                    GameHud.Instance?.ShowBanner("Ash Jewel. The jewelcrafter at camp can set it.", 2.4f);
                     break;
                 default:
                     stats.AddRunGold(_amount);

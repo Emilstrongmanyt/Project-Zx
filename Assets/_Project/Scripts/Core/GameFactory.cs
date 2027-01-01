@@ -848,6 +848,18 @@ namespace ProjectZx.Core
                 case StackedBossId.GraveBell:
                     rogueId = BossArtCatalog.RogueBossId.Abysslime;
                     return true;
+                case StackedBossId.AshRevenant:
+                    rogueId = BossArtCatalog.RogueBossId.ChompBug;
+                    return true;
+                case StackedBossId.CinderWyrm:
+                    rogueId = BossArtCatalog.RogueBossId.ToxicVermin;
+                    return true;
+                case StackedBossId.CrownWarden:
+                    rogueId = BossArtCatalog.RogueBossId.PumpkinJack;
+                    return true;
+                case StackedBossId.LastEmber:
+                    rogueId = BossArtCatalog.RogueBossId.Abysslime;
+                    return true;
                 default:
                     rogueId = default;
                     return false;

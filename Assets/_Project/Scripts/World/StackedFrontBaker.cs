@@ -39,13 +39,15 @@ namespace ProjectZx.World
 
         public static void ApplyAtmosphere(StackedFrontFloor floor)
         {
-            var dungeon = floor.Level == 3;
+            var dungeon = floor.Level >= 3;
             var cam = Camera.main;
             if (cam != null)
             {
-                cam.backgroundColor = dungeon
-                    ? new Color(0.08f, 0.07f, 0.1f)
-                    : new Color(0.22f, 0.12f, 0.08f);
+                cam.backgroundColor = floor.Level >= 5
+                    ? new Color(0.05f, 0.04f, 0.07f)
+                    : dungeon
+                        ? new Color(0.08f, 0.07f, 0.1f)
+                        : new Color(0.22f, 0.12f, 0.08f);
             }
 
             if (dungeon)
@@ -78,13 +80,17 @@ namespace ProjectZx.World
             _wallRoot = new GameObject("AshstairWalls");
             _propRoot = new GameObject("AshstairProps");
 
-            var dungeon = floor.Level == 3;
+            var dungeon = floor.Level >= 3;
             const float tileSize = 1f;
             var cols = Mathf.CeilToInt(floor.OuterWidth / tileSize);
             var rows = Mathf.CeilToInt(floor.OuterHeight / tileSize);
             var originX = -(cols * tileSize) * 0.5f + tileSize * 0.5f;
             var originY = -(rows * tileSize) * 0.5f + tileSize * 0.5f;
-            var tint = dungeon ? Color.white : new Color(0.72f, 0.48f, 0.32f, 1f);
+            var tint = floor.Level >= 5
+                ? new Color(0.55f, 0.42f, 0.5f, 1f)
+                : floor.Level >= 4
+                    ? new Color(0.62f, 0.36f, 0.28f, 1f)
+                    : dungeon ? Color.white : new Color(0.72f, 0.48f, 0.32f, 1f);
             var batch = 0;
 
             for (var row = 0; row < rows; row++)
@@ -144,16 +150,40 @@ namespace ProjectZx.World
             AddWall("West", new Vector2(-x, -y), new Vector2(-x, y), parent);
             AddWall("East", new Vector2(x, -y), new Vector2(x, y), parent);
 
-            if (floor.Level != 3) return;
+            if (floor.Level == 3)
+            {
+                AddWall("RibNorthWest", new Vector2(-18f, 16f), new Vector2(-3f, 16f), parent);
+                AddWall("RibNorthEast", new Vector2(3f, 16f), new Vector2(18f, 16f), parent);
+                AddWall("RibSouthWest", new Vector2(-18f, -16f), new Vector2(-3f, -16f), parent);
+                AddWall("RibSouthEast", new Vector2(3f, -16f), new Vector2(18f, -16f), parent);
+                AddWall("RibWestSouth", new Vector2(-18f, -16f), new Vector2(-18f, -3f), parent);
+                AddWall("RibWestNorth", new Vector2(-18f, 3f), new Vector2(-18f, 16f), parent);
+                AddWall("RibEastSouth", new Vector2(18f, -16f), new Vector2(18f, -3f), parent);
+                AddWall("RibEastNorth", new Vector2(18f, 3f), new Vector2(18f, 16f), parent);
+                return;
+            }
 
-            AddWall("RibNorthWest", new Vector2(-18f, 16f), new Vector2(-3f, 16f), parent);
-            AddWall("RibNorthEast", new Vector2(3f, 16f), new Vector2(18f, 16f), parent);
-            AddWall("RibSouthWest", new Vector2(-18f, -16f), new Vector2(-3f, -16f), parent);
-            AddWall("RibSouthEast", new Vector2(3f, -16f), new Vector2(18f, -16f), parent);
-            AddWall("RibWestSouth", new Vector2(-18f, -16f), new Vector2(-18f, -3f), parent);
-            AddWall("RibWestNorth", new Vector2(-18f, 3f), new Vector2(-18f, 16f), parent);
-            AddWall("RibEastSouth", new Vector2(18f, -16f), new Vector2(18f, -3f), parent);
-            AddWall("RibEastNorth", new Vector2(18f, 3f), new Vector2(18f, 16f), parent);
+            if (floor.Level == 4)
+            {
+                // Three lanes. The north gap sits west, the south gap sits east.
+                AddWall("SpanNorthLeft", new Vector2(-x, 12f), new Vector2(-28f, 12f), parent);
+                AddWall("SpanNorthRight", new Vector2(-16f, 12f), new Vector2(x, 12f), parent);
+                AddWall("SpanSouthLeft", new Vector2(-x, -12f), new Vector2(16f, -12f), parent);
+                AddWall("SpanSouthRight", new Vector2(28f, -12f), new Vector2(x, -12f), parent);
+                return;
+            }
+
+            if (floor.Level != 5) return;
+
+            // Inner ring with a gate on each side. The crown stands in the middle.
+            AddWall("CrownNorthWest", new Vector2(-16f, 16f), new Vector2(-4f, 16f), parent);
+            AddWall("CrownNorthEast", new Vector2(4f, 16f), new Vector2(16f, 16f), parent);
+            AddWall("CrownSouthWest", new Vector2(-16f, -16f), new Vector2(-4f, -16f), parent);
+            AddWall("CrownSouthEast", new Vector2(4f, -16f), new Vector2(16f, -16f), parent);
+            AddWall("CrownWestSouth", new Vector2(-16f, -16f), new Vector2(-16f, -4f), parent);
+            AddWall("CrownWestNorth", new Vector2(-16f, 4f), new Vector2(-16f, 16f), parent);
+            AddWall("CrownEastSouth", new Vector2(16f, -16f), new Vector2(16f, -4f), parent);
+            AddWall("CrownEastNorth", new Vector2(16f, 4f), new Vector2(16f, 16f), parent);
         }
 
         static void AddWall(string name, Vector2 from, Vector2 to, Transform parent)
@@ -203,6 +233,22 @@ namespace ProjectZx.World
                     PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(10f, 22f), 2f, 1.1f);
                     PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(-10f, -22f), 2f, 1.1f);
                     PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(10f, -22f), 2f, 1.1f);
+                    break;
+                case 4:
+                    PlaceBrazier(new Vector2(-36f, 22f));
+                    PlaceBrazier(new Vector2(36f, 22f));
+                    PlaceBrazier(new Vector2(-36f, 0f));
+                    PlaceBrazier(new Vector2(36f, -22f));
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(0f, 22f), 2f, 1.1f);
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(0f, -22f), 2f, 1.1f);
+                    break;
+                case 5:
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(-22f, 22f), 2f, 1.1f);
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(22f, 22f), 2f, 1.1f);
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(-22f, -22f), 2f, 1.1f);
+                    PlaceSolidSprite("Pillar", "rock_21_TX_Props_Pillar", new Vector2(22f, -22f), 2f, 1.1f);
+                    PlaceBrazier(new Vector2(-30f, 0f));
+                    PlaceBrazier(new Vector2(30f, 0f));
                     break;
             }
         }

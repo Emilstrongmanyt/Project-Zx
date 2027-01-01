@@ -1500,14 +1500,14 @@ namespace ProjectZx.Core
             set { PlayerPrefs.SetInt(HollowChoirHighestRoundKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
-        /// <summary>Highest Ashstair floor exited (1–3). Trophy only; does not gate entry and prestige keeps it.</summary>
+        /// <summary>Highest Ashstair floor exited (1–5). Trophy only; does not gate entry and prestige keeps it.</summary>
         public static int AshstairBestLevel
         {
             get => PlayerPrefs.GetInt(AshstairBestLevelKey, 0);
             set { PlayerPrefs.SetInt(AshstairBestLevelKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
-        /// <summary>Floor-3 Ashstair clears. Trophy only; does not gate entry and prestige keeps it.</summary>
+        /// <summary>Floor-5 Ashstair clears. Trophy only; does not gate entry and prestige keeps it.</summary>
         public static int AshstairClears
         {
             get => PlayerPrefs.GetInt(AshstairClearsKey, 0);

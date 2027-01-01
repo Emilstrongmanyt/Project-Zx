@@ -230,6 +230,12 @@ namespace ProjectZx.Enemies
         bool _kilnHeat;
         bool _ashMaulEnraged;
         bool _ashMaulImpactPending;
+        bool _wyrmImpactPending;
+        float _revenantTimer = 2.2f;
+        float _crownTimer = 6f;
+        float _emberTimer = 7f;
+        int _emberPhase;
+        float _ossuaryFollowup;
         float _heraldTimer;
         int _heraldNextIndex;
         bool _heraldPulsing;
@@ -643,7 +649,7 @@ namespace ProjectZx.Enemies
 
             var ranged = isRanged;
             var mode = EnemyMovementMode.Chase;
-            if (bossId == StairBoss.AshMaul)
+            if (bossId == StairBoss.AshMaul || bossId == StairBoss.CinderWyrm)
                 mode = EnemyMovementMode.Charge;
             else if (bossId == StairBoss.AshHerald)
             {
@@ -676,6 +682,8 @@ namespace ProjectZx.Enemies
             _maxHp = Mathf.Max(1, _hp);
             _stackedHome = transform.position;
             ApplyAnimSet(animSet);
+            // The kiln bear is drawn facing the camera. Its claw sheet travels to the
+            // right of the cell, so the shared right-facing flip already aims that swipe.
             IsFlying = false;
 
             if (_renderer != null)
@@ -723,6 +731,12 @@ namespace ProjectZx.Enemies
                 _ossuaryTimer = OssuaryInterval;
             if (bossId == StairBoss.GraveBell)
                 _bellTimer = BellInterval;
+            if (bossId == StairBoss.AshRevenant)
+                _revenantTimer = 2.2f;
+            if (bossId == StairBoss.CrownWarden)
+                _crownTimer = 6f;
+            if (bossId == StairBoss.LastEmber)
+                _emberTimer = 7f;
 
             EnemyRegistry.Register(this);
         }
@@ -758,6 +772,10 @@ namespace ProjectZx.Enemies
             switch (bossId)
             {
                 case StairBoss.KilnWarden: return new Color(1f, 0.72f, 0.45f, 1f);
+                case StairBoss.AshRevenant: return new Color(0.85f, 1f, 0.45f, 1f);
+                case StairBoss.CinderWyrm: return new Color(0.45f, 0.95f, 0.55f, 1f);
+                case StairBoss.CrownWarden: return new Color(0.72f, 0.45f, 1f, 1f);
+                case StairBoss.LastEmber: return new Color(1f, 0.92f, 0.55f, 1f);
                 case StairBoss.AshMaul: return new Color(1f, 0.62f, 0.40f, 1f);
                 case StairBoss.AshHerald: return new Color(1f, 0.55f, 0.28f, 1f);
                 case StairBoss.CinderMaul: return new Color(0.95f, 0.55f, 0.32f, 1f);
@@ -1084,10 +1102,11 @@ namespace ProjectZx.Enemies
             _fireBreathFx.transform.position = GetFireBreathMouthWorld();
             _fireBreathFx.transform.localScale = new Vector3(local, local, 1f);
 
-            var angle = Mathf.Atan2(_fireBreathAim.y, _fireBreathAim.x) * Mathf.Rad2Deg;
-            // Ancient Bear's breath art leaves the mouth opposite the aim.
             if (StackedBossId == StairBoss.KilnWarden)
-                angle += 180f;
+                UpdateFacingToward(target);
+            // Authored flame travels +X from a left-edge pivot. Aim is that angle.
+            // Adding 180° points the jet out of the bear's back.
+            var angle = Mathf.Atan2(_fireBreathAim.y, _fireBreathAim.x) * Mathf.Rad2Deg;
             _fireBreathFx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             if (_fireBreathRenderer != null)
@@ -1110,6 +1129,17 @@ namespace ProjectZx.Enemies
             var body = _renderer != null
                 ? SpriteOpaqueCenterWorld(_renderer, IsRoundTwentyBoss)
                 : transform.position;
+            if (StackedBossId == StairBoss.KilnWarden && _renderer != null && _renderer.sprite != null)
+            {
+                // The stair collider is much smaller than the bear. Start the jet on the
+                // outline that faces the player, or the flame stays buried in the torso.
+                var ext = _renderer.sprite.bounds.extents;
+                var lossy = _renderer.transform.lossyScale;
+                var half = new Vector2(ext.x * Mathf.Abs(lossy.x), ext.y * Mathf.Abs(lossy.y));
+                var along = half.x * Mathf.Abs(dir.x) + half.y * Mathf.Abs(dir.y);
+                return body + (Vector3)(dir * along * 0.82f) + Vector3.up * (half.y * 0.06f);
+            }
+
             return body + (Vector3)(dir * radius * 0.42f) + Vector3.up * (radius * 0.22f);
         }
 
@@ -1203,7 +1233,8 @@ namespace ProjectZx.Enemies
             var dist = toPoint.magnitude;
             if (dist > maxRange) return false;
             if (dist < 0.2f) return true;
-            return Vector2.Dot(toPoint / dist, _fireBreathAim) >= FireBreathConeDot;
+            var need = StackedBossId == StairBoss.KilnWarden && _kilnHeat ? 0.5f : FireBreathConeDot;
+            return Vector2.Dot(toPoint / dist, _fireBreathAim) >= need;
         }
 
         void FixedUpdate()
@@ -1249,6 +1280,7 @@ namespace ProjectZx.Enemies
             MoveByDelta(dir * (GetMoveSpeed() * speedMul * Time.fixedDeltaTime));
             UpdateFacingTowardPlayer();
             ResolveAshMaulImpact();
+            ResolveWyrmImpact();
         }
 
         void UpdateFacingTowardPlayer()
@@ -1323,7 +1355,9 @@ namespace ProjectZx.Enemies
             switch (_chargePhase)
             {
                 case ChargePhase.Ready:
-                    if (_chargeCooldown <= 0f && dist >= ChargeMinRange && dist <= ChargeMaxRange)
+                {
+                    var chargeReach = StackedBossId == StairBoss.CinderWyrm ? 16f : ChargeMaxRange;
+                    if (_chargeCooldown <= 0f && dist >= ChargeMinRange && dist <= chargeReach)
                     {
                         _chargePhase = ChargePhase.Windup;
                         _chargeTimer = ChargeWindupSeconds;
@@ -1332,6 +1366,7 @@ namespace ProjectZx.Enemies
 
                     dir = toward;
                     return true;
+                }
 
                 case ChargePhase.Windup:
                     _chargeTimer -= Time.fixedDeltaTime;
@@ -1352,6 +1387,8 @@ namespace ProjectZx.Enemies
                     {
                         if (StackedBossId == StairBoss.AshMaul && _ashMaulEnraged)
                             _ashMaulImpactPending = true;
+                        if (StackedBossId == StairBoss.CinderWyrm)
+                            _wyrmImpactPending = true;
                         _chargePhase = ChargePhase.Recover;
                         _chargeTimer = ChargeRecoverSeconds;
                     }
@@ -2262,9 +2299,9 @@ namespace ProjectZx.Enemies
 
         float StackedJewelChance()
         {
-            if (IsBoss) return 0.4f;
-            if (IsElite) return 0.1f;
-            return 0.02f;
+            if (IsBoss) return 0.06f;
+            if (IsElite) return 0.002f;
+            return 0.0004f;
         }
 
         void Die()
@@ -2545,6 +2582,20 @@ namespace ProjectZx.Enemies
             var stats = ResolvePlayerStats();
             if (stats == null || stats.IsDead) return;
             stats.TakeDamage(Mathf.RoundToInt(_attack * AshMaulImpactScale), this);
+            var crater = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.45f));
+            StackedDetonationMark.Place(transform.position, crater, this);
+        }
+
+        void ResolveWyrmImpact()
+        {
+            if (!_wyrmImpactPending) return;
+            _wyrmImpactPending = false;
+            var side = new Vector2(-_chargeDir.y, _chargeDir.x);
+            if (side.sqrMagnitude < 0.01f) side = Vector2.up;
+            side.Normalize();
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.55f));
+            StackedDetonationMark.Place((Vector2)transform.position + side * 2.4f, damage, this);
+            StackedDetonationMark.Place((Vector2)transform.position - side * 2.4f, damage, this);
         }
 
         void UpdateStackedBoss()
@@ -2574,6 +2625,18 @@ namespace ProjectZx.Enemies
                     break;
                 case StairBoss.GraveBell:
                     UpdateGraveBell();
+                    break;
+                case StairBoss.AshRevenant:
+                    UpdateAshRevenant();
+                    break;
+                case StairBoss.CinderWyrm:
+                    UpdateCinderWyrm();
+                    break;
+                case StairBoss.CrownWarden:
+                    UpdateCrownWarden();
+                    break;
+                case StairBoss.LastEmber:
+                    UpdateLastEmber();
                     break;
             }
         }
@@ -2732,6 +2795,8 @@ namespace ProjectZx.Enemies
             var spawned = _heraldPlaced != null ? _heraldPlaced.Count : 0;
             if (spawned == 0 && _heraldCapBlocked)
                 GameHud.Instance?.ShowBanner("The ash is thick — nothing else rises.", 3.5f);
+            else if (spawned > 0)
+                SpawnSpreadShots(3, 28f, 0.42f);
             _heraldPulsing = false;
             _heraldCapBlocked = false;
         }
@@ -2786,11 +2851,15 @@ namespace ProjectZx.Enemies
         void ShockCinderMaul()
         {
             if (_player == null) return;
-            if (Vector2.Distance(transform.position, _player.position) > _cinderRadius) return;
-            var stats = ResolvePlayerStats();
-            if (stats == null || stats.IsDead) return;
-            stats.TakeDamage(_attack, this);
-            HitFlash.FlashSprite(_player.gameObject);
+            if (Vector2.Distance(transform.position, _player.position) > _cinderRadius + 4f) return;
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.7f));
+            var origin = (Vector2)_player.position;
+            var side = Vector2.Perpendicular(((Vector2)transform.position - origin).sqrMagnitude > 0.01f
+                ? ((Vector2)transform.position - origin).normalized
+                : Vector2.right);
+            StackedDetonationMark.Place(origin, damage, this);
+            StackedDetonationMark.Place(origin + side * 2.6f, damage, this);
+            StackedDetonationMark.Place(origin - side * 2.6f, damage, this);
         }
 
         void UpdateChoir()
@@ -2803,12 +2872,22 @@ namespace ProjectZx.Enemies
             if (_player == null) return;
             var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * ChoirDamageScale));
             _choirMark = StackedDetonationMark.Place(_player.position, damage, this);
+            if (HpRatio > 0.5f) return;
+            var side = Vector2.Perpendicular(((Vector2)(_player.position - transform.position)).normalized);
+            if (side.sqrMagnitude < 0.01f) side = Vector2.right;
+            StackedDetonationMark.Place((Vector2)_player.position + side * 3.2f, damage, this);
         }
 
         void UpdateIronOssuary()
         {
             if (_ossuaryOpenTimer > 0f)
                 _ossuaryOpenTimer -= Time.deltaTime;
+            if (_ossuaryFollowup > 0f)
+            {
+                _ossuaryFollowup -= Time.deltaTime;
+                if (_ossuaryFollowup <= 0f)
+                    FireOssuaryCleave();
+            }
 
             if (_ossuaryWinding)
             {
@@ -2824,6 +2903,8 @@ namespace ProjectZx.Enemies
                     }
 
                     FireOssuaryCleave();
+                    if (HpRatio <= 0.45f)
+                        _ossuaryFollowup = 0.45f;
                 }
             }
 
@@ -2902,10 +2983,102 @@ namespace ProjectZx.Enemies
                 pack.CommitHunt();
             }
 
+            if (_player != null && Vector2.Distance(origin, _player.position) <= 6.5f)
+            {
+                var brand = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.4f));
+                StackedDetonationMark.Place(_player.position, brand, this);
+            }
+
             if (anyRegular) return;
             FireGraveBellShot();
-            _bellShotsLeft = BellShotCount - 1;
+            _bellShotsLeft = BellShotCount + 1;
             _bellShotGap = BellShotGap;
+        }
+
+        void UpdateAshRevenant()
+        {
+            if (!_stackedBossHunting) return;
+            _revenantTimer -= Time.deltaTime;
+            if (_revenantTimer > 0f) return;
+            _revenantTimer = HpRatio <= 0.5f ? 1.25f : 2.2f;
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.35f));
+            StackedDetonationMark.Place(transform.position, damage, this);
+        }
+
+        void UpdateCinderWyrm()
+        {
+            if (_hp <= 0 || HpRatio > 0.45f) return;
+            _chargeCooldownDuration = AshMaulEnragedChargeCooldown;
+        }
+
+        void UpdateCrownWarden()
+        {
+            if (!_stackedBossHunting || _player == null) return;
+            _crownTimer -= Time.deltaTime;
+            if (_crownTimer > 0f) return;
+            _crownTimer = 8f;
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * 0.5f));
+            var origin = (Vector2)_player.position;
+            for (var i = 0; i < 5; i++)
+            {
+                var angle = i * Mathf.PI * 2f / 5f;
+                var point = origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 4.2f;
+                StackedDetonationMark.Place(point, damage, this);
+            }
+
+            GameHud.Instance?.ShowBanner("The crown closes. Stand in the heart.", 2.6f);
+        }
+
+        void UpdateLastEmber()
+        {
+            if (_emberPhase < 1 && _hp > 0 && HpRatio <= 0.5f)
+            {
+                _emberPhase = 1;
+                GameHud.Instance?.ShowBanner("The last ember splits.", 3.2f);
+            }
+            else if (_emberPhase < 2 && _hp > 0 && HpRatio <= 0.25f)
+            {
+                _emberPhase = 2;
+                GameHud.Instance?.ShowBanner("The last ember bursts.", 3.2f);
+            }
+
+            if (!_stackedBossHunting) return;
+            _emberTimer -= Time.deltaTime;
+            if (_emberTimer > 0f) return;
+            _emberTimer = _emberPhase >= 1 ? 6.5f : 9f;
+            var shots = _emberPhase >= 1 ? 12 : 8;
+            SpawnSpreadShots(shots, 360f, 0.38f);
+            if (_emberPhase >= 2)
+                StackedDetonationMark.Place(transform.position, Mathf.Max(1, Mathf.RoundToInt(_attack * 0.45f)), this);
+        }
+
+        void SpawnSpreadShots(int count, float spreadDegrees, float attackScale)
+        {
+            if (_player == null || count <= 0) return;
+            var aim = (Vector2)(_player.position - transform.position);
+            if (aim.sqrMagnitude < 0.01f) aim = Vector2.down;
+            aim.Normalize();
+            var baseAngle = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+            var damage = Mathf.Max(1, Mathf.RoundToInt(_attack * attackScale));
+            var origin = (Vector2)transform.position;
+            if (spreadDegrees >= 359f)
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    var angle = (baseAngle + i * (360f / count)) * Mathf.Deg2Rad;
+                    BossFireProjectile.Spawn(origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), damage, 4.6f, BossProjectileLifetime, this);
+                }
+
+                return;
+            }
+
+            var start = -spreadDegrees * 0.5f;
+            var step = count == 1 ? 0f : spreadDegrees / (count - 1);
+            for (var i = 0; i < count; i++)
+            {
+                var angle = (baseAngle + start + step * i) * Mathf.Deg2Rad;
+                BossFireProjectile.Spawn(origin, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), damage, 4.6f, BossProjectileLifetime, this);
+            }
         }
 
         void FireGraveBellShot() => SpawnBossHandShot();

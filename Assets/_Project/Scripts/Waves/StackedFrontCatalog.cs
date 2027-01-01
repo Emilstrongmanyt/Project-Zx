@@ -12,7 +12,11 @@ namespace ProjectZx.Waves
         CinderMaul = 4,
         ChoirOfCinders = 5,
         IronOssuary = 6,
-        GraveBell = 7
+        GraveBell = 7,
+        AshRevenant = 8,
+        CinderWyrm = 9,
+        CrownWarden = 10,
+        LastEmber = 11
     }
 
     /// <summary>HP, contact attack, and move speed before MovePaceScale. Assigned directly, not via Initialize.</summary>
@@ -103,7 +107,7 @@ namespace ProjectZx.Waves
         /// <summary>How far a boss home sits inside the playable edge. Not the prop clear.</summary>
         public const float BossCornerInset = 8f;
 
-        public const int FloorCount = 3;
+        public const int FloorCount = 5;
         public const int PackSizeMin = 6;
         public const int PackSizeMax = 10;
         public const float RoamRadius = 7f;
@@ -174,11 +178,47 @@ namespace ProjectZx.Waves
                     Boss(StackedBossId.ChoirOfCinders, -30f, 26f, 48000, 360, 1.55f),
                     Boss(StackedBossId.IronOssuary, 30f, -26f, 48000, 360, 1.50f),
                     Boss(StackedBossId.GraveBell, 30f, 26f, 48000, 360, 1.35f)
+                }),
+            // Three lanes. North gap is west, south gap is east, so the walk zigzags.
+            new StackedFrontFloor(
+                level: 4,
+                name: "Cinder Span",
+                regularCount: 160,
+                outerWidth: 96,
+                outerHeight: 72,
+                playableHalf: new Vector2(46f, 34f),
+                entry: new Vector2(0f, -30f),
+                exit: new Vector2(0f, 28f),
+                lootAliasRound: 28,
+                livingNonBossCap: 180,
+                regular: new StackedFrontStatRow(340, 52, 1.62f),
+                bosses: new[]
+                {
+                    Boss(StackedBossId.AshRevenant, -20f, 22f, 56000, 420, 1.45f),
+                    Boss(StackedBossId.CinderWyrm, 20f, -4f, 56000, 420, 1.7f)
+                }),
+            // A crowned dais with four gates, and an outer walk.
+            new StackedFrontFloor(
+                level: 5,
+                name: "Crown of Cinders",
+                regularCount: 170,
+                outerWidth: 90,
+                outerHeight: 90,
+                playableHalf: new Vector2(42f, 42f),
+                entry: new Vector2(0f, -36f),
+                exit: new Vector2(0f, 34f),
+                lootAliasRound: 32,
+                livingNonBossCap: 190,
+                regular: new StackedFrontStatRow(400, 60, 1.6f),
+                bosses: new[]
+                {
+                    Boss(StackedBossId.CrownWarden, 0f, 0f, 72000, 480, 1.35f),
+                    Boss(StackedBossId.LastEmber, 0f, 28f, 72000, 480, 1.55f)
                 })
         };
 
         /// <summary>
-        /// Floors are 1–3. False leaves <paramref name="floor"/> default so a miss is not floor 1.
+        /// Floors are 1–5. False leaves <paramref name="floor"/> default so a miss is not floor 1.
         /// </summary>
         public static bool TryGetFloor(int level, out StackedFrontFloor floor)
         {
@@ -201,13 +241,14 @@ namespace ProjectZx.Waves
         }
 
         /// <summary>How many members of a pack are elites. Floor 1 has none.</summary>
-        public static int ElitesPerPack(int level) => level >= 3 ? 3 : level == 2 ? 2 : 0;
+        public static int ElitesPerPack(int level) =>
+            level >= 5 ? 4 : level >= 3 ? 3 : level == 2 ? 2 : 0;
 
         /// <summary>Later-floor elites. Not used for Herald adds.</summary>
         public static StackedFrontStatRow EliteStats(StackedFrontStatRow regular, int level)
         {
-            var hpScale = level >= 3 ? 4.5f : 3.2f;
-            var attackScale = level >= 3 ? 2.4f : 2f;
+            var hpScale = level >= 5 ? 5.5f : level >= 4 ? 5f : level >= 3 ? 4.5f : 3.2f;
+            var attackScale = level >= 5 ? 2.8f : level >= 4 ? 2.6f : level >= 3 ? 2.4f : 2f;
             return new StackedFrontStatRow(
                 Mathf.Max(1, Mathf.RoundToInt(regular.Hp * hpScale)),
                 Mathf.Max(1, Mathf.RoundToInt(regular.Attack * attackScale)),

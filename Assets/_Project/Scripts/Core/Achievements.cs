@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using ProjectZx.Waves;
 using UnityEngine;
 
 namespace ProjectZx.Core
@@ -116,7 +117,7 @@ namespace ProjectZx.Core
             new(AchievementId.RoundPioneer100, "Round Pioneer C", "Reach round 100. Reward: Fire Hood."),
             new(AchievementId.GearSixteen, "Full Armory", "Own 16 equipment pieces. Reward: Ember Ring."),
             new(AchievementId.RelicThree, "Relic Keeper", "Own 3 relics. Reward: War Beads."),
-            new(AchievementId.Ashstair, "Ashstair", "Clear the three floors of the Ashstair.")
+            new(AchievementId.Ashstair, "Ashstair", "Clear all five floors of the Ashstair.")
         };
 
         static readonly int[] ZombieThresholds = { 25, 100, 500, 1000, 5000, 10000 };
@@ -335,7 +336,7 @@ namespace ProjectZx.Core
                     EquipmentCatalog.CountOwned(out _, out _, out var relics);
                     return Count(relics, 3, "relics");
                 case AchievementId.Ashstair:
-                    return "Progress: clear the three floors";
+                    return $"Progress: floor {Mathf.Clamp(GameSave.AshstairBestLevel, 0, StackedFrontCatalog.FloorCount)} / {StackedFrontCatalog.FloorCount}";
                 default:
                     return GetDef(id).Description;
             }

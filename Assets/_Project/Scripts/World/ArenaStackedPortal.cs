@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ProjectZx.World
 {
     /// <summary>
-    /// In-run stair gate. Floors 1–2 advance. Floor 3 returns to camp. No gold bank and no round keys.
+    /// In-run stair gate. Floors 1–4 advance. Floor 5 returns to camp. No gold bank and no round keys.
     /// </summary>
     public class ArenaStackedPortal : MonoBehaviour
     {

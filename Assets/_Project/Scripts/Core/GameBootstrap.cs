@@ -296,6 +296,25 @@ namespace ProjectZx.Core
                 new Vector3(-3.6f, -5.6f),
                 () => hub.OpenVesper(),
                 MedievalNpcLibrary.CampScale);
+            if (GameSave.UnlimitedMapUnlocked && StackedFrontCatalog.ContentReady)
+            {
+                // East of the smith, clear of Garrick, so the amber robe reads as its own stall.
+                TintCampNpc(
+                    MedievalNpcLibrary.Create(
+                        "Jewelcrafter",
+                        MedievalNpcLibrary.Cast.Elowen,
+                        new Vector3(10.4f, 4.2f),
+                        () => hub.OpenJewelcrafter(),
+                        MedievalNpcLibrary.CampScale,
+                        flipX: true),
+                    new Color(1f, 0.82f, 0.45f, 1f));
+                PlaceCampSupply(
+                    "JewelcrafterLantern",
+                    "rock_20_TX_Props_Stone_Lantern",
+                    new Vector3(9.35f, 3.35f),
+                    1.45f,
+                    tint: new Color(1f, 0.78f, 0.35f, 1f));
+            }
             // Layer Lab stage frame + trophy composite (readable world prop).
             GameFactory.CreateNpc("AchievementBoard", ArtLibrary.AchievementKeeper, new Vector3(0f, 2.8f), () => hub.OpenAchievements(), 0.55f);
             // Layer Lab gold lucky-box chest.
@@ -786,6 +805,12 @@ namespace ProjectZx.Core
 
         [UnityEditor.MenuItem("Project Zx/Play Ashstair Floor 3")]
         static void PlayAshstairFloor3() => PlayAshstairDev(3);
+
+        [UnityEditor.MenuItem("Project Zx/Play Ashstair Floor 4")]
+        static void PlayAshstairFloor4() => PlayAshstairDev(4);
+
+        [UnityEditor.MenuItem("Project Zx/Play Ashstair Floor 5")]
+        static void PlayAshstairFloor5() => PlayAshstairDev(5);
 
         static void PlayAshstairDev(int floor)
         {

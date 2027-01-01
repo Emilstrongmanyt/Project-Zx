@@ -23,6 +23,7 @@ namespace ProjectZx.UI
             || IsPanelOpen(_onboardingPanel) || IsPanelOpen(_heroTalentPanel)
             || IsPanelOpen(_weaponPathPanel)
             || IsPanelOpen(_prestigePanel)
+            || IsPanelOpen(_jewelPanel)
             || CharacterCreatorUi.IsOpen;
 
         static bool IsPanelOpen(GameObject panel) => panel != null && panel.activeSelf;
@@ -76,6 +77,10 @@ namespace ProjectZx.UI
         float _campObjectivePulse;
         bool _readyTurnInToastShown;
         readonly List<Button> _equipmentButtons = new();
+        GameObject _jewelPanel;
+        Text _jewelBody;
+        readonly Button[] _jewelSlotButtons = new Button[4];
+        readonly Text[] _jewelSlotLabels = new Text[4];
 
         GameObject _onboardingPanel;
         Text _onboardingTitle;
@@ -157,6 +162,7 @@ namespace ProjectZx.UI
             _mapPanel = BuildMapPanel(canvasGo.transform);
             _campfirePanel = BuildCampfirePanel(canvasGo.transform);
             _equipmentPanel = BuildEquipmentPanel(canvasGo.transform);
+            _jewelPanel = BuildJewelPanel(canvasGo.transform);
             _settingsPanel = BuildSettingsPanel(canvasGo.transform);
             _prestigePanel = BuildPrestigePanel(canvasGo.transform);
             _questPanel = BuildQuestPanel(canvasGo.transform);
@@ -666,7 +672,7 @@ namespace ProjectZx.UI
         {
             var panel = CreateDialogPanel(parent, "EquipmentPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
             CreateText(panel.transform, "Treasure Chest", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0, 330), new Vector2(700, 40));
-            CreateText(panel.transform, "One of each slot. Pieces in a set add a second bonus.", 18, TextAnchor.MiddleCenter, new Vector2(0, 292), new Vector2(760, 28));
+            CreateText(panel.transform, "One of each slot. Set Ash Jewels with the jewelcrafter.", 18, TextAnchor.MiddleCenter, new Vector2(0, 292), new Vector2(760, 28));
             _equipmentStatusText = CreateText(panel.transform, "", 16, TextAnchor.UpperCenter, new Vector2(0, 214), new Vector2(760, 96));
 
             // Same scroll treatment as the shop so extra rows stay inside the frame.
@@ -841,24 +847,7 @@ namespace ProjectZx.UI
             if (!GameSave.OwnsEquipment(id)) return;
             var def = EquipmentCatalog.Get(id);
             if (GetEquippedInSlot(def.Slot) == id)
-            {
-                if (GameSave.AshJewels <= 0)
-                {
-                    ShowCampQuestToast("No Ash Jewels. They drop in the Ashstair.");
-                    return;
-                }
-
-                if (!GameSave.TrySocketJewel(id))
-                {
-                    ShowCampQuestToast($"{def.DisplayName} already holds 5 Ash Jewels.");
-                    return;
-                }
-
-                var set = GameSave.JewelsOn(id);
-                ShowCampQuestToast($"Ash Jewel set in {def.DisplayName} ({set}/5, +{set * 10}% stats).");
-                RefreshEquipmentPanel();
                 return;
-            }
 
             GameSave.Equip(id);
             RefreshEquipmentPanel();
@@ -1013,6 +1002,125 @@ namespace ProjectZx.UI
             }
         }
 
+        /// <summary>Camp jewelcrafter. Sockets stay off the chest so equipping a piece does not spend a jewel.</summary>
+        public void OpenJewelcrafter()
+        {
+            CloseAllHubPanels();
+            RefreshJewelPanel();
+            if (_jewelPanel != null)
+                _jewelPanel.SetActive(true);
+        }
+
+        GameObject BuildJewelPanel(Transform parent)
+        {
+            var panel = CreateDialogPanel(parent, "JewelPanel", Vector2.zero, HubMenuPanelSize, ArtLibrary.ShopUi);
+            CreateText(panel.transform, "Jewelcrafter", HubLayout.TitleFont, TextAnchor.MiddleCenter, new Vector2(0f, 316f), new Vector2(760f, 48f));
+            _jewelBody = CreateText(panel.transform, "", 20, TextAnchor.MiddleCenter, new Vector2(0f, 230f), new Vector2(780f, 100f));
+            _jewelBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _jewelBody.color = new Color(0.95f, 0.92f, 0.82f);
+
+            var slots = new[]
+            {
+                EquipmentSlot.Ring,
+                EquipmentSlot.Necklace,
+                EquipmentSlot.Cape,
+                EquipmentSlot.Helm
+            };
+            var names = new[] { "Ring", "Necklace", "Cape", "Helm" };
+            for (var i = 0; i < slots.Length; i++)
+            {
+                var slot = slots[i];
+                var button = CreateButton(
+                    panel.transform,
+                    names[i],
+                    new Vector2(0f, 120f - i * 96f),
+                    () => SocketWornJewel(slot),
+                    size: new Vector2(680f, 84f));
+                _jewelSlotButtons[i] = button;
+                _jewelSlotLabels[i] = button.GetComponentInChildren<Text>();
+                if (_jewelSlotLabels[i] != null)
+                    _jewelSlotLabels[i].fontSize = 18;
+            }
+
+            CreateButton(panel.transform, "Close", new Vector2(0f, HubLayout.FooterCenterY), () =>
+            {
+                if (_jewelPanel != null) _jewelPanel.SetActive(false);
+            }, large: true);
+            panel.SetActive(false);
+            return panel;
+        }
+
+        void RefreshJewelPanel()
+        {
+            if (_jewelBody != null)
+            {
+                _jewelBody.text =
+                    "Each jewel adds 10% to one worn piece. A piece holds 5.\n"
+                    + "A full climb of the Ashstair drops about one or two.\n"
+                    + $"Unspent Ash Jewels: {GameSave.AshJewels}";
+            }
+
+            var slots = new[]
+            {
+                EquipmentSlot.Ring,
+                EquipmentSlot.Necklace,
+                EquipmentSlot.Cape,
+                EquipmentSlot.Helm
+            };
+            var empty = new[] { "No ring worn", "No necklace worn", "No cape worn", "No helm worn" };
+            for (var i = 0; i < slots.Length; i++)
+            {
+                var id = GetEquippedInSlot(slots[i]);
+                var button = _jewelSlotButtons[i];
+                var label = _jewelSlotLabels[i];
+                if (button == null || label == null) continue;
+                if (id == EquipmentId.None)
+                {
+                    label.text = empty[i];
+                    button.interactable = false;
+                    continue;
+                }
+
+                var def = EquipmentCatalog.Get(id);
+                var set = GameSave.JewelsOn(id);
+                var full = set >= GameSave.AshJewelMaxPerItem;
+                label.text = full
+                    ? $"{def.DisplayName}\n{set}/5 jewels · +{set * 10}% · full"
+                    : $"{def.DisplayName}\n{set}/5 jewels · +{set * 10}% · set one jewel";
+                button.interactable = !full && GameSave.AshJewels > 0;
+            }
+        }
+
+        void SocketWornJewel(EquipmentSlot slot)
+        {
+            var id = GetEquippedInSlot(slot);
+            if (id == EquipmentId.None)
+            {
+                ShowCampQuestToast("Wear a piece in that slot first.");
+                return;
+            }
+
+            var def = EquipmentCatalog.Get(id);
+            if (GameSave.AshJewels <= 0)
+            {
+                ShowCampQuestToast("No Ash Jewels. They drop in the Ashstair.");
+                RefreshJewelPanel();
+                return;
+            }
+
+            if (!GameSave.TrySocketJewel(id))
+            {
+                ShowCampQuestToast($"{def.DisplayName} already holds 5 Ash Jewels.");
+                RefreshJewelPanel();
+                return;
+            }
+
+            var set = GameSave.JewelsOn(id);
+            ShowCampQuestToast($"Ash Jewel set in {def.DisplayName} ({set}/5, +{set * 10}%).");
+            RefreshJewelPanel();
+            RefreshEquipmentPanel();
+        }
+
         void CloseAllHubPanels()
         {
             if (_shopPanel != null) _shopPanel.SetActive(false);
@@ -1023,6 +1131,7 @@ namespace ProjectZx.UI
             if (_mapPanel != null) _mapPanel.SetActive(false);
             if (_campfirePanel != null) _campfirePanel.SetActive(false);
             if (_equipmentPanel != null) _equipmentPanel.SetActive(false);
+            if (_jewelPanel != null) _jewelPanel.SetActive(false);
             if (_questPanel != null) _questPanel.SetActive(false);
             if (_heroTalentPanel != null) _heroTalentPanel.SetActive(false);
             if (_settingsPanel != null && _settingsPanel.activeSelf)
