@@ -1157,8 +1157,12 @@ namespace ProjectZx.UI
                     line = "Objective: Kill both kiln-lords";
                 else if (stair.Level == 2)
                     line = "Objective: Kill the Herald and the Maul";
-                else
+                else if (stair.Level == 3)
                     line = "Objective: Kill the three lords of the stair";
+                else if (stair.Level >= StackedFrontCatalog.FloorCount)
+                    line = "Objective: Kill the crown lords";
+                else
+                    line = "Objective: Kill both lords";
             }
 
             var session = stair == null ? SurvivalSession.Instance : null;

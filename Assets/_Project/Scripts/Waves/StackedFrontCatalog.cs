@@ -139,8 +139,8 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(140, 28, 1.55f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.KilnWarden, -26f, 18f, 18000, 200, 1.70f),
-                    Boss(StackedBossId.AshMaul, 26f, -18f, 18000, 200, 1.70f)
+                    Boss(StackedBossId.KilnWarden, -26f, 18f, 18000, 500, 1.70f),
+                    Boss(StackedBossId.AshMaul, 26f, -18f, 18000, 500, 1.70f)
                 }),
             // NE / SW. OppositeCorners diagonal 1 with inset 8.
             new StackedFrontFloor(
@@ -157,8 +157,8 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(210, 36, 1.60f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.AshHerald, 34f, 14f, 32000, 280, 1.50f),
-                    Boss(StackedBossId.CinderMaul, -34f, -14f, 32000, 280, 1.45f)
+                    Boss(StackedBossId.AshHerald, 34f, 14f, 32000, 700, 1.50f),
+                    Boss(StackedBossId.CinderMaul, -34f, -14f, 32000, 700, 1.45f)
                 }),
             // Choir / Iron Ossuary are diagonal 0. Grave Bell is the extra NE lord, not the partner.
             new StackedFrontFloor(
@@ -175,11 +175,11 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(280, 44, 1.65f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.ChoirOfCinders, -30f, 26f, 48000, 360, 1.55f),
-                    Boss(StackedBossId.IronOssuary, 30f, -26f, 48000, 360, 1.50f),
-                    Boss(StackedBossId.GraveBell, 30f, 26f, 48000, 360, 1.35f)
+                    Boss(StackedBossId.ChoirOfCinders, -30f, 26f, 48000, 900, 1.55f),
+                    Boss(StackedBossId.IronOssuary, 30f, -26f, 48000, 900, 1.50f),
+                    Boss(StackedBossId.GraveBell, 30f, 26f, 48000, 900, 1.35f)
                 }),
-            // Three lanes. North gap is west, south gap is east, so the walk zigzags.
+            // Open span. The lane dividers were invisible walls.
             new StackedFrontFloor(
                 level: 4,
                 name: "Cinder Span",
@@ -194,10 +194,10 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(340, 52, 1.62f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.AshRevenant, -20f, 22f, 56000, 420, 1.45f),
-                    Boss(StackedBossId.CinderWyrm, 20f, -4f, 56000, 420, 1.7f)
+                    Boss(StackedBossId.AshRevenant, -20f, 22f, 56000, 1050, 1.45f),
+                    Boss(StackedBossId.CinderWyrm, 20f, -4f, 56000, 1050, 1.7f)
                 }),
-            // A crowned dais with four gates, and an outer walk.
+            // Open crown. The inner ring was an invisible wall.
             new StackedFrontFloor(
                 level: 5,
                 name: "Crown of Cinders",
@@ -212,8 +212,8 @@ namespace ProjectZx.Waves
                 regular: new StackedFrontStatRow(400, 60, 1.6f),
                 bosses: new[]
                 {
-                    Boss(StackedBossId.CrownWarden, 0f, 0f, 72000, 480, 1.35f),
-                    Boss(StackedBossId.LastEmber, 0f, 28f, 72000, 480, 1.55f)
+                    Boss(StackedBossId.CrownWarden, 0f, 0f, 72000, 1200, 1.35f),
+                    Boss(StackedBossId.LastEmber, 0f, 28f, 72000, 1200, 1.55f)
                 })
         };
 

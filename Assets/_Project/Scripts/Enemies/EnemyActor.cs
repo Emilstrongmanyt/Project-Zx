@@ -1325,17 +1325,18 @@ namespace ProjectZx.Enemies
 
             if (StackedBossId == StairBoss.KilnWarden)
                 UpdateFacingToward(target);
-            // Authored flame travels +X from a left-edge pivot. Aim is that angle.
-            // Adding 180° points the jet out of the bear's back.
+            // The sheet travels +X from a left-edge pivot. On the kiln that reads as
+            // the burst coming from the player, so the quad is mirrored and turned
+            // 180°. The mirrored mesh still runs from the snout toward the player.
+            // Other breaths keep the unmirrored aim.
+            var mirror = StackedBossId == StairBoss.KilnWarden;
             var angle = Mathf.Atan2(_fireBreathAim.y, _fireBreathAim.x) * Mathf.Rad2Deg;
+            if (mirror)
+                angle += 180f;
             _fireBreathFx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             if (_fireBreathRenderer != null)
-            {
-                // Thick base is the left edge and the tip is +X. flipX would mirror the
-                // mesh through that edge and send the jet out of the bear's back.
-                _fireBreathRenderer.flipX = false;
-            }
+                _fireBreathRenderer.flipX = mirror;
         }
 
         /// <summary>

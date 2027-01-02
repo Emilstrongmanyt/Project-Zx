@@ -617,7 +617,9 @@ namespace ProjectZx.Waves
         {
             if (level == 1) return "Both lords are down. The north portal is open.";
             if (level == 2) return "The gallery gate is open.";
-            return "The stair mouth is open. Camp is through it.";
+            if (level >= StackedFrontCatalog.FloorCount)
+                return "The crown is down. Camp is through the door.";
+            return $"The next stair is open. Level {level + 1} is through the door.";
         }
     }
 }

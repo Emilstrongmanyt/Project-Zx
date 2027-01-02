@@ -149,28 +149,8 @@ namespace ProjectZx.World
             AddWall("SouthEast", new Vector2(2.5f, -y), new Vector2(x, -y), parent);
             AddWall("West", new Vector2(-x, -y), new Vector2(-x, y), parent);
             AddWall("East", new Vector2(x, -y), new Vector2(x, y), parent);
-
-            if (floor.Level == 4)
-            {
-                // Three lanes. The north gap sits west, the south gap sits east.
-                AddWall("SpanNorthLeft", new Vector2(-x, 12f), new Vector2(-28f, 12f), parent);
-                AddWall("SpanNorthRight", new Vector2(-16f, 12f), new Vector2(x, 12f), parent);
-                AddWall("SpanSouthLeft", new Vector2(-x, -12f), new Vector2(16f, -12f), parent);
-                AddWall("SpanSouthRight", new Vector2(28f, -12f), new Vector2(x, -12f), parent);
-                return;
-            }
-
-            if (floor.Level != 5) return;
-
-            // Inner ring with a gate on each side. The crown stands in the middle.
-            AddWall("CrownNorthWest", new Vector2(-16f, 16f), new Vector2(-4f, 16f), parent);
-            AddWall("CrownNorthEast", new Vector2(4f, 16f), new Vector2(16f, 16f), parent);
-            AddWall("CrownSouthWest", new Vector2(-16f, -16f), new Vector2(-4f, -16f), parent);
-            AddWall("CrownSouthEast", new Vector2(4f, -16f), new Vector2(16f, -16f), parent);
-            AddWall("CrownWestSouth", new Vector2(-16f, -16f), new Vector2(-16f, -4f), parent);
-            AddWall("CrownWestNorth", new Vector2(-16f, 4f), new Vector2(-16f, 16f), parent);
-            AddWall("CrownEastSouth", new Vector2(16f, -16f), new Vector2(16f, -4f), parent);
-            AddWall("CrownEastNorth", new Vector2(16f, 4f), new Vector2(16f, 16f), parent);
+            // Interior ribs, span lanes, and the crown ring were collider-only.
+            // They read as invisible walls and sealed the later floors.
         }
 
         static void AddWall(string name, Vector2 from, Vector2 to, Transform parent)
